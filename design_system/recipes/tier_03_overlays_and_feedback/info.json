@@ -1,6 +1,6 @@
 {
   "className": "info",
-  "purpose": "A small question mark next to a label. Hover, focus or tap it to read one or two lines about what the label means; the line stays out of the way until someone asks.",
+  "purpose": "A small grey question mark next to a label. Hover, tap or click it to read one or two lines about what the label means, in plain white text on a grey tip.",
   "base": {
     "position": "relative",
     "display": "inline-block",
@@ -11,15 +11,16 @@
     "btn": {
       "display": "inline-grid",
       "place-items": "center",
-      "width": "{size.icon.md}",
-      "height": "{size.icon.md}",
+      "width": "{size.icon.sm}",
+      "height": "{size.icon.sm}",
       "padding": "0",
-      "border": "0",
+      "border": "{border.width.default} solid {color.border.strong}",
       "border-radius": "{radius.round}",
-      "background": "{color.accent.soft}",
-      "color": "{color.text.secondary}",
+      "background": "transparent",
+      "color": "{color.text.tertiary}",
       "font-family": "inherit",
-      "cursor": "pointer"
+      "cursor": "pointer",
+      "font-weight": "{type.weight.regular}"
     },
     "tip": {
       "display": "none",
@@ -28,14 +29,15 @@
       "left": "50%",
       "transform": "translateX(calc(-50% + {runtime.nudge}))",
       "width": "max-content",
-      "max-width": "{size.card.min}",
-      "padding": "{space.3} {space.4}",
-      "border-radius": "{radius.medium}",
-      "background": "{color.surface.inverse}",
-      "color": "{color.text.inverse}",
+      "max-width": "{size.tile}",
+      "padding": "{space.2} {space.3}",
+      "border-radius": "{radius.small}",
+      "background": "{color.surface.tip}",
+      "color": "{color.text.primary}",
       "text-align": "left",
       "white-space": "normal",
-      "z-index": "{layer.overlay}"
+      "z-index": "{layer.overlay}",
+      "font-weight": "{type.weight.regular}"
     }
   },
   "states": {
@@ -49,8 +51,8 @@
     "__btn": "dim"
   },
   "text": {
-    "__btn": "caption-strong",
-    "__tip": "note"
+    "__btn": "glyph-xs",
+    "__tip": "caption"
   },
   "surface": {
     "__tip": "floating"

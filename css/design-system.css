@@ -22,6 +22,7 @@
   --color-surface-bar: #111322d9;
   --color-surface-inverse: #f5eee7;
   --color-surface-overlay: #000000b3;
+  --color-surface-tip: #3a3b44;
   --color-text-primary: #f5eee7;
   --color-text-secondary: #c5c8dc;
   --color-text-tertiary: #a0a4bd;
@@ -1000,7 +1001,7 @@ button:disabled, [aria-disabled="true"] {
   text-wrap: balance;
 }
 
-/* info (tier 3): A small question mark next to a label. Hover, focus or tap it to read one or two lines about what the label means; the line stays out of the way until someone asks. */
+/* info (tier 3): A small grey question mark next to a label. Hover, tap or click it to read one or two lines about what the label means, in plain white text on a grey tip. */
 .info {
   position: relative;
   display: inline-block;
@@ -1011,23 +1012,22 @@ button:disabled, [aria-disabled="true"] {
   cursor: pointer;
   transition: opacity var(--motion-duration-short) var(--motion-easing-standard);
   font-size: var(--type-size-xs);
-  font-weight: var(--type-weight-bold);
-  line-height: var(--type-line_height-snug);
   display: inline-grid;
   place-items: center;
-  width: var(--size-icon-md);
-  height: var(--size-icon-md);
+  width: var(--size-icon-sm);
+  height: var(--size-icon-sm);
   padding: 0;
-  border: 0;
+  border: var(--border-width-default) solid var(--color-border-strong);
   border-radius: var(--radius-round);
-  background: var(--color-accent-soft);
-  color: var(--color-text-secondary);
+  background: transparent;
+  color: var(--color-text-tertiary);
   font-family: inherit;
+  font-weight: var(--type-weight-regular);
 }
 .info__tip {
-  font-size: var(--type-size-sm);
+  font-size: var(--type-size-xs);
   font-weight: var(--type-weight-regular);
-  line-height: var(--type-line_height-body);
+  line-height: var(--type-line_height-snug);
   box-shadow: var(--shadow-elevated);
   display: none;
   position: absolute;
@@ -1035,11 +1035,11 @@ button:disabled, [aria-disabled="true"] {
   left: 50%;
   transform: translateX(calc(-50% + var(--runtime-nudge)));
   width: max-content;
-  max-width: var(--size-card-min);
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-medium);
-  background: var(--color-surface-inverse);
-  color: var(--color-text-inverse);
+  max-width: var(--size-tile);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-small);
+  background: var(--color-surface-tip);
+  color: var(--color-text-primary);
   text-align: left;
   white-space: normal;
   z-index: var(--layer-overlay);
@@ -3217,6 +3217,7 @@ button:disabled, [aria-disabled="true"] {
 .sample--color-surface-bar { background: var(--color-surface-bar); }
 .sample--color-surface-inverse { background: var(--color-surface-inverse); }
 .sample--color-surface-overlay { background: var(--color-surface-overlay); }
+.sample--color-surface-tip { background: var(--color-surface-tip); }
 .sample--color-text-primary { background: var(--color-text-primary); }
 .sample--color-text-secondary { background: var(--color-text-secondary); }
 .sample--color-text-tertiary { background: var(--color-text-tertiary); }
