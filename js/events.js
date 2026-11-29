@@ -64,8 +64,8 @@
   }
 
   function countText(remaining) {
-    if (remaining <= 1) return "Last one this week. Pass and you'll see everything instead.";
-    return (remaining - 1) + " more " + (remaining - 1 === 1 ? "pick" : "picks") + " if this one's not it.";
+    if (remaining <= 1) return "Last pick this week.";
+    return (remaining - 1) + " more " + (remaining - 1 === 1 ? "pick" : "picks");
   }
 
   if (!picks.length) {
@@ -76,8 +76,8 @@
   }
 
   host.innerHTML =
-    '<h1 class="title">This week</h1><p class="subtitle">' + ui.formatDay(now.toISOString()) + " to " + ui.formatDay(new Date(now.getTime() + 7 * 864e5).toISOString()) +
-    ". Swipe right if you\'re in, left for another.</p>" +
+    '<h1 class="title">This week' + ui.info("Swipe right if you're in, left to see another. You get 3 picks a week. Undo brings back the one you just passed.") + "</h1>" +
+    '<p class="subtitle">' + ui.formatDay(now.toISOString()) + " to " + ui.formatDay(new Date(now.getTime() + 7 * 864e5).toISOString()) + "</p>" +
     '<div class="deck" id="deck">' + picks.map(swipeCard).reverse().join("") + "</div>" +
     '<div class="deck__actions"><button type="button" class="btn btn--secondary deck__btn" data-swipe="left" aria-label="Pass">' + CROSS + "Pass</button>" +
     '<button type="button" class="btn deck__btn" data-swipe="right" aria-label="I\'m in">' + CHECK + "I'm in</button></div>" +

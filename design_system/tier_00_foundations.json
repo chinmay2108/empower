@@ -2565,6 +2565,21 @@
       "value_rule": "Set a verified core value, or an alias; never both."
     },
     {
+      "category": "runtime",
+      "token_name": "runtime.nudge",
+      "token_value": 0,
+      "value_type": "runtime",
+      "unit": "px",
+      "reference_token": null,
+      "status": "complete",
+      "evidence": {
+        "reference_id": "empower_decision",
+        "measurement_method": "Set by js/ui.js when an info tip opens",
+        "notes": "Sideways shift that keeps an info tip on screen"
+      },
+      "value_rule": "Set a verified core value, or an alias; never both."
+    },
+    {
       "category": "color",
       "token_name": "color.state.hover_on_dark",
       "token_value": "#ffffff14",

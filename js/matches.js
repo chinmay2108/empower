@@ -74,7 +74,6 @@
     var familiar = familiarCards();
     host.innerHTML =
       '<h1 class="title">Your people</h1>' +
-      '<p class="subtitle">The people you keep running into.</p>' +
       (starred.length ? shelf("Favourites", starred.map(function (r) { return matchCard(r, favorites); })) : "") +
       (matches.length ? shelf(starred.length ? "Everyone" : "", matches.map(function (r) { return matchCard(r, favorites); })) :
         '<div class="empty"><p class="empty__title">No matches yet</p><p class="small">Met someone you liked? Add them after you check in. If they add you too, they\'ll show up here.</p>' +

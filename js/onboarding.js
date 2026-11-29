@@ -82,21 +82,20 @@
     switch (state.step) {
       case 0:
         return '<div class="center mt-4">' +
-          '<h1 class="title">Find your people.<br>One group at a time.</h1>' +
-          '<p class="subtitle">New in town? Tell us a little about you. We\'ll find a few places worth coming back to.</p></div>' +
+          '<h1 class="title">Find your people.<br>One group at a time.</h1></div>' +
           '<div class="field"><label class="label" for="name">Your first name</label>' +
           '<input class="input" id="name" autocomplete="given-name" value="' + ui.escapeHtml(state.name) + '"></div>';
       case 1:
-        return '<h1 class="title">What do you enjoy?</h1><p class="subtitle">Pick three or more. You can change them anytime.</p>' +
+        return '<h1 class="title">What do you enjoy?</h1><p class="subtitle">Pick 3 or more.</p>' +
           chips(INTERESTS, state.interests, "interests") +
           '<p class="small muted mt-4">' + state.interests.length + " selected</p>";
       case 2:
-        return '<h1 class="title">When are you usually free?</h1><p class="subtitle">We\'ll only suggest things that fit your week.</p>' +
+        return '<h1 class="title">When are you usually free?</h1>' +
           '<p class="label">Weeknight evenings</p>' + chips(SLOTS, state.freeSlots, "freeSlots") +
           '<p class="label mt-4">Weekends</p>' + chips(WEEKEND, state.freeSlots, "freeSlots");
       case 3:
         var q = QUIZ[state.quizIndex];
-        return '<h1 class="title">This or that?</h1><p class="subtitle">First instinct wins. There\'s no wrong pick.</p>' +
+        return '<h1 class="title">This or that?' + ui.info("Go with your first instinct. Your answers tune your picks, and there's no wrong one.") + "</h1>" +
           '<p class="label">' + (state.quizIndex + 1) + " of " + QUIZ.length + "</p>" +
           '<div class="quiz-pair">' + ["a", "b"].map(function (side) {
             var on = state.answers[q.id] === side;
@@ -105,8 +104,7 @@
           }).join("") + "</div>";
       default:
         return '<div class="center">' + ui.bigCheck() +
-          '<h1 class="title">You\'re set, ' + ui.escapeHtml(state.name) + ".</h1>" +
-          '<p class="subtitle">We found a few spots you\'ll like.</p></div>';
+          '<h1 class="title">You\'re set, ' + ui.escapeHtml(state.name) + ".</h1></div>";
     }
   }
 
