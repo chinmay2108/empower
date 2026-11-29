@@ -1,0 +1,63 @@
+{
+  "className": "info",
+  "purpose": "A small question mark next to a label. Hover, focus or tap it to read one or two lines about what the label means; the line stays out of the way until someone asks.",
+  "base": {
+    "position": "relative",
+    "display": "inline-block",
+    "vertical-align": "middle",
+    "margin-left": "{space.1}"
+  },
+  "elements": {
+    "btn": {
+      "display": "inline-grid",
+      "place-items": "center",
+      "width": "{size.icon.md}",
+      "height": "{size.icon.md}",
+      "padding": "0",
+      "border": "0",
+      "border-radius": "{radius.round}",
+      "background": "{color.accent.soft}",
+      "color": "{color.text.secondary}",
+      "font-family": "inherit",
+      "cursor": "pointer"
+    },
+    "tip": {
+      "display": "none",
+      "position": "absolute",
+      "top": "calc(100% + {space.2})",
+      "left": "50%",
+      "transform": "translateX(calc(-50% + {runtime.nudge}))",
+      "width": "max-content",
+      "max-width": "{size.card.min}",
+      "padding": "{space.3} {space.4}",
+      "border-radius": "{radius.medium}",
+      "background": "{color.surface.inverse}",
+      "color": "{color.text.inverse}",
+      "text-align": "left",
+      "white-space": "normal",
+      "z-index": "{layer.overlay}"
+    }
+  },
+  "states": {
+    "open": {
+      "& $tip": {
+        "display": "block"
+      }
+    }
+  },
+  "interaction": {
+    "__btn": "dim"
+  },
+  "text": {
+    "__btn": "caption-strong",
+    "__tip": "note"
+  },
+  "surface": {
+    "__tip": "floating"
+  },
+  "example": "<span class=\"info\"><button type=\"button\" class=\"info__btn\" aria-label=\"What is this?\" aria-expanded=\"false\" aria-describedby=\"info-demo\">?</button><span class=\"info__tip\" role=\"tooltip\" id=\"info-demo\">10 points for every meetup you both confirm, 1 for each daily question.</span></span>",
+  "examples": {
+    ".is-open": "<span class=\"info is-open\"><button type=\"button\" class=\"info__btn\" aria-label=\"What is this?\" aria-expanded=\"true\" aria-describedby=\"info-demo2\">?</button><span class=\"info__tip\" role=\"tooltip\" id=\"info-demo2\">10 points for every meetup you both confirm, 1 for each daily question.</span></span>"
+  },
+  "frame": "block"
+}

@@ -209,6 +209,7 @@
   --runtime-swipe_x: 0px;
   --runtime-swipe_angle: 0deg;
   --runtime-fill: 0%;
+  --runtime-nudge: 0px;
 
   /* color */
   --color-state-hover_on_dark: #ffffff14;
@@ -997,6 +998,70 @@ button:disabled, [aria-disabled="true"] {
   margin: 0 0 var(--space-2);
   color: var(--color-text-primary);
   text-wrap: balance;
+}
+
+/* info (tier 3): A small question mark next to a label. Hover, focus or tap it to read one or two lines about what the label means; the line stays out of the way until someone asks. */
+.info {
+  position: relative;
+  display: inline-block;
+  vertical-align: middle;
+  margin-left: var(--space-1);
+}
+.info__btn {
+  cursor: pointer;
+  transition: opacity var(--motion-duration-short) var(--motion-easing-standard);
+  font-size: var(--type-size-xs);
+  font-weight: var(--type-weight-bold);
+  line-height: var(--type-line_height-snug);
+  display: inline-grid;
+  place-items: center;
+  width: var(--size-icon-md);
+  height: var(--size-icon-md);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-round);
+  background: var(--color-accent-soft);
+  color: var(--color-text-secondary);
+  font-family: inherit;
+}
+.info__tip {
+  font-size: var(--type-size-sm);
+  font-weight: var(--type-weight-regular);
+  line-height: var(--type-line_height-body);
+  box-shadow: var(--shadow-elevated);
+  display: none;
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  left: 50%;
+  transform: translateX(calc(-50% + var(--runtime-nudge)));
+  width: max-content;
+  max-width: var(--size-card-min);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-medium);
+  background: var(--color-surface-inverse);
+  color: var(--color-text-inverse);
+  text-align: left;
+  white-space: normal;
+  z-index: var(--layer-overlay);
+}
+.info.is-open .info__tip {
+  display: block;
+}
+@media (hover: hover) {
+  .info__btn:hover:is(a, button, summary, [role="button"]):not(:disabled):not([aria-disabled="true"]) {
+    opacity: var(--opacity-hover);
+  }
+}
+.info__btn.is-hover {
+  opacity: var(--opacity-hover);
+}
+.info__btn:active:is(a, button, summary, [role="button"]):not(:disabled):not([aria-disabled="true"]), .info__btn.is-pressed {
+  opacity: var(--opacity-pressed);
+}
+@media (prefers-reduced-motion: reduce) {
+  .info__btn {
+    transition: none;
+  }
 }
 
 /* ladder-pop (tier 3): The moment you step up the comfort ladder: a dialog that then flies to the Me tab. */

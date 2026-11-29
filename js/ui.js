@@ -104,6 +104,57 @@ Empower.ui = (function () {
     document.dispatchEvent(new CustomEvent("empower:favorite"));
   });
 
+  /* info(text): a small "?" next to a label. Mouse hover shows the text; a tap, click or
+     Enter keeps it open; tapping again, tapping elsewhere or Escape hides it. The tip is nudged sideways
+     (runtime.nudge) so it never runs off the screen. */
+  var infoCount = 0;
+  function info(text) {
+    infoCount += 1;
+    var id = "info-" + infoCount;
+    return '<span class="info"><button type="button" class="info__btn" aria-label="What is this?" aria-expanded="false" aria-describedby="' + id + '">?</button>' +
+      '<span class="info__tip" role="tooltip" id="' + id + '">' + escapeHtml(text) + "</span></span>";
+  }
+  function setInfo(wrap, open) {
+    if (!wrap) return;
+    wrap.classList.toggle("is-open", open);
+    wrap.querySelector(".info__btn").setAttribute("aria-expanded", open ? "true" : "false");
+    wrap.style.setProperty("--runtime-nudge", "0px");
+    if (!open) return;
+    var box = wrap.querySelector(".info__tip").getBoundingClientRect();
+    var edge = 12, shift = 0;
+    if (box.left < edge) shift = edge - box.left;
+    else if (box.right > window.innerWidth - edge) shift = window.innerWidth - edge - box.right;
+    wrap.style.setProperty("--runtime-nudge", Math.round(shift) + "px");
+  }
+  function closeInfos(except) {
+    document.querySelectorAll(".info.is-open").forEach(function (w) {
+      if (w !== except) { w.setAttribute("data-pinned", "false"); setInfo(w, false); }
+    });
+  }
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest(".info__btn");
+    var wrap = btn ? btn.parentNode : null;
+    closeInfos(wrap);
+    if (!wrap) return;
+    // A tap or click pins the tip open; a second one closes it. Hover alone never pins.
+    var pinned = wrap.getAttribute("data-pinned") === "true";
+    wrap.setAttribute("data-pinned", pinned ? "false" : "true");
+    setInfo(wrap, !pinned);
+  });
+  document.addEventListener("pointerover", function (e) {
+    if (e.pointerType !== "mouse") return;
+    var wrap = e.target.closest(".info");
+    if (wrap && !wrap.classList.contains("is-open")) { closeInfos(wrap); setInfo(wrap, true); }
+  });
+  document.addEventListener("pointerout", function (e) {
+    if (e.pointerType !== "mouse") return;
+    var wrap = e.target.closest(".info");
+    if (wrap && !wrap.contains(e.relatedTarget) && wrap.getAttribute("data-pinned") !== "true") setInfo(wrap, false);
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") closeInfos(null);
+  });
+
   /* backIcon(): the chevron in front of a "back" link. */
   function backIcon() {
     return '<svg class="back__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
@@ -450,6 +501,7 @@ Empower.ui = (function () {
     bigCheck: bigCheck,
     actionIcon: actionIcon,
     star: star,
+    info: info,
     flowEvent: flowEvent,
     renderNav: renderNav,
     namesText: namesText,

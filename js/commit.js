@@ -39,7 +39,6 @@
     host.innerHTML =
       ui.flowEvent(group, session.startsAt) +
       '<h1 class="title">Make it a plan.</h1>' +
-      '<p class="subtitle">Let\'s make it a plan. When are you heading out?</p>' +
       '<div class="field"><p class="label">I\'ll get there by</p><div class="chip-row">' +
       MODES.map(function (m) {
         return '<button type="button" class="chip" data-mode="' + m[0] + '" aria-pressed="' + (state.travelMode === m[0]) + '">' + m[1] + "</button>";

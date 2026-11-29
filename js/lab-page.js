@@ -47,19 +47,17 @@
 
   function render(results, ms) {
     host.innerHTML =
-      '<p class="eyebrow">Matching Lab</p><h1 class="title">Do our picks work?</h1>' +
-      '<p class="subtitle">Each of the ' + results.empower.people + " synthetic people plays an Empower user for " + WEEKS +
-      " weeks. Every week one strategy picks one session for them.</p>" +
+      '<p class="eyebrow">Matching Lab</p><h1 class="title">Do our picks work?' + ui.info("Each of the " + results.empower.people + " synthetic people plays an Empower user for " + WEEKS +
+      " weeks. Every week one strategy picks one session for them.") + "</h1>" +
       METRICS.map(function (m) {
-        return '<div class="card card--outline"><p class="card__title">' + m[1] + "</p>" +
-          (m[2] ? '<p class="card__meta">' + m[2] + "</p>" : "") + '<div class="mt-3">' + bars(results, m[0]) + "</div></div>";
+        return '<div class="card card--outline"><p class="card__title">' + m[1] + (m[2] ? ui.info(m[2]) : "") + "</p>" +
+          '<div class="mt-3">' + bars(results, m[0]) + "</div></div>";
       }).join("") +
       '<h2 class="section-title">What this assumes</h2><ul class="tips small">' +
       "<li>People show up at their own reliability, much less often at times they said they're busy, and less often in groups above their comfort step.</li>" +
       "<li>They like a session more when it shares their interests, fits their comfort step, or they've been before.</li>" +
       "<li>Who else is there comes from the synthetic population's own weekly attendance.</li>" +
-      "<li>These are model results, not real-world proof. Change the model in <code>js/lab.js</code> and run it again.</li></ul>" +
-      '<p class="small muted">Ran in ' + ms + " ms. Same inputs give the same results every time.</p>";
+      "<li>These are model results, not real-world proof. Change the model in <code>js/lab.js</code> and run it again.</li></ul>";
     paintBars();
   }
 

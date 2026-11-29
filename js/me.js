@@ -21,15 +21,15 @@
   var next = logic.nextCommitment(commitments, now);
 
   /* The Empower score, explained: what it's made of and how far to the next glow. */
+  var SCORE_INFO = "10 points for every meetup you both confirm, plus 1 for each daily question. Others see it on your profile.";
   function scoreCard() {
     var total = logic.empowerScore(store.getMeetups(), store.getAnswers());
     var parts = logic.scoreParts(store.getMeetups(), store.getAnswers());
     var lvl = logic.emberLevel(total);
     return '<div class="card ember-card">' + ui.ember(total, "lg") +
-      '<div><p class="card__title">Empower score</p><p class="card__meta">' +
+      '<div><p class="card__title">Empower score' + ui.info(SCORE_INFO) + '</p><p class="card__meta">' +
       parts.meetups + (parts.meetups === 1 ? " meetup" : " meetups") + " · " + parts.answers + (parts.answers === 1 ? " answer" : " answers") +
-      (lvl.next ? " · next glow at " + lvl.next : " · fully lit") + "</p>" +
-      '<p class="small muted mt-3">Grows most when you meet up with your people. Others see it on your profile.</p></div></div>';
+      (lvl.next ? " · next glow at " + lvl.next : " · fully lit") + "</p></div></div>";
   }
 
   var STEP_NAMES = { cozy: "Cozy", social: "Social", open: "Open" };
@@ -38,7 +38,6 @@
 
   host.innerHTML =
     '<h1 class="title">' + (profile ? ui.escapeHtml(profile.name) : "Your progress") + "</h1>" +
-    '<p class="subtitle">' + (logic.totalHours(commitments, groups) ? logic.totalHours(commitments, groups) + " hours with your people so far." : "Your first hours with new people start here.") + "</p>" +
     (profile ? scoreCard() : "") +
     '<div class="stat-row">' +
     '<div class="stat"><div class="stat__value">' + logic.totalHours(commitments, groups) + '</div><div class="stat__label">hours together</div></div>' +

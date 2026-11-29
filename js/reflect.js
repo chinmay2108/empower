@@ -30,7 +30,7 @@
     var toConfirm = commitments.filter(function (c) { return logic.canCheckIn(c, groupOf(c), now) && new Date(c.startsAt) <= now; });
     var toRate = logic.awaitingReflection(commitments, store.getReflections());
 
-    var html = '<h1 class="title">Check in</h1><p class="subtitle">How did your last one go?</p>';
+    var html = '<h1 class="title">Check in</h1>';
     if (!toConfirm.length && !toRate.length) {
       html += '<div class="empty"><p class="empty__title">Nothing to check in yet</p><p class="small">Once you\'ve been somewhere, it\'ll show up here.</p>' +
         '<p class="mt-4"><a class="btn btn--inline" href="events.html">See this week</a></p></div>';
@@ -96,8 +96,7 @@
       }).slice(0, MAX_TO_SHOW);
     if (!meet.people.length) return renderDone(c);
     host.innerHTML =
-      '<h1 class="title">Who did you meet?</h1>' +
-      '<p class="subtitle">Anyone you\'d like to see again? If they add you too, you\'ll match. No one sees who didn\'t.</p>' +
+      '<h1 class="title">Who did you meet?' + ui.info("Add anyone you'd like to see again. If they add you too, you match and can message. No one sees who didn't add them.") + "</h1>" +
       meet.people.map(function (p) {
         var on = meet.added.indexOf(p.id) !== -1;
         var shared = Empower.people.sharedInterests(p, profile);

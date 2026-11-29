@@ -47,7 +47,7 @@
 
   host.innerHTML =
     '<h1 class="title">Everything this week</h1>' +
-    '<p class="subtitle">' + ui.formatDay(now.toISOString()) + " to " + ui.formatDay(new Date(now.getTime() + 7 * 864e5).toISOString()) + ". " + (fromSwipes ? "None of those clicked? No worries. Here's the whole week." : "The whole week. Tap one to see more.") + "</p>" +
+    '<p class="subtitle">' + ui.formatDay(now.toISOString()) + " to " + ui.formatDay(new Date(now.getTime() + 7 * 864e5).toISOString()) + "</p>" +
     (left > 0 ? '<p class="browse-entry"><a class="btn btn--secondary btn--inline" href="events.html">Back to your picks</a></p>' : "") +
     '<div class="browse-grid">' + rest.map(card).join("") + "</div>";
 

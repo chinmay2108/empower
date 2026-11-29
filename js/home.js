@@ -69,7 +69,6 @@
       });
       html = '<div class="featured"><div class="featured__art">' + art.join("") + "</div>" +
         '<div class="featured__body"><p class="featured__title">Your weekly picks</p>' +
-        '<p class="featured__meta">Just one thing. We\'ve lined up a few.</p>' +
         '<a class="btn" href="pages/events.html">See my picks</a></div></div>';
     }
   }
@@ -147,7 +146,7 @@
     var upcoming = logic.nextCommitment(commitments, now);
     document.getElementById("home-sub").textContent = upcoming
       ? store.getGroup(upcoming.groupId).name + " on " + new Date(upcoming.startsAt).toLocaleDateString("en-US", { weekday: "long" }) + ". Nice."
-      : "Got a free evening this week?";
+      : "";
   }
   document.getElementById("home-date").textContent = ui.formatDay(now.toISOString());
   if (profile) document.getElementById("home-greeting").textContent = "Hi, " + profile.name + ".";

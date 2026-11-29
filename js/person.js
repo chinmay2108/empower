@@ -38,7 +38,7 @@
     '<div class="person-hero"><div class="person-hero__scene" aria-hidden="true">' + ui.avatar(person) + "</div>" +
     '<div class="person-hero__photo">' + ui.avatar(person, "lg") + "</div>" +
     '<div class="person-hero__body"><h1 class="person-hero__name">' + person.name + '</h1><p class="person-hero__line">' + ui.ember(people.scoreOf(person), "lg") +
-    ' <span class="small muted">Empower score</span></p>' +
+    ' <span class="small muted">Empower score</span>' + ui.info("10 points for every meetup they confirm with someone, plus 1 for each daily question.") + "</p>" +
     '<p class="person-hero__meta">Met at ' + ui.escapeHtml(store.getGroup(connection.groupId).name) + "</p></div>" +
     ui.star(person, store.getFavorites().indexOf(person.id) !== -1) + "</div>" +
     '<div class="prompt"><p class="prompt__label">About ' + first + '</p><p class="prompt__answer">' + person.bio + " Lives in " + person.neighborhood + ".</p></div>" +
