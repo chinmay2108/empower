@@ -301,6 +301,21 @@
     },
     {
       "category": "color",
+      "token_name": "color.surface.tip",
+      "token_value": "#3a3b44",
+      "value_type": "color",
+      "unit": null,
+      "reference_token": null,
+      "status": "complete",
+      "evidence": {
+        "reference_id": "empower_decision",
+        "measurement_method": "Chinmaya's direction, Nov 29, 2026: a plain grey tip with white text, like system tooltips",
+        "notes": "Fill behind an info tip"
+      },
+      "value_rule": "Set a verified core value, or an alias; never both."
+    },
+    {
+      "category": "color",
       "token_name": "color.text.primary",
       "token_value": "#f5eee7",
       "value_type": "color",
