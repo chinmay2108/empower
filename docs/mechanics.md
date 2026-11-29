@@ -190,4 +190,5 @@ This week shows one pick at a time as a card: swipe right (or tap the check) to 
 | `UNDO_GRACE_SECONDS` | 8. After the last pass, This week waits this long, with Undo showing, before moving to the full list. |
 | `swipesLeft(passes, now)` | Picks left to see this week: 3 minus passes this week, never below 0. |
 | `Empower.store.getPasses()` / `addPass({ sessionId, groupId, at })` / `removePass(sessionId)` | Picks swiped left. `rankPicks` skips their groups via `extras.passedGroupIds`. |
+| `Empower.store.getFavorites()` / `toggleFavorite(personId)` | Ids of the people the user starred on People. `toggleFavorite` adds or removes one and returns `true` if they're now a favourite. Tested in `tests/favorites.test.js`. |
 
