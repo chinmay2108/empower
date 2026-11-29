@@ -8,7 +8,10 @@ Each person gets a face that fits their first name (men's names a man's
 face, women's names a woman's face, names that work either way whatever is
 left), in id order, with no face used twice. Faces are cropped around the head,
 shrunk to 160x160 and saved as img/people/<id>.jpg; data/photos.js maps ids
-to files.
+to files, and data/faces.json records each face as M or F.
+
+If the population is regenerated later, names change but these files don't:
+run scripts/match_photos.py to give everyone a face that fits again.
 
 Run from the repo root:
   python3 scripts/add_photos.py /path/to/ai-StyleGAN2-faces/images
@@ -21,11 +24,9 @@ import sys
 
 from PIL import Image
 
-WOMEN = set("""Aaliyah Abby Adaeze Aditi Aisha Alicia Amara Ana Anika Ava Bianca Bri Camila Chloe Danielle
-Deepa Elena Emily Fatima Grace Hannah Ines Isabel Jada Jasmine Jen Jess Julia Kavya Keisha Lauren Layla
-Lily Maya Maria Mei Mia Mina Nadia Naomi Nia Nora Olivia Priya Rachel Rania Rosa Sana Sara Shreya Sofia
-Tessa Uma Yara Zara Zoe""".split())
-EITHER = set("Alex Chris Dana Devon Jordan Kai Quinn Sam Chen Wei".split())
+NAMES = json.load(open("scripts/name_genders.json"))
+WOMEN = set(NAMES["women"])
+EITHER = set(NAMES["either"])
 SIZE = 160
 
 
@@ -44,6 +45,7 @@ def main(src):
 
     os.makedirs("img/people", exist_ok=True)
     photos = {}
+    sexes = {}
     for person in load_population():
         first = person["name"].split()[0]
         if first in EITHER:
@@ -60,11 +62,14 @@ def main(src):
         im = im.crop((m, top, w - m, top + (w - 2 * m))).resize((SIZE, SIZE), Image.LANCZOS)
         im.save("img/people/%s.jpg" % person["id"], quality=72, optimize=True, progressive=True)
         photos[person["id"]] = person["id"] + ".jpg"
+        sexes[person["id"] + ".jpg"] = "F" if pool is faces["F"] else "M"
 
     header = open("data/photos.js").read().split("Empower.PHOTOS =")[0]
     with open("data/photos.js", "w") as f:
         f.write(header + "Empower.PHOTOS = " + json.dumps(photos) + ";\n\n"
                 'if (typeof module !== "undefined") { module.exports = Empower.PHOTOS; }\n')
+    with open("data/faces.json", "w") as f:
+        json.dump({"_about": "Whether each face in img/people/ reads as a man (M) or a woman (F).", "faces": sexes}, f, indent=0)
     print("faces assigned:", len(photos), "of", len(load_population()))
 
 
