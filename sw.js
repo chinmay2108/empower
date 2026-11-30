@@ -16,7 +16,7 @@
    fails if a file is missing from the list.
    ========================================================================== */
 
-var CACHE = "empower-v8";
+var CACHE = "empower-v9";
 var NETWORK_WAIT_MS = 3000;
 
 var FILES = [
@@ -36,6 +36,9 @@ var FILES = [
   "./pages/components.html",
   "./pages/events.html",
   "./pages/group.html",
+  "./pages/host.html",
+  "./pages/hosted.html",
+  "./pages/hosting.html",
   "./pages/lab.html",
   "./pages/me.html",
   "./pages/onboarding.html",
@@ -55,6 +58,9 @@ var FILES = [
   "./js/events.js",
   "./js/group.js",
   "./js/home.js",
+  "./js/host.js",
+  "./js/hosted.js",
+  "./js/hosting.js",
   "./js/lab-page.js",
   "./js/lab.js",
   "./js/logic.js",

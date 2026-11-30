@@ -22,6 +22,10 @@
      Pass         many:             { sessionId, groupId, at }  (a pick swiped left on This week)
      ThreadPost   many:             { id, sessionId, from: "me" | personId, text, at }  (session threads, E16)
      Meetup       many:             { id, personId, at, confirmed }  (a private meetup with a match)
+     HostedEvent  many:             { id, title, about, place, startsAt, hours, audience: "friends" | "fof" | "open",
+                                      interest, capacity, invitees[personId], status: "planned" | "cancelled",
+                                      createdAt, updatedAt, cancelledAt?, checkedInAt?, attendees[personId]? }
+                                    (an event you host; guests come from Empower.people.guestList)
      Answer       many:             { questionId, choice: "a" | "b" | "skip", at }  (data/questions.js)
      Group        seed data:        see data/groups.js
      Session      generated:        see js/schedule.js
@@ -54,7 +58,8 @@ Empower.store = (function () {
     answers: "empower.answers",
     meetups: "empower.meetups",
     threadPosts: "empower.threadPosts",
-    passes: "empower.passes"
+    passes: "empower.passes",
+    hostedEvents: "empower.hostedEvents"
   };
   var SESSION_KEY = "empower.session";
   var OUTBOX_KEY = "empower.outbox";
@@ -99,6 +104,10 @@ Empower.store = (function () {
       Empower.log("store.write_failed", { key: key, error: String(err) });
       return false;
     }
+  }
+
+  function appNow() {
+    return (Empower.clock ? Empower.clock.now() : new Date(Date.now())).toISOString();
   }
 
   function newId(prefix) {
@@ -160,6 +169,33 @@ Empower.store = (function () {
       if (fields.audio) { item.audio = fields.audio; item.seconds = fields.seconds; }
       list.push(item);
       return write(KEYS.threadPosts, list) ? item : null;
+    },
+
+    /* ---- Events you host (rules: Empower.logic.validateHostedEvent, hostedPhase) ---- */
+    getHostedEvents: function () {
+      return read(KEYS.hostedEvents, []);
+    },
+    getHostedEvent: function (id) {
+      return read(KEYS.hostedEvents, []).find(function (e) { return e.id === id; }) || null;
+    },
+    /* fields: the value from validateHostedEvent. */
+    addHostedEvent: function (fields) {
+      var list = read(KEYS.hostedEvents, []);
+      var stamp = appNow();      // the demo clock, so guests answer in app time
+      var item = Object.assign({}, fields, { id: newId("h"), status: "planned", createdAt: stamp, updatedAt: stamp });
+      list.push(item);
+      write(KEYS.hostedEvents, list);
+      Empower.log("store.hosted_added", { id: item.id, audience: item.audience });
+      return item;
+    },
+    updateHostedEvent: function (id, changes) {
+      var list = read(KEYS.hostedEvents, []);
+      var item = list.find(function (e) { return e.id === id; });
+      if (!item) return null;
+      Object.assign(item, changes, { id: item.id, createdAt: item.createdAt, updatedAt: appNow() });
+      write(KEYS.hostedEvents, list);
+      Empower.log("store.hosted_updated", { id: id, fields: Object.keys(changes) });
+      return item;
     },
 
     /* ---- Meetups: private meetups with a match, outside sessions ---- */

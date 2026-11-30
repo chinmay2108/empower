@@ -9,6 +9,7 @@
   var store = Empower.store;
   var ui = Empower.ui;
   var people = Empower.people;
+  var logic = Empower.logic;
   var host = document.getElementById("people-root");
 
   ui.renderNav("people");
@@ -30,13 +31,13 @@
 
   /* A match: the whole card opens their profile; the star and Message sit on top of that. */
   function matchCard(r, favorites) {
-    var g = store.getGroup(r.connection.groupId);
+    var metAt = logic.metAtName(r.connection, store.getGroups(), store.getHostedEvents());
     var last = store.getMessages(r.person.id).slice(-1)[0];
     return '<article class="people-card"><div class="people-card__media">' + ui.avatar(r.person) + (last ? "" : '<span class="tag">New</span>') + "</div>" +
       '<div class="people-card__body"><p class="people-card__name"><a class="people-card__link" href="person.html?id=' + r.person.id + '">' + r.person.name + "</a>" + scoreBadge(r.person) +
       '</p><p class="people-card__meta">' +
       (people.needsNudge(r.person, commitments, now) ? "It's been 3 weeks. Go together this week?" :
-        last ? ui.escapeHtml(last.text).slice(0, 48) : "Met at " + g.name) +
+        last ? ui.escapeHtml(last.text).slice(0, 48) : metAt ? "Met at " + ui.escapeHtml(metAt) : "New match") +
       " · " + STAGE_LABELS[people.warmthStage(people.timeTogether(r.person, commitments, store.getGroups()), true)] + "</p>" +
       '<div class="people-card__actions"><a class="mini-btn mini-btn--action" href="chat.html?id=' + r.person.id + '">' + ui.actionIcon("message") + "Message</a></div></div>" +
       ui.star(r.person, favorites.indexOf(r.person.id) !== -1) + "</article>";
@@ -74,6 +75,7 @@
     var familiar = familiarCards();
     host.innerHTML =
       '<h1 class="title">Your people</h1>' +
+      '<div class="link-row"><p class="flush small">Get people together</p><a class="mini-btn mini-btn--action" href="hosting.html">Host an event</a></div>' +
       (starred.length ? shelf("Favourites", starred.map(function (r) { return matchCard(r, favorites); })) : "") +
       (matches.length ? shelf(starred.length ? "Everyone" : "", matches.map(function (r) { return matchCard(r, favorites); })) :
         '<div class="empty"><p class="empty__title">No matches yet</p><p class="small">Met someone you liked? Add them after you check in. If they add you too, they\'ll show up here.</p>' +

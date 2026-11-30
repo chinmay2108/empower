@@ -16,8 +16,8 @@
 
   /* One card on Home, under a heading. The first one is the lead: big artwork, a title and the screen's one button. */
   var hasLead = false;
-  function card(cls, href, title, meta, heading, group, action) {
-    var art = group ? ui.eventImage(group) : "";
+  function card(cls, href, title, meta, heading, group, action, artHtml) {
+    var art = artHtml || (group ? ui.eventImage(group) : "");
     var head = heading ? '<h2 class="section-title">' + heading + "</h2>" : "";
     if (!hasLead && art) {
       hasLead = true;
@@ -59,6 +59,21 @@
     if (next && !today.some(function (c) { return c.id === next.id; })) {
       html += card("", "pages/prep.html?c=" + next.id, store.getGroup(next.groupId).name,
         ui.formatDay(next.startsAt) + " · " + ui.formatTime(next.startsAt), "Next up", store.getGroup(next.groupId), "See the plan");
+    }
+    /* An event you host: needs checking in, happening now, or in the next 7 days. */
+    var hosted = store.getHostedEvents().filter(function (e) {
+      var phase = logic.hostedPhase(e, now);
+      return phase === "ended" || phase === "live" ||
+        (phase === "upcoming" && new Date(e.startsAt).getTime() - now.getTime() < 7 * 864e5);
+    }).sort(function (a, b) { return a.startsAt < b.startsAt ? -1 : 1; })[0];
+    if (hosted) {
+      var hostedPhase = logic.hostedPhase(hosted, now);
+      var going = Empower.people.rsvpCounts(Empower.people.guestList(hosted, { population: store.getPopulation(), profile: profile,
+        connections: store.getConnections(), commitments: commitments, now: now, userKey: profile.createdAt })).going;
+      html += card("", "pages/hosted.html?id=" + encodeURIComponent(hosted.id), ui.escapeHtml(hosted.title),
+        hostedPhase === "ended" ? "Check in who came." :
+          (hostedPhase === "live" ? "Happening now" : ui.formatDay(hosted.startsAt) + " · " + ui.formatTime(hosted.startsAt)) + " · " + going + " going",
+        "You're hosting", null, hostedPhase === "ended" ? "Check in" : "See who's coming", ui.hostedImage(hosted));
     }
     if (!html) {
       /* Three different pieces of event artwork, so the invitation shows what is on offer. */

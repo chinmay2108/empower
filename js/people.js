@@ -422,7 +422,152 @@ Empower.people = (function () {
     return lines[(turn + Math.floor(hash01(person.id + "|voice") * 7)) % lines.length];
   }
 
+
+  /* ---------- Guests at an event you host ---------- */
+
+  var FRIEND_CHANCE = 0.12;   // two people in the same group who are friends
+  var FOF_SEES = 0.5;         // a friend of a friend who sees the invite
+  var OPEN_SEES = 0.3;        // a stranger with the right interest who sees an open event
+  var RSVP_BASE = { friend: 0.55, acquaintance: 0.35, fof: 0.25, stranger: 0.15 };
+  var RSVP_ORDER = { going: 0, maybe: 1, waitlist: 2, pending: 3, declined: 4 };
+  var ANSWER_WINDOW_HOURS = 36;
+
+  /* areFriends(a, b): synthetic people in a shared group are sometimes
+     friends. Same pair, same answer, whichever way round. */
+  function areFriends(a, b) {
+    if (!a || !b || a.id === b.id) return false;
+    if (!a.memberships.some(function (m) { return membership(b, m.groupId); })) return false;
+    var key = a.id < b.id ? a.id + "|" + b.id : b.id + "|" + a.id;
+    return hash01(key + "|friends") < FRIEND_CHANCE;
+  }
+
+  /* goChance(person, relation, event): how likely they are to say yes. */
+  function goChance(person, relation, event) {
+    var free = person.freeSlots.indexOf(logic.slotFor(event.startsAt)) !== -1;
+    var fits = !!event.interest && person.interests.indexOf(event.interest) !== -1;
+    var p = RSVP_BASE[relation] + (free ? 0.2 : -0.25) + (fits ? 0.15 : 0) + 0.2 * (person.warmth - 0.5);
+    return Math.max(0.03, Math.min(0.9, Math.round(p * 100) / 100));
+  }
+
+  /*
+   * guestList(event, ctx)
+   * Everyone who knows about an event you host, and their answer by now.
+   *   ctx: { population, profile, connections, commitments, now, userKey }
+   * Who hears about it, by event.audience:
+   *   "friends": only the people you invited.
+   *   "fof":     those, plus some friends of your matches.
+   *   "open":    those, plus some strangers who share its interest.
+   * Each guest: { person, relation ("friend" = a match, "acquaintance" =
+   * added but not a match, "fof", "stranger"), via (the match who links a
+   * friend of a friend), invited, answer, respondsAt, rsvp }. rsvp is
+   * "pending" until respondsAt, then their answer; past the capacity a yes
+   * becomes "waitlist". People who saw it uninvited only appear once they
+   * say going or maybe. Synthetic people answer the same way every time
+   * for the same event; with a real backend (E12) they'd answer themselves.
+   */
+  function guestList(event, ctx) {
+    var byId = {};
+    ctx.population.forEach(function (p) { byId[p.id] = p; });
+    var connected = {};
+    (ctx.connections || []).forEach(function (k) { connected[k.personId] = true; });
+    var friends = (ctx.connections || []).map(function (k) { return byId[k.personId]; }).filter(function (p) {
+      return p && willAddBack(p, ctx.profile, sessionsTogether(p, ctx.commitments || []), ctx.userKey);
+    });
+    var isFriend = {};
+    friends.forEach(function (p) { isFriend[p.id] = true; });
+
+    var guests = [];
+    var seen = {};
+    function add(person, relation, via, invited) {
+      seen[person.id] = true;
+      guests.push({ person: person, relation: relation, via: via, invited: invited });
+    }
+    (event.invitees || []).forEach(function (id) {
+      if (byId[id] && !seen[id]) add(byId[id], isFriend[id] ? "friend" : "acquaintance", null, true);
+    });
+    if (event.audience === "fof" || event.audience === "open") {
+      ctx.population.forEach(function (p) {
+        if (seen[p.id] || connected[p.id]) return;
+        var link = friends.find(function (f) { return areFriends(f, p); });
+        if (link && hash01(event.id + "|" + p.id + "|sees") < FOF_SEES) add(p, "fof", link, false);
+      });
+    }
+    if (event.audience === "open") {
+      ctx.population.forEach(function (p) {
+        if (seen[p.id] || connected[p.id]) return;
+        var fits = event.interest ? p.interests.indexOf(event.interest) !== -1 : sharedInterests(p, ctx.profile).length > 0;
+        if (fits && hash01(event.id + "|" + p.id + "|sees") < OPEN_SEES) add(p, "stranger", null, false);
+      });
+    }
+
+    var t = new Date(ctx.now).getTime();
+    var created = new Date(event.createdAt).getTime();
+    var lead = new Date(event.startsAt).getTime() - created;
+    var answerWindow = Math.max(0, Math.min(ANSWER_WINDOW_HOURS * 3600000, lead * 0.8));
+    guests.forEach(function (g) {
+      var h = hash01(event.id + "|" + g.person.id + "|rsvp");
+      var p = goChance(g.person, g.relation, event);
+      g.answer = h < p ? "going" : h < p + 0.15 ? "maybe" : "declined";
+      g.respondsAt = new Date(created + hash01(event.id + "|" + g.person.id + "|when") * answerWindow).toISOString();
+      g.rsvp = t >= new Date(g.respondsAt).getTime() ? g.answer : "pending";
+    });
+
+    var list = guests.filter(function (g) { return g.invited || g.rsvp === "going" || g.rsvp === "maybe"; });
+    if (event.capacity) {
+      list.filter(function (g) { return g.rsvp === "going"; })
+        .sort(function (a, b) { return a.respondsAt < b.respondsAt ? -1 : a.respondsAt > b.respondsAt ? 1 : 0; })
+        .forEach(function (g, i) { if (i >= event.capacity) g.rsvp = "waitlist"; });
+    }
+    return list.sort(function (a, b) {
+      return RSVP_ORDER[a.rsvp] - RSVP_ORDER[b.rsvp] || (a.respondsAt < b.respondsAt ? -1 : a.respondsAt > b.respondsAt ? 1 : 0);
+    });
+  }
+
+  /* rsvpCounts(list): { going, maybe, waitlist, pending, declined }. */
+  function rsvpCounts(list) {
+    var out = { going: 0, maybe: 0, waitlist: 0, pending: 0, declined: 0 };
+    list.forEach(function (g) { out[g.rsvp] += 1; });
+    return out;
+  }
+
+  /*
+   * afterParty(event, attendeeIds, guests, ctx)
+   * After you check in an event you hosted. ctx: { meetups, connections,
+   * profile, commitments, userKey }. Returns what to save:
+   *   meetups:     one per person you already knew who came (confirmed the
+   *                same way as "We met up"; none if one is already logged
+   *                with them that day)
+   *   connections: everyone new who came, as "met at" this event
+   * Only people on the guest list count.
+   */
+  function afterParty(event, attendeeIds, guests, ctx) {
+    var out = { meetups: [], connections: [] };
+    var onList = {};
+    guests.forEach(function (g) { onList[g.person.id] = g; });
+    var known = {};
+    (ctx.connections || []).forEach(function (k) { known[k.personId] = true; });
+    var done = {};
+    (attendeeIds || []).forEach(function (id) {
+      var g = onList[id];
+      if (!g || done[id]) return;
+      done[id] = true;
+      if (known[id]) {
+        if (!logic.canLogMeetup((ctx.meetups || []), id, event.startsAt)) return;
+        var together = sessionsTogether(g.person, ctx.commitments || []);
+        out.meetups.push({ personId: id, at: event.startsAt,
+          confirmed: confirmsMeetup(g.person, ctx.profile, together, ctx.userKey) });
+      } else {
+        out.connections.push({ personId: id, groupId: null, sessionId: null, hostedEventId: event.id });
+      }
+    });
+    return out;
+  }
+
   return {
+    areFriends: areFriends,
+    guestList: guestList,
+    rsvpCounts: rsvpCounts,
+    afterParty: afterParty,
     replyToVoice: replyToVoice,
     threadSeed: threadSeed,
     introFor: introFor,

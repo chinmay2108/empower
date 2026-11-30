@@ -28,7 +28,8 @@ create table if not exists public.people (
 -- --------------------------------------------------------------------------
 -- 2. Each user's saved data: one row per item
 --    kind = the store key: profile, commitments, reflections, connections,
---           favorites, messages, answers, meetups, threadPosts, passes
+--           favorites, messages, answers, meetups, threadPosts, passes,
+--           hostedEvents
 --    id   = the item's id (profile: "me", favorites: the person id,
 --           passes: the session id, answers: the question id)
 --    seq  = insertion order, so lists come back in the order they were made
@@ -145,6 +146,24 @@ from public.records r
 left join public.people p on p.id = r.body ->> 'personId'
 where r.kind = 'messages';
 
+create or replace view public.hosted_events with (security_invoker = true) as
+select r.user_id,
+       r.id                                   as event_id,
+       r.body ->> 'title'                     as title,
+       r.body ->> 'place'                     as place,
+       (r.body ->> 'startsAt')::timestamptz   as starts_at,
+       (r.body ->> 'hours')::int              as hours,
+       r.body ->> 'audience'                  as audience,      -- friends, fof, open
+       r.body ->> 'interest'                  as interest,
+       (r.body ->> 'capacity')::int           as capacity,
+       r.body ->> 'status'                    as status,        -- planned, cancelled
+       r.body -> 'invitees'                   as invitees,      -- person ids
+       r.body -> 'attendees'                  as attendees,     -- after check-in
+       (r.body ->> 'checkedInAt')::timestamptz as checked_in_at,
+       r.body ->> 'about'                     as about
+from public.records r
+where r.kind = 'hostedEvents';
+
 -- Emails live in Supabase Auth, not here. The harness can list them with
 -- GET /auth/v1/admin/users (see docs/backend.md).
-grant select on public.profiles, public.events, public.friends, public.chat_messages to authenticated, service_role;
+grant select on public.profiles, public.events, public.friends, public.chat_messages, public.hosted_events to authenticated, service_role;

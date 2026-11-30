@@ -24,11 +24,11 @@
     return;
   }
 
-  var sharedGroup = store.getGroup(connected.groupId);
+  var metAt = Empower.logic.metAtName(connected, store.getGroups(), store.getHostedEvents());
   var first = person.name.split(" ")[0];
   document.getElementById("topbar").innerHTML = '<a class="chat-header__back" href="people.html" aria-label="Back to People">' + ui.backIcon() + "</a>" +
     '<a class="chat-header__who" href="person.html?id=' + person.id + '">' + ui.avatar(person) +
-    '<span><span class="chat-header__name">' + person.name + '</span><span class="chat-header__sub">' + (sharedGroup ? "Met at " + ui.escapeHtml(sharedGroup.name) : "View profile") + '</span></span></a>';
+    '<span><span class="chat-header__name">' + person.name + '</span><span class="chat-header__sub">' + (metAt ? "Met at " + ui.escapeHtml(metAt) : "View profile") + '</span></span></a>';
 
   /* Seed the conversation with a plan suggestion the first time. */
   if (!store.getMessages(person.id).length) {

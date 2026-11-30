@@ -19,7 +19,7 @@ var Empower = typeof window !== "undefined" ? (window.Empower = window.Empower |
 
 Empower.sync = (function () {
   var KINDS = ["profile", "answers", "passes", "threadPosts", "meetups", "commitments",
-    "reflections", "connections", "favorites", "messages"];
+    "reflections", "connections", "favorites", "messages", "hostedEvents"];
 
   /* JSON with keys in a fixed order. The database stores objects with its own
      key order, so plain JSON.stringify would call equal items different. */
