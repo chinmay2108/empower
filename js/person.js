@@ -24,6 +24,7 @@
     return;
   }
 
+  var metAt = logic.metAtName(connection, store.getGroups(), store.getHostedEvents());
   var STAGE_LABELS = { spark: "Spark", kindling: "Kindling", warm: "Warm", glow: "Glow", bonfire: "Bonfire" };
   var time = people.timeTogether(person, store.getCommitments(), store.getGroups());
   var stage = people.warmthStage(time, true);
@@ -39,7 +40,7 @@
     '<div class="person-hero__photo">' + ui.avatar(person, "lg") + "</div>" +
     '<div class="person-hero__body"><h1 class="person-hero__name">' + person.name + '</h1><p class="person-hero__line">' + ui.ember(people.scoreOf(person), "lg") +
     ' <span class="small muted">Empower score</span>' + ui.info("10 points for every meetup they confirm with someone, plus 1 for each daily question.") + "</p>" +
-    '<p class="person-hero__meta">Met at ' + ui.escapeHtml(store.getGroup(connection.groupId).name) + "</p></div>" +
+    (metAt ? '<p class="person-hero__meta">Met at ' + ui.escapeHtml(metAt) + "</p>" : "") + "</div>" +
     ui.star(person, store.getFavorites().indexOf(person.id) !== -1) + "</div>" +
     '<div class="prompt"><p class="prompt__label">About ' + first + '</p><p class="prompt__answer">' + person.bio + " Lives in " + person.neighborhood + ".</p></div>" +
     '<div class="prompt"><p class="prompt__label">You both like</p><p class="prompt__answer">' + (shared.length ? shared.join(", ") : "Still finding out") + "</p></div>" +

@@ -712,6 +712,166 @@ Empower.logic = (function () {
     };
   }
 
+
+  /* ---------- Hosting your own event ---------- */
+
+  /* What a hosted event can be about. Guests who share the interest are
+     likelier to come, and it picks the event's artwork. */
+  var HOST_INTERESTS = ["trivia", "board games", "games", "chess", "running", "fitness", "outdoors",
+    "sports", "pickleball", "dancing", "music", "singing", "comedy", "performance", "movies",
+    "food", "markets", "community", "volunteering"];
+  var HOST_ART = {
+    trivia: "trivia", "board games": "games", games: "games", chess: "games",
+    running: "running", fitness: "running", outdoors: "running", sports: "pickleball", pickleball: "pickleball",
+    dancing: "dance", music: "choir", singing: "choir", comedy: "open-mic", performance: "open-mic",
+    movies: "open-mic", food: "market", markets: "market", community: "volunteer", volunteering: "volunteer"
+  };
+  var AUDIENCES = ["friends", "fof", "open"];
+  var HOST = {
+    TITLE_MIN: 3, TITLE_MAX: 60, PLACE_MIN: 2, PLACE_MAX: 80, ABOUT_MAX: 280,
+    LEAD_MIN: 30, AHEAD_DAYS: 90, HOURS_MIN: 1, HOURS_MAX: 12,
+    CAPACITY_MIN: 2, CAPACITY_MAX: 200, INVITES_MAX: 50, SESSION_HOURS: 2
+  };
+
+  /* hostedArt(interest): the image name for a hosted event ("market" if none). */
+  function hostedArt(interest) {
+    return HOST_ART[interest] || "market";
+  }
+
+  function hostedEnd(event) {
+    return new Date(new Date(event.startsAt).getTime() + Number(event.hours) * 3600000);
+  }
+
+  /*
+   * validateHostedEvent(fields, now, ctx)
+   * Checks a new or edited hosted event. fields: { title, about, place,
+   * startsAt, hours, audience, interest, capacity, invitees[] }.
+   * ctx: { connectionIds[], commitments[], hostedEvents[], editingId }.
+   * Returns { ok, errors: { field: message }, value } where value is the
+   * cleaned event (trimmed text, numbers, no duplicate invitees).
+   */
+  function validateHostedEvent(fields, now, ctx) {
+    var f = fields || {};
+    var c = ctx || {};
+    var errors = {};
+    var title = String(f.title || "").trim().replace(/\s+/g, " ");
+    var place = String(f.place || "").trim().replace(/\s+/g, " ");
+    var about = String(f.about || "").trim();
+    var hours = Number(f.hours);
+    var start = new Date(f.startsAt);
+    var t = new Date(now).getTime();
+    var audience = f.audience;
+    var interest = f.interest || null;
+    var capacity = f.capacity === "" || f.capacity === null || f.capacity === undefined ? null : Number(f.capacity);
+    var invitees = [];
+    (f.invitees || []).forEach(function (id) { if (invitees.indexOf(id) === -1) invitees.push(id); });
+
+    if (title.length < HOST.TITLE_MIN) errors.title = "Give it a name (at least " + HOST.TITLE_MIN + " letters).";
+    else if (title.length > HOST.TITLE_MAX) errors.title = "Keep the name under " + HOST.TITLE_MAX + " characters.";
+    if (place.length < HOST.PLACE_MIN) errors.place = "Say where it is.";
+    else if (place.length > HOST.PLACE_MAX) errors.place = "Keep the place under " + HOST.PLACE_MAX + " characters.";
+    if (about.length > HOST.ABOUT_MAX) errors.about = "Keep the description under " + HOST.ABOUT_MAX + " characters.";
+    if (!f.startsAt || isNaN(start.getTime())) errors.startsAt = "Pick a day and time.";
+    else if (start.getTime() < t + HOST.LEAD_MIN * 60000) errors.startsAt = "Pick a time at least " + HOST.LEAD_MIN + " minutes from now.";
+    else if (start.getTime() > t + HOST.AHEAD_DAYS * 864e5) errors.startsAt = "Pick a time in the next " + HOST.AHEAD_DAYS + " days.";
+    if (!(hours >= HOST.HOURS_MIN && hours <= HOST.HOURS_MAX && Math.round(hours) === hours)) {
+      errors.hours = "Pick how long it runs (" + HOST.HOURS_MIN + " to " + HOST.HOURS_MAX + " hours).";
+    }
+    if (AUDIENCES.indexOf(audience) === -1) errors.audience = "Choose who can see it.";
+    if (interest !== null && HOST_INTERESTS.indexOf(interest) === -1) errors.interest = "Pick a theme from the list.";
+    if (capacity !== null && !(capacity >= HOST.CAPACITY_MIN && capacity <= HOST.CAPACITY_MAX && Math.round(capacity) === capacity)) {
+      errors.capacity = "Space for " + HOST.CAPACITY_MIN + " to " + HOST.CAPACITY_MAX + " guests, or leave it empty for no limit.";
+    }
+    var known = c.connectionIds || [];
+    if (invitees.some(function (id) { return known.indexOf(id) === -1; })) errors.invitees = "You can only invite people you've added.";
+    else if (invitees.length > HOST.INVITES_MAX) errors.invitees = "Invite up to " + HOST.INVITES_MAX + " people.";
+    else if (audience === "friends" && !invitees.length) errors.invitees = "Invite at least one friend, or open it up to friends of friends.";
+
+    if (!errors.startsAt && !errors.hours) {
+      var s = start.getTime();
+      var e = s + hours * 3600000;
+      var clashHost = (c.hostedEvents || []).find(function (h) {
+        return h.id !== c.editingId && h.status !== "cancelled" &&
+          new Date(h.startsAt).getTime() < e && hostedEnd(h).getTime() > s;
+      });
+      var clashGo = (c.commitments || []).find(function (k) {
+        var ks = new Date(k.startsAt).getTime();
+        return k.status === "committed" && ks < e && ks + HOST.SESSION_HOURS * 3600000 > s;
+      });
+      if (clashHost) errors.startsAt = "You're already hosting “" + clashHost.title + "” then.";
+      else if (clashGo) errors.startsAt = "You're already going to something then.";
+    }
+
+    var ok = !Object.keys(errors).length;
+    return { ok: ok, errors: errors, value: ok ? {
+      title: title, about: about, place: place, startsAt: start.toISOString(), hours: hours,
+      audience: audience, interest: interest, capacity: capacity, invitees: invitees
+    } : null };
+  }
+
+  /*
+   * hostedPhase(event, now): "cancelled", "upcoming" (before it starts),
+   * "live" (while it runs), "ended" (over, not checked in yet) or "done".
+   */
+  function hostedPhase(event, now) {
+    if (event.status === "cancelled") return "cancelled";
+    if (event.checkedInAt) return "done";
+    var t = new Date(now).getTime();
+    if (t < new Date(event.startsAt).getTime()) return "upcoming";
+    if (t < hostedEnd(event).getTime()) return "live";
+    return "ended";
+  }
+
+  /* canEditHosted(event, now): only before it starts, and not once cancelled. */
+  function canEditHosted(event, now) {
+    return hostedPhase(event, now) === "upcoming";
+  }
+
+  /* canCheckInHosted(event, now): from the start until it's checked in. */
+  function canCheckInHosted(event, now) {
+    var phase = hostedPhase(event, now);
+    return phase === "live" || phase === "ended";
+  }
+
+  /* hostedByTime(events, now): { next[], past[] }. next: not over and not
+     cancelled, soonest first. past: everything else, latest first. */
+  function hostedByTime(events, now) {
+    var next = [];
+    var past = [];
+    (events || []).forEach(function (e) {
+      var phase = hostedPhase(e, now);
+      (phase === "upcoming" || phase === "live" ? next : past).push(e);
+    });
+    next.sort(byStart);
+    past.sort(function (a, b) { return byStart(b, a); });
+    return { next: next, past: past };
+  }
+
+  /* metAtName(connection, groups, hostedEvents): where you met someone, for
+     "Met at ...": the group, or the event you hosted. "" if unknown. */
+  function metAtName(connection, groups, hostedEvents) {
+    if (!connection) return "";
+    if (connection.hostedEventId) {
+      var h = (hostedEvents || []).find(function (e) { return e.id === connection.hostedEventId; });
+      return h ? h.title : "";
+    }
+    var g = (groups || []).find(function (x) { return x.id === connection.groupId; });
+    return g ? g.name : "";
+  }
+
+  /* inviteText(event, hostName): the message to paste into a text or a group chat. */
+  function inviteText(event, hostName) {
+    var d = new Date(event.startsAt);
+    var days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    var months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    var h = d.getHours();
+    var m = d.getMinutes();
+    var time = (h % 12 || 12) + (m ? ":" + (m < 10 ? "0" : "") + m : "") + (h >= 12 ? "pm" : "am");
+    return (hostName ? hostName + " invited you: " : "You're invited: ") + event.title + "\n" +
+      days[d.getDay()] + ", " + months[d.getMonth()] + " " + d.getDate() + " at " + time + "\n" + event.place +
+      (event.about ? "\n\n" + event.about : "");
+  }
+
   function byStart(a, b) { return a.startsAt < b.startsAt ? -1 : a.startsAt > b.startsAt ? 1 : 0; }
 
   return {
@@ -752,7 +912,18 @@ Empower.logic = (function () {
     undoPass: undoPass,
     UNDO_GRACE_SECONDS: UNDO_GRACE_SECONDS,
     slotsToCheck: slotsToCheck,
-    answerSlotCheck: answerSlotCheck
+    answerSlotCheck: answerSlotCheck,
+    HOST_INTERESTS: HOST_INTERESTS,
+    HOST_LIMITS: HOST,
+    hostedArt: hostedArt,
+    hostedEnd: hostedEnd,
+    validateHostedEvent: validateHostedEvent,
+    hostedPhase: hostedPhase,
+    canEditHosted: canEditHosted,
+    canCheckInHosted: canCheckInHosted,
+    hostedByTime: hostedByTime,
+    metAtName: metAtName,
+    inviteText: inviteText
   };
 })();
 

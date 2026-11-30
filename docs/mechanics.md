@@ -219,3 +219,24 @@ Rules in `js/sync.js` (pure, tested in `tests/cloud.test.js`). Each saved item i
 | `parseAuthHash(hash, nowMs)` | The session from a sign-in link's `#access_token=...`, `{ error }` for a failed link, or `null`. |
 | `decodeJwt(token)` | The claims in a Supabase access token (`sub` is the user id). |
 | `inFilter(ids)` | A quoted PostgREST filter: `in.("a","b")`. |
+
+## Hosting your own event
+
+Like Partiful, but tied to the loop: you host, people answer, and after it you check in who came, which logs meetups and adds the new people you met. Pages: `hosting.html` (your events), `host.html` (create or edit, `?id=`), `hosted.html?id=` (the event page). All guests are synthetic people from `data/population.js`.
+
+| Call | What it does |
+| --- | --- |
+| `Empower.store.getHostedEvents()` / `getHostedEvent(id)` / `addHostedEvent(value)` / `updateHostedEvent(id, changes)` | Events you host. Save only a value that passed `validateHostedEvent`. Cancel with `updateHostedEvent(id, { status: "cancelled", cancelledAt })`. |
+| `HOST_INTERESTS` / `HOST_LIMITS` | The themes an event can have, and the limits the checks use (title length, how far ahead, hours, capacity, invites). |
+| `hostedArt(interest)` | The artwork name for a theme (`img/<name>.jpg`); `"market"` if none. |
+| `hostedEnd(event)` | When it ends: `startsAt` plus `hours`. |
+| `validateHostedEvent(fields, now, ctx)` | `{ ok, errors: { field: message }, value }`. Checks name, place, description length, a start 30+ minutes away and within 90 days, 1 to 12 hours, audience `friends` / `fof` / `open`, theme, capacity 2 to 200 or none, invitees only from people you've added (at least one for `friends`), and no clash with another event you host or a session you're going to. `ctx: { connectionIds, commitments, hostedEvents, editingId }`. |
+| `hostedPhase(event, now)` | `"cancelled"`, `"upcoming"`, `"live"`, `"ended"` (over, not checked in) or `"done"`. |
+| `canEditHosted(event, now)` / `canCheckInHosted(event, now)` | Edit or cancel only before it starts; check in from the start until it's done. |
+| `hostedByTime(events, now)` | `{ next, past }`: upcoming and live soonest first; the rest latest first. |
+| `metAtName(connection, groups, hostedEvents)` | Where you met someone, for "Met at ...": their group, or the event you hosted. |
+| `inviteText(event, hostName)` | The invite to paste into a text: name, day and time, place, description. |
+| `Empower.people.areFriends(a, b)` | Whether two synthetic people are friends (they share a group, and a fixed 12% of such pairs are). |
+| `Empower.people.guestList(event, ctx)` | Who knows about it and their answer by `ctx.now`. `friends`: only invitees. `fof`: plus half of your matches' friends. `open`: plus 30% of strangers who share its theme. Each answers going, maybe or declined, more often yes if they're free that slot and like the theme; answers arrive over the 36 hours after you create it (sooner if it's soon). Past the capacity, a yes waits on the waitlist. Uninvited people appear only once they say going or maybe. |
+| `Empower.people.rsvpCounts(list)` | `{ going, maybe, waitlist, pending, declined }`. |
+| `Empower.people.afterParty(event, attendeeIds, guests, ctx)` | What to save after check-in: a meetup with each person you already knew who came (confirmed like "We met up"; none if one is already logged that day), and a connection, "met at" this event, for each new person. |
