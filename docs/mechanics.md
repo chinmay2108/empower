@@ -192,3 +192,30 @@ This week shows one pick at a time as a card: swipe right (or tap the check) to 
 | `Empower.store.getPasses()` / `addPass({ sessionId, groupId, at })` / `removePass(sessionId)` | Picks swiped left. `rankPicks` skips their groups via `extras.passedGroupIds`. |
 | `Empower.store.getFavorites()` / `toggleFavorite(personId)` | Ids of the people the user starred on People. `toggleFavorite` adds or removes one and returns `true` if they're now a favourite. Tested in `tests/favorites.test.js`. |
 
+
+## Cloud sync: `Empower.cloud` and `Empower.sync`
+
+Off until `js/cloud.js` has a Supabase URL and anon key. Pages keep calling `Empower.store` exactly as before; when the user is signed in, the store queues each change and `Empower.cloud` sends it. Setup, the database and the harness API: `docs/backend.md`.
+
+| Call | What it does |
+| --- | --- |
+| `Empower.cloud.enabled()` | Whether a Supabase project is connected. |
+| `Empower.cloud.status()` | `{ enabled, signedIn, email, pending, lastSync }` for the Me page. `pending` is changes not yet sent. |
+| `Empower.cloud.signIn(email)` / `signOut()` | Email a sign-in link (it returns to `index.html`). Sign out forgets the session; data stays in this browser. |
+| `Empower.cloud.syncNow(first)` | Send queued changes, then read the cloud's copy. Resolves `true` if this browser's data changed. |
+| `Empower.store.getSession()` / `saveSession()` / `clearSession()` / `getOutbox()` / `queueOps(ops)` / `settleOutbox(sent)` / `snapshot()` / `replaceLocal(kind, value)` | Used by `js/cloud.js` only, not by pages. |
+
+Rules in `js/sync.js` (pure, tested in `tests/cloud.test.js`). Each saved item is a row `{ kind, id, body }`; an op is a row to save, or `{ kind, id, body: null }` to delete.
+
+| Call | What it decides |
+| --- | --- |
+| `idOf(kind, item)` | The row id: `"me"` for the profile, the person id for a favourite, the session id for a pass, the question id for an answer, otherwise `item.id`. |
+| `diff(kind, oldValue, newValue)` | The ops that turn one saved value into another. Unchanged items give no op. |
+| `coalesce(outbox, ops)` | Adds ops to the outbox; a newer op for the same row replaces the older one. |
+| `settle(outbox, sent)` | The outbox without the ops the server confirmed. An op that changed meanwhile stays. |
+| `fromRows(rows)` | Database rows back into `{ profile, commitments, ... }` as the store keeps them. |
+| `merge(kind, cloudValue, localValue)` | First sign-in on a device: the cloud's items, then items only this browser had. Profile: the cloud's if it has one. |
+| `canonical(value)` / `same(a, b)` | JSON with sorted keys, so items compare equal however the database ordered their keys. |
+| `parseAuthHash(hash, nowMs)` | The session from a sign-in link's `#access_token=...`, `{ error }` for a failed link, or `null`. |
+| `decodeJwt(token)` | The claims in a Supabase access token (`sub` is the user id). |
+| `inFilter(ids)` | A quoted PostgREST filter: `in.("a","b")`. |

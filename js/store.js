@@ -34,6 +34,11 @@
                                     (audio: a voice note as a data: URL; seconds: its length)
      Reflection   many:             { id, commitmentId, enjoyed (1-3), talkedToSomeone (bool),
                                       wouldReturn (bool), note, createdAt }
+
+   Cloud sync (docs/backend.md): when the user is signed in, every save also
+   adds its changes to an outbox (empower.outbox), and js/cloud.js sends the
+   outbox to Supabase. Pages don't need to know: they call the same
+   functions either way. Signed out, nothing leaves this browser.
    ========================================================================== */
 
 window.Empower = window.Empower || {};
@@ -51,6 +56,8 @@ Empower.store = (function () {
     threadPosts: "empower.threadPosts",
     passes: "empower.passes"
   };
+  var SESSION_KEY = "empower.session";
+  var OUTBOX_KEY = "empower.outbox";
 
   function read(key, fallback) {
     try {
@@ -62,9 +69,31 @@ Empower.store = (function () {
     }
   }
 
+  function kindOf(key) {
+    return Object.keys(KEYS).find(function (k) { return KEYS[k] === key; });
+  }
+
+  /* Signed in: add the changes from oldValue to newValue to the outbox and
+     ask the cloud to send them. Signed out: nothing to do. */
+  function queue(key, oldValue, newValue) {
+    if (!Empower.sync || !read(SESSION_KEY, null)) return;
+    var ops = Empower.sync.diff(kindOf(key), oldValue, newValue);
+    if (!ops.length) return;
+    try {
+      var outbox = Empower.sync.coalesce(read(OUTBOX_KEY, []), ops);
+      window.localStorage.setItem(OUTBOX_KEY, JSON.stringify(outbox));
+    } catch (err) {
+      Empower.log("store.outbox_failed", { key: key, error: String(err) });
+      return;
+    }
+    if (Empower.cloud) Empower.cloud.kick();
+  }
+
   function write(key, value) {
     try {
+      var old = read(key, null);
       window.localStorage.setItem(key, JSON.stringify(value));
+      queue(key, old, value);
       return true;
     } catch (err) {
       Empower.log("store.write_failed", { key: key, error: String(err) });
@@ -244,9 +273,50 @@ Empower.store = (function () {
       return read(KEYS.commitments, []).find(function (c) { return c.id === id; }) || null;
     },
 
-    /* ---- Testing helper: wipe all saved data in this browser ---- */
+    /* ---- Cloud sync (used by js/cloud.js, not by pages) ---- */
+    getSession: function () {
+      return read(SESSION_KEY, null);
+    },
+    saveSession: function (session) {
+      window.localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+    },
+    /* Sign out: forget the session and any unsent changes. Data stays here. */
+    clearSession: function () {
+      window.localStorage.removeItem(SESSION_KEY);
+      window.localStorage.removeItem(OUTBOX_KEY);
+    },
+    getOutbox: function () {
+      return read(OUTBOX_KEY, []);
+    },
+    /* Add ops by hand (first sign-in: send what only this browser had). */
+    queueOps: function (ops) {
+      if (!ops.length) return;
+      window.localStorage.setItem(OUTBOX_KEY, JSON.stringify(Empower.sync.coalesce(read(OUTBOX_KEY, []), ops)));
+    },
+    /* Drop the ops the cloud confirmed it saved. */
+    settleOutbox: function (sent) {
+      window.localStorage.setItem(OUTBOX_KEY, JSON.stringify(Empower.sync.settle(read(OUTBOX_KEY, []), sent)));
+    },
+    /* Every kind's current value: { profile, commitments, ... }. */
+    snapshot: function () {
+      var out = {};
+      Object.keys(KEYS).forEach(function (k) { out[k] = read(KEYS[k], k === "profile" ? null : []); });
+      return out;
+    },
+    /* Replace one kind with the cloud's copy. Not queued: it came from there. */
+    replaceLocal: function (kind, value) {
+      if (!KEYS[kind]) return;
+      if (value === null) window.localStorage.removeItem(KEYS[kind]);
+      else window.localStorage.setItem(KEYS[kind], JSON.stringify(value));
+    },
+
+    /* ---- Testing helper: wipe all saved data in this browser ----
+       Signed in, this erases the cloud copy too (the deletes are queued). */
     resetAll: function () {
-      Object.keys(KEYS).forEach(function (k) { window.localStorage.removeItem(KEYS[k]); });
+      Object.keys(KEYS).forEach(function (k) {
+        queue(KEYS[k], read(KEYS[k], null), null);
+        window.localStorage.removeItem(KEYS[k]);
+      });
       window.localStorage.removeItem("empower.clockOffsetMs");
       Empower.log("store.reset", {});
     }

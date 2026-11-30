@@ -1,0 +1,108 @@
+# Backend: Supabase
+
+Empower keeps working with no server: the pages are still static files on GitHub Pages. The database is a hosted Supabase project (Postgres), which the browser calls directly. Until a project is connected, the app behaves exactly as before and keeps everything in the browser.
+
+## How it fits together
+
+```
+pages ──> Empower.store (js/store.js) ──> localStorage (fast, works offline)
+                    │ signed in: every save adds its changes to an outbox
+                    v
+          Empower.cloud (js/cloud.js) ──HTTPS──> Supabase: records, activity_log
+                    ^                                  ^
+          rules in js/sync.js (tested)          harness (service_role key)
+```
+
+- **Pages did not change.** They call `Empower.store` exactly as before. The browser copy stays the one the app reads, so screens stay instant and work offline.
+- **Signed in, saves go to the cloud.** Each change is queued in an outbox (`empower.outbox`) and sent within a second. If the network is down, the outbox waits and sends next time.
+- **Opening a page reads the cloud's copy.** If another device changed something, the page reloads once to show it.
+- **First sign-in on a device keeps everything.** The cloud's items come first, then anything only this browser had.
+- **Activity is logged.** Every `Empower.log(...)` event is written to `activity_log` while signed in.
+- **Sign-in is a link by email.** Me > Account sends a sign-in link, and opening it signs you in. There's no password to manage.
+
+## Tables
+
+| Table | What's in it |
+| --- | --- |
+| `records` | Every saved item, one row each: `user_id`, `kind`, `id`, `body` (the item as JSON), `seq` (order made), `updated_at`. `kind` is the store key: `profile`, `commitments`, `reflections`, `connections`, `favorites`, `messages`, `answers`, `meetups`, `threadPosts`, `passes`. Fields are listed at the top of `js/store.js`. |
+| `activity_log` | `user_id`, `at`, `actor` (`app` or `harness`), `event`, `details` (JSON). |
+| `groups` | The 15 real groups from `data/groups.js`. |
+| `people` | The 500 SYNTHETIC people from `data/population.js`. |
+
+### Views (read these, not `records`)
+
+| View | Columns |
+| --- | --- |
+| `profiles` | `user_id`, `name`, `interests`, `free_slots`, `step`, `updated_at` |
+| `events` | `user_id`, `commitment_id`, `status` (committed, attended, missed, cancelled), `starts_at`, `leave_at`, `travel_mode`, `group_id`, `group_name`, `venue`, `with_person_id`, `with_person_name`, `session_id` |
+| `friends` | `user_id`, `person_id`, `name`, `neighborhood`, `met_at_group_id`, `met_at_group`, `added_at`, `favorite` |
+| `chat_messages` | `user_id`, `message_id`, `person_id`, `person_name`, `sender` (me, them, app), `text`, `at`, `is_voice_note` |
+
+Row-level security: a signed-in user reads and writes only their own rows. Groups and people are readable by anyone. The views follow the same rules.
+
+## Setup (once, about 10 minutes)
+
+1. **Create the project.** Go to [supabase.com](https://supabase.com), sign in, and create a new project on the free plan in a US East region. Save the database password somewhere safe.
+2. **Create the tables.** Open SQL Editor, click New query, paste all of `supabase/schema.sql` and click Run. Then do the same with `supabase/seed.sql` (it's large; paste all of it).
+3. **Set where the sign-in link goes.** Open Authentication > URL Configuration.
+   - Set the Site URL to `https://chinmay2108.github.io/empower/`.
+   - Add these Redirect URLs: `https://chinmay2108.github.io/empower/**`, and `http://localhost:*/**` for testing on a laptop.
+4. **Connect the app.** Open Project Settings > API and copy the Project URL and the `anon` `public` key into `CONFIG` at the top of `js/cloud.js`. Commit that change in a PR.
+   - The anon key is safe in the repo: it is meant to be public, and row-level security protects the data.
+   - The `service_role` key is the opposite. **Never** put it in the repo or the app.
+5. **Fix who can receive sign-in emails.** Supabase's built-in email sender only sends to members of your Supabase organization, and only 2 emails an hour for the whole project. You have two options:
+   - For the class demo: invite Daniel, Saumya and anyone else who will sign in to the organization (Organization > Team). A device stays signed in after its first link, so each person only needs one email per device.
+   - For anyone else: set up custom SMTP under Authentication > Emails > SMTP Settings (for example, a free Resend or Brevo account), then raise the limit under Authentication > Rate Limits.
+
+To check it works: open the live app, go to Me > Account, sign in, load a sample user, then sign in on a second browser. The same name and history should appear there. In Supabase, Table Editor > `records` shows the rows.
+
+## The harness API
+
+Supabase turns every table and view into a REST API automatically (PostgREST). A harness, for example an agent that checks in on users, calls it over HTTPS with the **service_role** key, which can read every user.
+
+**Keep that key on the harness only:** an environment variable, never the repo, never a browser.
+
+```bash
+export SB=https://YOUR-PROJECT.supabase.co
+export KEY=...service_role key...          # Project Settings > API
+H=(-H "apikey: $KEY" -H "Authorization: Bearer $KEY")
+```
+
+| What | Request |
+| --- | --- |
+| Users and their emails | `GET $SB/auth/v1/admin/users` |
+| Profiles | `GET $SB/rest/v1/profiles?select=user_id,name,step` |
+| A user's upcoming events | `GET $SB/rest/v1/events?user_id=eq.$USER&status=eq.committed&starts_at=gte.2026-12-01&order=starts_at` |
+| A user's friends | `GET $SB/rest/v1/friends?user_id=eq.$USER&order=added_at.desc` |
+| A user's chats | `GET $SB/rest/v1/chat_messages?user_id=eq.$USER&order=at` |
+| What a user did recently | `GET $SB/rest/v1/activity_log?user_id=eq.$USER&order=at.desc&limit=50` |
+| Log a message the harness sent | `POST $SB/rest/v1/activity_log` with `{"user_id": "...", "actor": "harness", "event": "harness.message_sent", "details": {"channel": "sms", "text": "Trivia is tomorrow at 7. Still going?"}}` |
+| Log the user's reply | Same, with `"event": "harness.message_received"` |
+
+Example:
+
+```bash
+curl -s "${H[@]}" "$SB/rest/v1/events?user_id=eq.$USER&order=starts_at" | jq
+curl -s "${H[@]}" -H "Content-Type: application/json" -X POST "$SB/rest/v1/activity_log" \
+  -d '{"user_id":"'$USER'","actor":"harness","event":"harness.message_sent","details":{"text":"See you at trivia?"}}'
+```
+
+Filters follow PostgREST: `eq.`, `gte.`, `in.(...)`, `order=col.desc`, `limit=`. Full reference: [Supabase REST API docs](https://supabase.com/docs/guides/api).
+
+The app does not show harness messages yet. They are only logged. Showing them in the app (for example as a chat from "Empower") is a separate change.
+
+## What it doesn't do yet
+
+- **People you meet are still synthetic.** Real users don't see or message each other. Making that work means a shared profiles table, a directory, and matching rules over real users. That is a bigger, separate change.
+- **Two devices editing at once.** If two devices change the same item at the same moment, the last one to send wins. That's fine for one person on two devices.
+- **Voice notes are stored inline.** They are saved in `body` as `data:` URLs, which is fine at demo scale. Supabase Storage would be the place for them at scale.
+
+## Files
+
+| File | What it is |
+| --- | --- |
+| `supabase/schema.sql` | Tables, security rules, views. Safe to rerun. |
+| `supabase/seed.sql` | Groups and synthetic people. Generated: `node scripts/export_seed_sql.js`. |
+| `js/sync.js` | Pure rules: what changed, what to send, how to merge. Tested in `tests/cloud.test.js`. |
+| `js/cloud.js` | Sign-in, sending, reading back, activity log. `CONFIG` holds the project URL and anon key. |
+| `js/store.js` | Unchanged API for pages. It also keeps the session and the outbox. |

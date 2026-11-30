@@ -36,6 +36,26 @@
   var SLOT_LABELS = { "sat-am": "Sat morning", "sat-pm": "Sat afternoon", "sun-am": "Sun morning", "sun-pm": "Sun afternoon" };
   function slotLabel(s) { return SLOT_LABELS[s] || s.slice(0, 3).replace(/^./, function (x) { return x.toUpperCase(); }) + " evening"; }
 
+  /* Account: sign in to sync this data across devices (js/cloud.js).
+     Hidden until the team connects a Supabase project. */
+  var cloud = Empower.cloud;
+  function accountSection() {
+    if (!cloud || !cloud.enabled()) return "";
+    var st = cloud.status();
+    if (!st.signedIn) {
+      return '<h2 class="section-title">Account</h2>' +
+        '<p class="small muted">Sign in to keep your data on every device.</p>' +
+        '<div class="field"><label class="label" for="email">Email</label>' +
+        '<input class="input" type="email" id="email" autocomplete="email" placeholder="you@example.com"></div>' +
+        '<p class="mt-3"><button type="button" class="btn" data-action="sign-in">Email me a sign-in link</button></p>';
+    }
+    return '<h2 class="section-title">Account</h2>' +
+      '<ul class="facts"><li><span>Signed in</span><span>' + ui.escapeHtml(st.email || "") + "</span></li></ul>" +
+      '<p class="small muted">Changes sync on their own. Sync now pulls the latest from your other devices.</p>' +
+      '<div class="chip-row mt-3"><button type="button" class="mini-btn" data-action="sync">Sync now</button>' +
+      '<button type="button" class="mini-btn" data-action="sign-out">Sign out</button></div>';
+  }
+
   host.innerHTML =
     '<h1 class="title">' + (profile ? ui.escapeHtml(profile.name) : "Your progress") + "</h1>" +
     (profile ? scoreCard() : "") +
@@ -56,6 +76,7 @@
         STEP_NAMES[logic.stepDown(logic.stepOf(profile))] + "</button></p>" : "") +
       '<p class="mt-4"><a class="btn" href="onboarding.html?edit=1">Edit preferences</a></p>' :
       '<p class="mt-4"><a class="btn" href="onboarding.html">Set up your profile</a></p>') +
+    accountSection() +
     '<div class="demo"><p class="eyebrow">Demo tools</p>' +
     '<p class="mt-3"><a class="mini-btn" href="lab.html">Open the Matching Lab</a></p>' +
     '<p class="small muted mt-4">Load a sample user with six weeks of history (replaces your data in this browser):</p>' +
@@ -86,6 +107,24 @@
   }
 
   host.addEventListener("click", function (e) {
+    if (e.target.closest('[data-action="sign-in"]')) {
+      var email = (document.getElementById("email").value || "").trim();
+      if (!/^\S+@\S+\.\S+$/.test(email)) { ui.toast("Enter your email first"); return; }
+      cloud.signIn(email).then(function () { ui.toast("Check your email for the sign-in link"); },
+        function (err) { Empower.log("me.sign_in_failed", { error: String(err) }); ui.toast("Couldn't send the link. Try again."); });
+      return;
+    }
+    if (e.target.closest('[data-action="sync"]')) {
+      cloud.syncNow(false).then(function () { window.location.reload(); },
+        function () { ui.toast("Couldn't reach the server. Your changes are kept here."); });
+      return;
+    }
+    if (e.target.closest('[data-action="sign-out"]')) {
+      cloud.signOut();
+      ui.toast("Signed out. Your data stays on this device.");
+      setTimeout(function () { window.location.reload(); }, 900);
+      return;
+    }
     var persona = e.target.closest("[data-persona]");
     if (persona) { loadPersona(persona.getAttribute("data-persona")); return; }
     if (e.target.closest('[data-action="step-down"]')) {
