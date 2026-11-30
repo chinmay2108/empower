@@ -1,0 +1,150 @@
+-- ==========================================================================
+-- Empower database schema (Supabase / Postgres)
+--
+-- Run this once in Supabase: SQL Editor > New query > paste > Run.
+-- Then run supabase/seed.sql the same way (groups and synthetic people).
+-- Safe to run again: it only creates what is missing and replaces views.
+--
+-- The app keeps the same data it always kept in the browser (see the
+-- "Entities" list at the top of js/store.js). Each saved item becomes one
+-- row in `records`, so adding a field in the app never needs a migration.
+-- The views at the bottom turn those rows into readable tables for the
+-- harness: events, friends, chat messages, profiles.
+-- ==========================================================================
+
+-- --------------------------------------------------------------------------
+-- 1. Seed data the app ships with (read-only for users)
+-- --------------------------------------------------------------------------
+create table if not exists public.groups (
+  id   text primary key,          -- "g01"
+  body jsonb not null             -- the object from data/groups.js
+);
+
+create table if not exists public.people (
+  id   text primary key,          -- "u001" (SYNTHETIC people from data/population.js)
+  body jsonb not null
+);
+
+-- --------------------------------------------------------------------------
+-- 2. Each user's saved data: one row per item
+--    kind = the store key: profile, commitments, reflections, connections,
+--           favorites, messages, answers, meetups, threadPosts, passes
+--    id   = the item's id (profile: "me", favorites: the person id,
+--           passes: the session id, answers: the question id)
+--    seq  = insertion order, so lists come back in the order they were made
+-- --------------------------------------------------------------------------
+create table if not exists public.records (
+  user_id    uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  kind       text not null,
+  id         text not null,
+  body       jsonb not null,
+  seq        bigint generated always as identity,
+  updated_at timestamptz not null default now(),
+  primary key (user_id, kind, id)
+);
+create index if not exists records_user_kind on public.records (user_id, kind, seq);
+
+-- --------------------------------------------------------------------------
+-- 3. Activity log: everything the app logs with Empower.log(...) while a
+--    user is signed in, plus anything the harness writes (actor "harness").
+-- --------------------------------------------------------------------------
+create table if not exists public.activity_log (
+  id      bigint generated always as identity primary key,
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  at      timestamptz not null default now(),
+  actor   text not null default 'app',   -- "app" (the user's browser) or "harness"
+  event   text not null,                 -- e.g. "commit.saved", "harness.message_sent"
+  details jsonb not null default '{}'::jsonb
+);
+create index if not exists activity_user_at on public.activity_log (user_id, at desc);
+
+-- --------------------------------------------------------------------------
+-- 4. Row-level security: a signed-in user sees and changes only their own
+--    rows. The harness uses the service_role key, which bypasses these rules.
+-- --------------------------------------------------------------------------
+alter table public.groups       enable row level security;
+alter table public.people       enable row level security;
+alter table public.records      enable row level security;
+alter table public.activity_log enable row level security;
+
+drop policy if exists "anyone reads groups" on public.groups;
+create policy "anyone reads groups" on public.groups for select using (true);
+
+drop policy if exists "anyone reads people" on public.people;
+create policy "anyone reads people" on public.people for select using (true);
+
+drop policy if exists "own records" on public.records;
+create policy "own records" on public.records for all
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+drop policy if exists "read own activity" on public.activity_log;
+create policy "read own activity" on public.activity_log for select using (user_id = auth.uid());
+
+drop policy if exists "app writes own activity" on public.activity_log;
+create policy "app writes own activity" on public.activity_log for insert
+  with check (user_id = auth.uid() and actor = 'app');
+
+-- --------------------------------------------------------------------------
+-- 5. Views for the harness (and for reading the data in the Table Editor).
+--    security_invoker: a signed-in user still sees only their own rows.
+-- --------------------------------------------------------------------------
+create or replace view public.profiles with (security_invoker = true) as
+select r.user_id,
+       r.body ->> 'name'      as name,
+       r.body -> 'interests'  as interests,
+       r.body -> 'freeSlots'  as free_slots,
+       r.body ->> 'step'      as step,
+       r.updated_at
+from public.records r
+where r.kind = 'profile';
+
+create or replace view public.events with (security_invoker = true) as
+select r.user_id,
+       r.id                                   as commitment_id,
+       r.body ->> 'status'                    as status,
+       (r.body ->> 'startsAt')::timestamptz   as starts_at,
+       r.body ->> 'leaveAt'                   as leave_at,
+       r.body ->> 'travelMode'                as travel_mode,
+       r.body ->> 'groupId'                   as group_id,
+       g.body ->> 'name'                      as group_name,
+       g.body ->> 'venue'                     as venue,
+       r.body ->> 'withPersonId'              as with_person_id,
+       p.body ->> 'name'                      as with_person_name,
+       r.body ->> 'sessionId'                 as session_id
+from public.records r
+left join public.groups g on g.id = r.body ->> 'groupId'
+left join public.people p on p.id = r.body ->> 'withPersonId'
+where r.kind = 'commitments';
+
+create or replace view public.friends with (security_invoker = true) as
+select r.user_id,
+       r.body ->> 'personId'                  as person_id,
+       p.body ->> 'name'                      as name,
+       p.body ->> 'neighborhood'              as neighborhood,
+       r.body ->> 'groupId'                   as met_at_group_id,
+       g.body ->> 'name'                      as met_at_group,
+       (r.body ->> 'addedAt')::timestamptz    as added_at,
+       exists (select 1 from public.records f
+               where f.user_id = r.user_id and f.kind = 'favorites'
+                 and f.id = r.body ->> 'personId') as favorite
+from public.records r
+left join public.people p on p.id = r.body ->> 'personId'
+left join public.groups g on g.id = r.body ->> 'groupId'
+where r.kind = 'connections';
+
+create or replace view public.chat_messages with (security_invoker = true) as
+select r.user_id,
+       r.id                                   as message_id,
+       r.body ->> 'personId'                  as person_id,
+       p.body ->> 'name'                      as person_name,
+       r.body ->> 'from'                      as sender,      -- "me", "them" or "app"
+       r.body ->> 'text'                      as text,
+       (r.body ->> 'at')::timestamptz         as at,
+       (r.body ? 'audio')                     as is_voice_note
+from public.records r
+left join public.people p on p.id = r.body ->> 'personId'
+where r.kind = 'messages';
+
+-- Emails live in Supabase Auth, not here. The harness can list them with
+-- GET /auth/v1/admin/users (see docs/backend.md).
+grant select on public.profiles, public.events, public.friends, public.chat_messages to authenticated, service_role;

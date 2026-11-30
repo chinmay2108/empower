@@ -16,7 +16,7 @@
    fails if a file is missing from the list.
    ========================================================================== */
 
-var CACHE = "empower-v7";
+var CACHE = "empower-v8";
 var NETWORK_WAIT_MS = 3000;
 
 var FILES = [
@@ -49,6 +49,7 @@ var FILES = [
   "./fonts/nunito-sans-latin.woff2",
   "./js/browse.js",
   "./js/chat.js",
+  "./js/cloud.js",
   "./js/commit.js",
   "./js/demo.js",
   "./js/events.js",
@@ -66,6 +67,7 @@ var FILES = [
   "./js/reflect.js",
   "./js/schedule.js",
   "./js/store.js",
+  "./js/sync.js",
   "./js/thread.js",
   "./js/ui.js",
   "./data/groups.js",
@@ -98,6 +100,9 @@ self.addEventListener("activate", function (event) {
 
 self.addEventListener("fetch", function (event) {
   if (event.request.method !== "GET") return;
+  // Only the app's own files. Calls to the database (Supabase) go straight
+  // to the network and are never saved here.
+  if (new URL(event.request.url).origin !== self.location.origin) return;
   event.respondWith(caches.open(CACHE).then(function (cache) {
     return cache.match(event.request, { ignoreSearch: true }).then(function (saved) {
       // cache: "no-cache" asks GitHub whether the file changed every time,

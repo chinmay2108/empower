@@ -1,0 +1,261 @@
+/* ==========================================================================
+   cloud.js: sign-in and sync with the Supabase database
+
+   Off until CONFIG below is filled in. Off, the app works exactly as before:
+   everything stays in this browser.
+
+   On:
+   - Me > Account sends a sign-in link by email. Opening the link comes back
+     to the app with the session in the URL #hash; init() saves it.
+   - Every save is queued by js/store.js. send() pushes the queue to the
+     `records` table; pull() reads it back so another device sees the same
+     data. If the cloud's copy differs from this browser's, the page reloads
+     once to show it.
+   - Every Empower.log(...) event is also written to `activity_log`.
+   Rules for what to send and how to merge live in js/sync.js (tested).
+   Setup and the harness API: docs/backend.md.
+   ========================================================================== */
+
+window.Empower = window.Empower || {};
+
+Empower.cloud = (function () {
+  /* Supabase > Project Settings > API. The anon key is meant to be public:
+     row-level security (supabase/schema.sql) is what protects the data.
+     NEVER put the service_role key here. */
+  var CONFIG = {
+    url: "",       // "https://YOUR-PROJECT.supabase.co"
+    anonKey: ""    // "eyJ..."
+  };
+
+  var store = Empower.store;
+  var sync = Empower.sync;
+  var PAGE = 1000;               // Supabase returns at most 1000 rows per request
+  var sending = null;
+  var kickTimer = null;
+  var logQueue = [];
+  var logTimer = null;
+  var lastSync = null;
+
+  function enabled() { return !!(CONFIG.url && CONFIG.anonKey); }
+  function session() { return enabled() ? store.getSession() : null; }
+
+  /* Real time for tokens and logs, not the demo clock. */
+  function realNow() { return Date.now(); }
+
+  /* ---- Auth ---------------------------------------------------------------- */
+
+  function authFetch(path, body) {
+    return fetch(CONFIG.url + path, {
+      method: "POST",
+      headers: { apikey: CONFIG.anonKey, Authorization: "Bearer " + CONFIG.anonKey, "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    }).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (data) {
+        if (!res.ok) throw new Error(data.msg || data.error_description || data.message || ("HTTP " + res.status));
+        return data;
+      });
+    });
+  }
+
+  /* Email a sign-in link that comes back to the app's home page. */
+  function signIn(email) {
+    var back = new URL((document.body.getAttribute("data-root") || "") + "index.html", window.location.href).href;
+    return authFetch("/auth/v1/otp?redirect_to=" + encodeURIComponent(back), { email: email, create_user: true })
+      .then(function () { Empower.log("cloud.link_sent", {}); });
+  }
+
+  function refresh() {
+    var s = store.getSession();
+    return authFetch("/auth/v1/token?grant_type=refresh_token", { refresh_token: s.refreshToken })
+      .then(function (data) {
+        var next = Object.assign({}, s, {
+          accessToken: data.access_token,
+          refreshToken: data.refresh_token,
+          expiresAt: data.expires_at ? data.expires_at * 1000 : realNow() + (data.expires_in || 3600) * 1000
+        });
+        store.saveSession(next);
+        return next.accessToken;
+      })
+      .catch(function (err) {
+        // The session can't be renewed (revoked, or the user was deleted).
+        Empower.log("cloud.session_lost", { error: String(err) });
+        store.clearSession();
+        throw err;
+      });
+  }
+
+  function token() {
+    var s = session();
+    if (!s) return Promise.reject(new Error("signed out"));
+    if (s.expiresAt - 60000 > realNow()) return Promise.resolve(s.accessToken);
+    return refresh();
+  }
+
+  function signOut() {
+    var s = session();
+    if (s) {
+      fetch(CONFIG.url + "/auth/v1/logout", { method: "POST",
+        headers: { apikey: CONFIG.anonKey, Authorization: "Bearer " + s.accessToken } }).catch(function () {});
+    }
+    flushLog();
+    store.clearSession();
+    Empower.log("cloud.signed_out", {});
+  }
+
+  /* ---- The database API ------------------------------------------------------ */
+
+  function api(method, path, body, prefer, retried) {
+    return token().then(function (t) {
+      var headers = { apikey: CONFIG.anonKey, Authorization: "Bearer " + t, "Content-Type": "application/json" };
+      if (prefer) headers.Prefer = prefer;
+      return fetch(CONFIG.url + "/rest/v1/" + path, { method: method, headers: headers,
+        body: body === undefined ? undefined : JSON.stringify(body) });
+    }).then(function (res) {
+      if (res.status === 401 && !retried) return refresh().then(function () { return api(method, path, body, prefer, true); });
+      return res.text().then(function (text) {
+        if (!res.ok) throw new Error("HTTP " + res.status + " " + text.slice(0, 200));
+        return text ? JSON.parse(text) : null;
+      });
+    });
+  }
+
+  /* Send the outbox: one request for all saves, one per kind for deletes. */
+  function send() {
+    if (!session()) return Promise.resolve();
+    if (sending) return sending;
+    var ops = store.getOutbox();
+    if (!ops.length) return Promise.resolve();
+    var userId = session().userId;
+    var stamp = new Date(realNow()).toISOString();
+    var saves = ops.filter(function (op) { return op.body !== null; }).map(function (op) {
+      return { user_id: userId, kind: op.kind, id: op.id, body: op.body, updated_at: stamp };
+    });
+    var deletes = {};
+    ops.filter(function (op) { return op.body === null; }).forEach(function (op) {
+      (deletes[op.kind] = deletes[op.kind] || []).push(op.id);
+    });
+    var steps = [];
+    if (saves.length) steps.push(api("POST", "records?on_conflict=user_id,kind,id", saves, "resolution=merge-duplicates,return=minimal"));
+    Object.keys(deletes).forEach(function (kind) {
+      steps.push(api("DELETE", "records?kind=eq." + encodeURIComponent(kind) + "&id=" + encodeURIComponent(sync.inFilter(deletes[kind])), undefined, "return=minimal"));
+    });
+    sending = Promise.all(steps).then(function () {
+      store.settleOutbox(ops);
+      Empower.log("cloud.sent", { saves: saves.length, deletes: ops.length - saves.length });
+      sending = null;
+      if (store.getOutbox().length) kick();   // saved while this send was in flight
+    }, function (err) {
+      sending = null;
+      throw err;
+    });
+    return sending;
+  }
+
+  /* Read every row this user has, in the order they were made. */
+  function pull() {
+    var rows = [];
+    function page(offset) {
+      return api("GET", "records?select=kind,id,body&order=seq.asc&limit=" + PAGE + "&offset=" + offset).then(function (batch) {
+        rows = rows.concat(batch || []);
+        return batch && batch.length === PAGE ? page(offset + PAGE) : sync.fromRows(rows);
+      });
+    }
+    return page(0);
+  }
+
+  /* Send, then read back. first: this device just signed in, so keep what
+     it has and add the cloud's data (sync.merge); otherwise the cloud's copy
+     wins. Resolves true if this browser's data changed. */
+  function syncNow(first) {
+    if (!session()) return Promise.resolve(false);
+    return send().then(function () {
+      if (store.getOutbox().length) return false;      // something was saved meanwhile: next time
+      return pull().then(function (cloud) {
+        if (store.getOutbox().length) return false;
+        var local = store.snapshot();
+        var changed = false;
+        sync.KINDS.forEach(function (kind) {
+          var next = first ? sync.merge(kind, cloud[kind], local[kind]) : cloud[kind];
+          if (first) store.queueOps(sync.diff(kind, cloud[kind], next));
+          if (!sync.same(next, local[kind])) { store.replaceLocal(kind, next); changed = true; }
+        });
+        lastSync = realNow();
+        Empower.log("cloud.synced", { first: !!first, changed: changed });
+        return first ? send().then(function () { return changed; }) : changed;
+      });
+    });
+  }
+
+  /* Called by the store after a save: send soon, in one batch. */
+  function kick() {
+    if (!session()) return;
+    clearTimeout(kickTimer);
+    kickTimer = setTimeout(function () { send().catch(function (err) { Empower.log("cloud.send_failed", { error: String(err) }); }); }, 300);
+  }
+
+  /* ---- Activity log ------------------------------------------------------------ */
+
+  function flushLog(keepalive) {
+    clearTimeout(logTimer);
+    var s = session();
+    if (!s || !logQueue.length || s.expiresAt <= realNow()) { logQueue = []; return; }
+    var rows = logQueue.map(function (e) { return { user_id: s.userId, actor: "app", event: e.event, details: e.details, at: e.at }; });
+    logQueue = [];
+    fetch(CONFIG.url + "/rest/v1/activity_log", { method: "POST", keepalive: !!keepalive,
+      headers: { apikey: CONFIG.anonKey, Authorization: "Bearer " + s.accessToken, "Content-Type": "application/json", Prefer: "return=minimal" },
+      body: JSON.stringify(rows) }).catch(function () {});
+  }
+
+  function wrapLog() {
+    var base = Empower.log;
+    Empower.log = function (eventName, details) {
+      base(eventName, details);
+      if (!session() || /^cloud\./.test(eventName)) return;
+      logQueue.push({ event: eventName, details: details || {}, at: new Date(realNow()).toISOString() });
+      clearTimeout(logTimer);
+      logTimer = setTimeout(flushLog, 2000);
+    };
+  }
+
+  /* ---- Start-up ------------------------------------------------------------------ */
+
+  function init() {
+    if (!enabled() || typeof window.fetch !== "function") return;
+    wrapLog();
+    window.addEventListener("pagehide", function () { flushLog(true); });
+
+    var link = sync.parseAuthHash(window.location.hash, realNow());
+    if (link) history.replaceState(null, "", window.location.pathname + window.location.search);
+    if (link && link.error) {
+      Empower.log("cloud.link_failed", { error: link.error });
+      if (Empower.ui && Empower.ui.toast) Empower.ui.toast("That sign-in link didn't work. Send a new one from Me.");
+      return;
+    }
+    if (link) {
+      store.saveSession(link);
+      Empower.log("cloud.signed_in", {});
+      syncNow(true).then(function (changed) {
+        if (Empower.ui && Empower.ui.toast) Empower.ui.toast("Signed in. Your data now syncs.");
+        if (changed) setTimeout(function () { window.location.reload(); }, 900);
+      }).catch(function (err) { Empower.log("cloud.sync_failed", { error: String(err) }); });
+      return;
+    }
+    if (session()) {
+      syncNow(false).then(function (changed) {
+        if (changed) window.location.reload();
+      }).catch(function (err) { Empower.log("cloud.sync_failed", { error: String(err) }); });
+    }
+  }
+
+  /* For the Me page. */
+  function status() {
+    var s = session();
+    return { enabled: enabled(), signedIn: !!s, email: s ? s.email : null,
+      pending: s ? store.getOutbox().length : 0, lastSync: lastSync };
+  }
+
+  return { enabled: enabled, init: init, signIn: signIn, signOut: signOut, syncNow: syncNow,
+    send: send, kick: kick, status: status };
+})();
+
+Empower.cloud.init();
