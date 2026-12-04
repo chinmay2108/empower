@@ -3,7 +3,7 @@
    open the real pages in Chromium with Playwright, and seed test data into
    localStorage first. Never real user data. (Served, not opened as files,
    because headless Chromium doesn't keep localStorage between file:// pages.)
-   Not run by GitHub Actions: run them locally with  node --test tests/browser/ */
+   GitHub Actions runs them (Browser tests); locally:  node --test tests/browser/*.test.js */
 
 const fs = require("fs");
 const http = require("http");
