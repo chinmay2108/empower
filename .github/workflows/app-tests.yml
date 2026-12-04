@@ -28,3 +28,20 @@ jobs:
         run: node scripts/check_design_system.js
       - name: Check the generated review board is up to date
         run: node scripts/build_board.js --check
+
+  browser-tests:
+    name: Browser tests (Chromium)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install the dev tools (Playwright)
+        run: npm ci
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run the browser tests
+        run: node --test tests/browser/*.test.js

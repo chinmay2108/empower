@@ -240,3 +240,62 @@ Like Partiful, but tied to the loop: you host, people answer, and after it you c
 | `Empower.people.guestList(event, ctx)` | Who knows about it and their answer by `ctx.now`. `friends`: only invitees. `fof`: plus half of your matches' friends. `open`: plus 30% of strangers who share its theme. Each answers going, maybe or declined, more often yes if they're free that slot and like the theme; answers arrive over the 36 hours after you create it (sooner if it's soon). Past the capacity, a yes waits on the waitlist. Uninvited people appear only once they say going or maybe. |
 | `Empower.people.rsvpCounts(list)` | `{ going, maybe, waitlist, pending, declined }`. |
 | `Empower.people.afterParty(event, attendeeIds, guests, ctx)` | What to save after check-in: a meetup with each person you already knew who came (confirmed like "We met up"; none if one is already logged that day), and a connection, "met at" this event, for each new person. |
+
+## Agent: `Empower.agent`
+
+The personal agent behind the Empower chat. **Stub until the harness lands; owner Daniel** (agent harness). `js/agent.js` answers from the user's own saved data with canned replies. The harness client replaces the inside; this contract does not change. A page that uses it loads `js/agent.js` after the shared scripts and before its own script, and reads and writes nothing but this API.
+
+```js
+Empower.agent = {
+  send(request, handlers) -> handle,
+  suggestions() -> string[],   // 3 or 4 non-empty starter prompts
+  available() -> boolean       // stub: always true
+};
+// request:  { text: string (non-empty after trim), history: Array<{ from: "me" | "agent", text: string }> }
+// handlers: { onThinking?(chunk), onText?(chunk), onCard?(card), onDone?(), onError?(message) }  (each optional)
+// handle:   { stop() }
+// card:     { kind: "event", commitmentId } | { kind: "friend", personId } | { kind: "progress" }
+```
+
+| Call | What it does |
+| --- | --- |
+| `send(request, handlers)` | Starts a reply and returns at once. Everything comes back through the handlers. |
+| `handle.stop()` | Ends the reply early. |
+| `suggestions()` | The starter prompts for an empty conversation. |
+| `available()` | Whether the agent can answer right now. |
+
+Cards carry ids only. The screen draws them from saved data: an `event` card's `commitmentId` is a commitment in `Empower.store.getCommitments()`, a `friend` card's `personId` is a person in `Empower.store.getPerson()`, and a `progress` card has no id (the screen reads `showUpScore`, `progressByGroup` and `totalHours`).
+
+### The rules
+
+Every agent is held to these by `tests/contract/agent-contract.js`, one test per rule. The stub passes them in `tests/agent.test.js`; the harness client will run the same file with its own agent.
+
+1. No handler is called synchronously inside `send()`.
+2. All `onThinking` calls (zero or more) come before the first `onText`.
+3. `onText` chunks are non-empty strings. A reply may arrive as one chunk or many.
+4. `onCard` may arrive at any point before the terminal call. An `event` card's `commitmentId` resolves via `Empower.store` to a saved commitment; a `friend` card's `personId` resolves to a person. `progress` carries no id.
+5. Exactly one terminal call: `onDone()` or `onError(message)` with a non-empty plain-language message. Nothing is called after it.
+6. `stop()` is idempotent. After `stop()`, no further `onThinking`, `onText` or `onCard`; `onDone` is called exactly once if the reply had not already ended.
+7. An invalid request (empty or blank text, no `history` array) ends in `onError`, never a throw.
+8. Missing handlers are skipped, never a throw.
+
+### What the stub does
+
+Keywords pick the answer: `week`, `event`, `plan` give the next committed session (an `event` card); `friend`, `met`, `people` give the most recent connection (a `friend` card); `progress`, `doing`, `score` give the show-up score and hours (a `progress` card). Anything else lists what it can answer, with no card. A user with nothing saved is told so ("You haven't committed to anything yet"), with no card. The text `/error` ends in `onError("The agent couldn't answer just now. Try again.")`. Before each reply it thinks for about a second (one or two `onThinking` lines), then streams the reply at about 40 ms a word. `Empower.agent._setDelays({ thinkingMs, wordMs })` shortens both for tests. It reads data only through `Empower.store` and `Empower.logic` and time only through `Empower.clock.now()`; it has no network call and no key.
+
+### The agent screen: DOM contract
+
+`tests/browser/agent.system.test.js` is the acceptance test for the screen. It is skipped until `pages/agent.html` exists, then runs. It finds things by accessible role and name; these ten are all the screen has to provide.
+
+1. The conversation: `role="log"`, accessible name "Conversation".
+2. Each message in it: `role="article"`, accessible name "You" (the user's) or "Empower" (the agent's).
+3. The starter prompts: `role="group"`, accessible name "Suggestions", one button per prompt, each named exactly as `suggestions()` gives it.
+4. The message box: a `<textarea>`, accessible name "Message Empower".
+5. The send button: accessible name "Send", disabled while the box is empty.
+6. The stop button: accessible name "Stop", in the send button's place while a reply streams.
+7. The working indicator (the existing typing dots): `aria-label="Empower is typing"`.
+8. The thinking block: a native `<details>` inside the agent's message; its `<summary>` reads "Thinking…" while it fills and "Thought for Ns" once the answer starts.
+9. The error: `role="alert"` with the message, holding a button named "Retry".
+10. The pinned row on the People screen (`pages/people.html`): a link whose accessible name starts with "Empower", to `pages/agent.html`.
+
+Cards are links inside the agent's message: an event card links to an `.html` page and holds the group's `img.event-art`; a friend card links to `person.html?id=<personId>` and holds the `.avatar`; a progress card holds `.stat` elements. The same test also runs the rendered-value audit (`tests/browser/render-audit.js`) on the screen at 390 and 1280 wide and expects every value to be a design token.

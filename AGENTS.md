@@ -22,6 +22,7 @@ A mobile web app that helps people new to a city keep going back to the same gro
 | Design assets | `events_flow/`, `user_connecting_flow/`, `skills/`, `_templates/` | Daniel | Design specs and validators. |
 | Mockups | `prototype/` | Reference only | Superseded by Daniel's designs. Don't extend. |
 | Design system | `design_system/`, `scripts/build_tokens.js`, generated `css/design-system.css` | Daniel | Token-based design system. See "Design system: tokens first" below. |
+| Agent | `js/agent.js`, `tests/contract/` | Daniel (agent harness) | A stub until the harness lands. It answers only through the contract in `docs/mechanics.md`; every agent must pass `tests/contract/agent-contract.js`. |
 
 **If your task is UI work and needs a new rule or new data, do not write the rule in the page.** Stop and tell the user it needs a mechanics change (a new function in `js/logic.js` or `js/people.js`, with a test and a row in `docs/mechanics.md`).
 
@@ -61,7 +62,7 @@ Team decision, November 8, 2026: Empower's UI is a **token-based design system**
 - Escape user-typed text with `Empower.ui.escapeHtml` before putting it in HTML.
 - Log key moments with `Empower.log("area.what_happened", {...})`.
 - Colors, type, spacing, radius and motion come from design tokens, through a recipe in `design_system/recipes/`. Never hard-code them. No inline `style=""` in HTML.
-- Every page loads scripts in this order: `data/groups.js`, `js/ui.js`, `js/store.js`, `js/schedule.js`, `js/logic.js`, `data/population.js`, `js/people.js`, `js/sync.js`, `js/cloud.js`, then its own script.
+- Every page loads scripts in this order: `data/groups.js`, `js/ui.js`, `js/store.js`, `js/schedule.js`, `js/logic.js`, `data/population.js`, `js/people.js`, `js/sync.js`, `js/cloud.js`, then its own script. A page that uses the agent loads `js/agent.js` after the shared scripts, before its own script.
 
 ## Workflow
 - Never commit to `main`. One story per branch (`name/short-story`), one PR per story, small enough to review in 15 minutes.

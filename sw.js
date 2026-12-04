@@ -50,6 +50,7 @@ var FILES = [
   "./css/design-system.css",
   "./css/styles.css",
   "./fonts/nunito-sans-latin.woff2",
+  "./js/agent.js",
   "./js/browse.js",
   "./js/chat.js",
   "./js/cloud.js",
