@@ -243,7 +243,7 @@ Like Partiful, but tied to the loop: you host, people answer, and after it you c
 
 ## Agent: `Empower.agent`
 
-The personal agent behind the Empower chat. **Stub until the harness lands; owner Daniel** (agent harness). `js/agent.js` answers from the user's own saved data with canned replies. The harness client replaces the inside; this contract does not change. A page that uses it loads `js/agent.js` after the shared scripts and before its own script, and reads and writes nothing but this API.
+Nova, the personal agent the user chats with (named Nova on December 4, 2026, with Daniel's approval; the API keeps the name `Empower.agent`). **Stub until the harness lands; owner Daniel** (agent harness). `js/agent.js` answers from the user's own saved data with canned replies. The harness client replaces the inside; this contract does not change. A page that uses it loads `js/agent.js` after the shared scripts and before its own script, and reads and writes nothing but this API.
 
 ```js
 Empower.agent = {
@@ -288,15 +288,15 @@ Keywords pick the answer: `week`, `event`, `plan` give the next committed sessio
 `tests/browser/agent.system.test.js` is the acceptance test for the screen. It is skipped until `pages/agent.html` exists, then runs. It finds things by accessible role and name; these ten are all the screen has to provide.
 
 1. The conversation: `role="log"`, accessible name "Conversation".
-2. Each message in it: `role="article"`, accessible name "You" (the user's) or "Empower" (the agent's).
+2. Each message in it: `role="article"`, accessible name "You" (the user's) or "Nova" (the agent's).
 3. The starter prompts: `role="group"`, accessible name "Suggestions", one button per prompt, each named exactly as `suggestions()` gives it.
-4. The message box: a `<textarea>`, accessible name "Message Empower".
+4. The message box: a `<textarea>`, accessible name "Message Nova".
 5. The send button: accessible name "Send", disabled while the box is empty.
 6. The stop button: accessible name "Stop", in the send button's place while a reply streams.
-7. The working indicator (the existing typing dots): `aria-label="Empower is typing"`.
+7. The working indicator (the existing typing dots): `aria-label="Nova is typing"`.
 8. The thinking block: a native `<details>` inside the agent's message; its `<summary>` reads "Thinking…" while it fills and "Thought for Ns" once the answer starts.
 9. The error: `role="alert"` with the message, holding a button named "Retry".
-10. The pinned row on the People screen (`pages/people.html`): a link whose accessible name starts with "Empower", to `pages/agent.html`.
+10. The pinned row on the People screen (`pages/people.html`): a link whose accessible name starts with "Nova", to `pages/agent.html`.
 
 Cards are links inside the agent's message: an event card links to an `.html` page and holds the group's `img.event-art`; a friend card links to `person.html?id=<personId>` and holds the `.avatar`; a progress card holds `.stat` elements. The same test also runs the rendered-value audit (`tests/browser/render-audit.js`) on the screen at 390 and 1280 wide and expects every value to be a design token.
 

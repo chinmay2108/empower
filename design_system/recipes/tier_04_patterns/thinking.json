@@ -1,0 +1,27 @@
+{
+  "className": "thinking",
+  "purpose": "What the agent thought before answering, inside its message: open while it fills, then folded to one line (\"Thought for 2s\") that a tap reopens. A native details element, so opening and closing need no script.",
+  "base": {
+    "margin": "0 0 {space.2}"
+  },
+  "elements": {
+    "summary": {
+      "cursor": "pointer",
+      "color": "{color.text.tertiary}"
+    },
+    "text": {
+      "margin": "{space.1} 0 0",
+      "white-space": "pre-line",
+      "color": "{color.text.secondary}"
+    }
+  },
+  "interaction": {
+    "__summary": "text"
+  },
+  "text": {
+    "__summary": "caption",
+    "__text": "caption"
+  },
+  "example": "<details class=\"thinking\" open><summary class=\"thinking__summary\">Thinking…</summary><p class=\"thinking__text\">Looking at your commitments for this week…</p></details>",
+  "frame": "block"
+}

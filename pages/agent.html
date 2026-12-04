@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Nova · Empower</title>
+  <link rel="stylesheet" href="../css/styles.css">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#0e101c">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Empower">
+</head>
+<body data-root="../" class="chat-page">
+  <main class="page">
+    <header class="chat-header">
+      <a class="chat-header__back" href="people.html" aria-label="Back to People"><svg class="back__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+      <div class="chat-header__who"><div class="avatar" aria-hidden="true">N</div><span><span class="chat-header__name">Nova</span><span class="chat-header__sub">Your week, your people, your progress</span></span></div>
+    </header>
+    <!-- The conversation. Filled by js/agent-page.js; it lives in memory and clears when you leave. -->
+    <section>
+      <div class="chat" id="agent-log" role="log" aria-label="Conversation"></div>
+    </section>
+  </main>
+
+  <form class="composer" id="agent-composer">
+    <div class="composer__inner composer__type">
+      <textarea class="composer__input composer__input--multi" id="agent-box" rows="1" maxlength="1000" placeholder="Message Nova" aria-label="Message Nova"></textarea>
+      <button class="composer__send" id="agent-send" type="submit" aria-label="Send" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.4 20.4l17.5-7.5a1 1 0 0 0 0-1.8L3.4 3.6a.9.9 0 0 0-1.3 1l1.9 6.4 9 1-9 1-1.9 6.4a.9.9 0 0 0 1.3 1z"/></svg></button>
+      <button class="composer__send" id="agent-stop" type="button" aria-label="Stop" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>
+    </div>
+  </form>
+
+  <script src="../data/groups.js"></script>
+  <script src="../js/ui.js"></script>
+  <script src="../js/store.js"></script>
+  <script src="../js/schedule.js"></script>
+  <script src="../js/logic.js"></script>
+  <script src="../data/population.js"></script>
+  <script src="../js/people.js"></script>
+  <script src="../js/sync.js"></script>
+  <script src="../js/cloud.js"></script>
+  <script src="../data/photos.js"></script>
+  <script src="../js/nova.js"></script>
+  <script src="../js/agent.js"></script>
+  <script src="../js/agent-page.js"></script>
+</body>
+</html>

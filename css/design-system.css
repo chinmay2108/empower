@@ -1515,7 +1515,7 @@ button:disabled, [aria-disabled="true"] {
   grid-template-columns: repeat(2, 1fr);
 }
 
-/* composer (tier 4): The message box pinned to the bottom of a chat: a round field, and one gold button that is a microphone until you type. While recording it shows the sound as moving bars. */
+/* composer (tier 4): The message box pinned to the bottom of a chat: a round field, and one gold button that is a microphone until you type. While recording it shows the sound as moving bars. The agent chat uses a multi-line box, and the same button becomes Stop while a reply streams. */
 .composer {
   background: var(--color-surface-bar);
   backdrop-filter: blur(var(--blur-overlay));
@@ -1554,6 +1554,10 @@ button:disabled, [aria-disabled="true"] {
 .composer__input::placeholder {
   color: var(--color-text-tertiary);
 }
+.composer__input--multi {
+  padding: var(--space-3) var(--space-4);
+  overflow: hidden;
+}
 .composer__send {
   cursor: pointer;
   transition: transform var(--motion-duration-instant) var(--motion-easing-standard), background-color var(--motion-duration-short) var(--motion-easing-standard), border-color var(--motion-duration-short) var(--motion-easing-standard), color var(--motion-duration-short) var(--motion-easing-standard), opacity var(--motion-duration-short) var(--motion-easing-standard);
@@ -1564,6 +1568,7 @@ button:disabled, [aria-disabled="true"] {
   border: 0;
   padding: 0;
   background: var(--color-action-primary);
+  color: var(--color-text-inverse);
   display: grid;
   place-items: center;
 }
@@ -1868,6 +1873,43 @@ button:disabled, [aria-disabled="true"] {
   font-weight: var(--type-weight-regular);
   line-height: var(--type-line_height-snug);
   color: var(--color-text-secondary);
+}
+
+/* thinking (tier 4): What the agent thought before answering, inside its message: open while it fills, then folded to one line ("Thought for 2s") that a tap reopens. A native details element, so opening and closing need no script. */
+.thinking {
+  margin: 0 0 var(--space-2);
+}
+.thinking__summary {
+  cursor: pointer;
+  transition: color var(--motion-duration-short) var(--motion-easing-standard), opacity var(--motion-duration-short) var(--motion-easing-standard);
+  font-size: var(--type-size-xs);
+  font-weight: var(--type-weight-regular);
+  line-height: var(--type-line_height-snug);
+  color: var(--color-text-tertiary);
+}
+.thinking__text {
+  font-size: var(--type-size-xs);
+  font-weight: var(--type-weight-regular);
+  line-height: var(--type-line_height-snug);
+  margin: var(--space-1) 0 0;
+  white-space: pre-line;
+  color: var(--color-text-secondary);
+}
+@media (hover: hover) {
+  .thinking__summary:hover:is(a, button, summary, [role="button"]):not(:disabled):not([aria-disabled="true"]) {
+    color: var(--color-text-primary);
+  }
+}
+.thinking__summary.is-hover {
+  color: var(--color-text-primary);
+}
+.thinking__summary:active:is(a, button, summary, [role="button"]):not(:disabled):not([aria-disabled="true"]), .thinking__summary.is-pressed {
+  opacity: var(--opacity-pressed);
+}
+@media (prefers-reduced-motion: reduce) {
+  .thinking__summary {
+    transition: none;
+  }
 }
 
 /* tips (tier 4): A short checklist. */
@@ -2536,8 +2578,10 @@ button:disabled, [aria-disabled="true"] {
   margin-bottom: var(--space-4);
 }
 
-/* people-row (tier 5): Someone you keep seeing, as a row: a square photo, their name, one line of why they are here, and the way to add them. */
+/* people-row (tier 5): A person as a row: a square photo, their name, one line of why they are here, and an action. As a link the whole row opens them (the agent's friend card, the pinned Nova row on People). */
 .people-row {
+  cursor: pointer;
+  transition: transform var(--motion-duration-instant) var(--motion-easing-standard), background-color var(--motion-duration-short) var(--motion-easing-standard), border-color var(--motion-duration-short) var(--motion-easing-standard), color var(--motion-duration-short) var(--motion-easing-standard), opacity var(--motion-duration-short) var(--motion-easing-standard);
   background: var(--color-surface-panel);
   border-radius: var(--radius-large);
   display: grid;
@@ -2546,6 +2590,8 @@ button:disabled, [aria-disabled="true"] {
   gap: var(--space-3);
   padding: var(--space-2);
   margin-bottom: var(--space-2);
+  color: inherit;
+  text-decoration: none;
 }
 .people-row .avatar {
   font-size: var(--type-size-lg);
@@ -2574,6 +2620,28 @@ button:disabled, [aria-disabled="true"] {
   line-height: var(--type-line_height-snug);
   margin: 0;
   color: var(--color-text-secondary);
+}
+@media (hover: hover) {
+  .people-row:hover:is(a, button, summary, [role="button"]):not(:disabled):not([aria-disabled="true"]) {
+    background-image: linear-gradient(var(--color-state-hover_on_dark), var(--color-state-hover_on_dark));
+  }
+}
+.people-row.is-hover {
+  background-image: linear-gradient(var(--color-state-hover_on_dark), var(--color-state-hover_on_dark));
+}
+.people-row:active:is(a, button, summary, [role="button"]):not(:disabled):not([aria-disabled="true"]), .people-row.is-pressed {
+  background-image: linear-gradient(var(--color-state-pressed_on_dark), var(--color-state-pressed_on_dark));
+  transform: scale(var(--motion-scale-card_pressed));
+}
+@media (prefers-reduced-motion: reduce) {
+  .people-row {
+    transition: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .people-row:active:is(a, button, summary, [role="button"]):not(:disabled):not([aria-disabled="true"]) {
+    transform: none;
+  }
 }
 
 /* person-hero (tier 5): A match's portrait at the top of their profile, their own photo blurred into a wash of colour behind it and fading into the page. A star marks them as a favourite. */
