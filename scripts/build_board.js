@@ -240,7 +240,7 @@ function build() {
   html += "\n    <section class=\"board__part\">\n      <h2 class=\"board__part-title\">Shared helpers</h2>\n" +
     "      <p class=\"board__part-note\">Small classes any screen may add to a line of text or a block.</p>\n      <div class=\"board__grid\">\n";
   recipes.filter((r) => r.global).forEach((recipe) => Object.keys(recipe.rules || {}).filter((sel) => /^\.[a-z][a-z0-9-]*$/.test(sel) && sel.indexOf(".is-") !== 0).forEach((sel) => {
-    html += card(sel, "<p class=\"" + sel.slice(1) + "\">Thursday Trivia at Alamo Drafthouse</p>", readout(recipe.rules[sel]), "block");
+    html += card(sel, "<p class=\"" + sel.slice(1) + "\">Thursday Trivia at Farm.One</p>", readout(recipe.rules[sel]), "block");
   }));
   html += "      </div>\n    </section>\n";
 
