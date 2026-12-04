@@ -64,7 +64,8 @@ const LOCAL_SHOWN = ["luma:evt-soon", "seatgeek:777", "luma:evt-inject"];
 function rickSnap() {
   const snap = copy(sampleUser("rick", NOW));
   snap.passes = [];
-  snap.favorites = ["u125"];
+  const friend = snap.connections[0].personId; // a real connection, whatever the population holds
+  snap.favorites = [friend];
   snap.hostedEvents = [];
   const old = schedule.upcomingSessions(GROUPS, new Date(NOW.getTime() - 4 * 24 * HOUR), 1)[0];
   snap.commitments.push({ id: "t-stale", sessionId: old.id, groupId: old.groupId, startsAt: old.startsAt,
@@ -73,7 +74,7 @@ function rickSnap() {
   snap.commitments.push({ id: "t-cancelled", sessionId: top.session.id, groupId: top.group.id, startsAt: top.session.startsAt,
     leaveAt: "18:00", travelMode: "walk", status: "cancelled", createdAt: ago(100) });
   snap.connections.push({ id: "t-k-ghost", personId: "nobody-here", sessionId: old.id, groupId: old.groupId, addedAt: ago(90) });
-  snap.messages.push({ id: "t-m1", personId: "u125", from: "them", text: "SENTINEL-MESSAGE-7731", at: ago(1) });
+  snap.messages.push({ id: "t-m1", personId: friend, from: "them", text: "SENTINEL-MESSAGE-7731", at: ago(1) });
   snap.threadPosts = [{ id: "t-t1", sessionId: old.id, from: "me", text: "SENTINEL-THREAD-4410", at: ago(70) }];
   return snap;
 }
@@ -139,7 +140,11 @@ test("each kind's ids sit in their own section, with the marker the model copies
   });
 
   // Friends: people the user added who exist; a connection to nobody is left out.
-  assert.deepEqual(ids(kinds.friends).sort(), ["u125", "u330"]);
+  const real = [...new Set(snap.connections.map((k) => k.personId))]
+    .filter((id) => POPULATION.some((p) => p.id === id)).sort();
+  assert.ok(real.length >= 2, "the sample user needs at least two real connections");
+  assert.ok(!ids(kinds.friends).includes("nobody-here"));
+  assert.deepEqual(ids(kinds.friends).sort(), real);
   kinds.friends.forEach((f) => assert.equal(f.title, POPULATION.find((p) => p.id === f.id).name));
 });
 
