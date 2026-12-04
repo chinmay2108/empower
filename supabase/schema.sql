@@ -59,6 +59,15 @@ create table if not exists public.activity_log (
 );
 create index if not exists activity_user_at on public.activity_log (user_id, at desc);
 
+-- Who may use each table through the API at all. Row-level security below
+-- then limits signed-in users to their own rows. Explicit, so it works
+-- whether or not the project grants API access to new tables by default.
+grant usage on schema public to anon, authenticated, service_role;
+grant select on public.groups, public.people to anon, authenticated;
+grant select, insert, update, delete on public.records to authenticated;
+grant select, insert on public.activity_log to authenticated;
+grant all on public.groups, public.people, public.records, public.activity_log to service_role;
+
 -- --------------------------------------------------------------------------
 -- 4. Row-level security: a signed-in user sees and changes only their own
 --    rows. The harness uses the service_role key, which bypasses these rules.
