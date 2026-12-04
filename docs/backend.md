@@ -40,7 +40,11 @@ pages ──> Empower.store (js/store.js) ──> localStorage (fast, works offl
 
 Row-level security: a signed-in user reads and writes only their own rows. Groups and people are readable by anyone. The views follow the same rules.
 
-## Setup (once, about 10 minutes)
+## Our project
+
+Connected since December 4, 2026: Supabase project `empower` (ref `hacfsxaobktuzmfqaulm`, East US) in the "Empower" organization on the free plan, owned by Chinmaya's GitHub login. Dashboard: https://supabase.com/dashboard/project/hacfsxaobktuzmfqaulm. Ask Chinmaya to invite you to the organization (Organization > Team) to see the data or to receive sign-in emails.
+
+## Setup (once, about 10 minutes; already done for our project)
 
 1. **Create the project.** Go to [supabase.com](https://supabase.com), sign in, and create a new project on the free plan in a US East region. Save the database password somewhere safe.
 2. **Create the tables.** Open SQL Editor, click New query, paste all of `supabase/schema.sql` and click Run. Then do the same with `supabase/seed.sql` (it's large; paste all of it).
