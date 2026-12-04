@@ -125,8 +125,8 @@ test("progress sums hours per group from attended sessions only", () => {
   const rows = logic.progressByGroup(list, GROUPS);
   assert.equal(rows.length, 1);
   assert.equal(rows[0].sessions, 2);
-  assert.equal(rows[0].hours, 5); // 2 x 150 minutes
-  assert.equal(logic.totalHours(list, GROUPS), 5);
+  assert.equal(rows[0].hours, 4); // 2 x 120 minutes (g14, NYPL Monday Chess Club)
+  assert.equal(logic.totalHours(list, GROUPS), 4);
 });
 
 test("awaitingReflection lists attended sessions without a reflection", () => {
