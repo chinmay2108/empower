@@ -59,6 +59,7 @@ var FILES = [
   "./js/commit.js",
   "./js/demo.js",
   "./js/events.js",
+  "./js/fact-sheet.js",
   "./js/group.js",
   "./js/home.js",
   "./js/host.js",
