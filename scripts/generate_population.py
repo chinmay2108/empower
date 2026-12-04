@@ -5,7 +5,7 @@ random seed. No real people, no scraped data. Rerunning the script produces
 the same file.
 
 What it makes:
-  - 500 users in Charlottesville, each with interests, free times, a comfort step
+  - 500 users in New York City, each with interests, free times, a comfort step
     level, and memberships in 1 to 3 recurring groups that fit them.
   - Each membership has a weekly attendance probability. js/people.js turns
     that into who attended (or is going to) any session, for any week, with
@@ -38,9 +38,7 @@ Matt Mei Mia Miguel Mina Nadia Naomi Nate Nia Nikhil Noah Nora Olivia Omar Owen 
 Rania Ravi Rosa Ryan Sam Sana Sara Sean Shreya Sofia Tariq Tessa Theo Tom Tyler Uma Victor Wei Will Yara Yusuf
 Zara Zoe""".split()
 LAST_INITIALS = list("ABCDEFGHJKLMNOPRSTVWY")
-NEIGHBORHOODS = ["Downtown", "Belmont", "Fry's Spring", "Rugby", "Fifeville", "North Downtown", "Locust Grove",
-                 "Woolen Mills", "The Corner", "Barracks Road", "Pantops", "Greenbrier"]
-FROM = ["DC", "Richmond", "New York", "Atlanta", "Chicago", "Boston", "Raleigh", "Philadelphia", "Austin",
+FROM = ["DC", "Richmond", "Atlanta", "Chicago", "Boston", "Raleigh", "Philadelphia", "Austin",
         "Baltimore", "Charlotte", "Seattle", "Denver", "Mumbai", "Lagos", "London", "Toronto", "Seoul"]
 WHY = ["a new job", "grad school", "a residency", "my partner's job", "a fresh start", "remote work",
        "a fellowship", "family"]
@@ -53,6 +51,16 @@ def load_groups():
     out = subprocess.run(["node", "-e", "console.log(JSON.stringify(require('./data/groups.js')))"],
                          cwd=ROOT, capture_output=True, text=True, check=True)
     return json.loads(out.stdout)
+
+
+def load_neighborhoods():
+    """Read the New York neighborhood names from data/nyc-neighborhoods.js, the one list."""
+    out = subprocess.run(["node", "-e", "console.log(JSON.stringify(require('./data/nyc-neighborhoods.js')))"],
+                         cwd=ROOT, capture_output=True, text=True, check=True)
+    return json.loads(out.stdout)
+
+
+NEIGHBORHOODS = load_neighborhoods()
 
 
 def slot_for(group):
