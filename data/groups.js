@@ -110,8 +110,8 @@ Empower.SEED_GROUPS = [
     interests: ["music", "performance"], weekday: 3, time: "19:00", durationMin: 210,
     venue: "Brooklyn Music Kitchen, 177 Vanderbilt Ave", address: "177 Vanderbilt Ave, Brooklyn, NY 11205", structure: "low", typicalSize: 25, mode: "talking",
     description: "Sign up with the house band and play or sing; plenty of people come to listen. Sign-up sheet at 7, house band at 8:30.",
-    source: "https://brooklynmusickitchen.com/open-mic-nights/", checked: "2026-12-04",
-    verify: "Check the cover or table minimum with the venue; the site does not list one."
+    source: "https://openjamevents.com/open-mic-night-brooklyn-music-kitchen", checked: "2026-12-04",
+    verify: "Check the cover or table minimum with the venue (brooklynmusickitchen.com or 929-295-8499); the listing does not state one."
   },
   {
     id: "g12", name: "Sunday Game Night at Squarrel Cafe", category: "Games",
