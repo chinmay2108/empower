@@ -24,3 +24,33 @@ test("Given the seed groups, Then no group text names Charlottesville", () => {
     assert.ok(!/charlottesville|cville/i.test(JSON.stringify(g)), g.id + " still names Charlottesville");
   });
 });
+
+/* The people half: the 500 synthetic people live in New York. */
+const PEOPLE = require("../data/population.js");
+const NEIGHBORHOODS = require("../data/nyc-neighborhoods.js");
+
+const OLD_NEIGHBORHOODS = ["Downtown", "Belmont", "Fry's Spring", "Rugby", "Fifeville", "North Downtown",
+  "Locust Grove", "Woolen Mills", "The Corner", "Barracks Road", "Pantops", "Greenbrier"];
+
+test("Given the synthetic people, Then the ids are exactly u001 to u500", () => {
+  const want = Array.from({ length: 500 }, (_, i) => "u" + String(i + 1).padStart(3, "0"));
+  assert.deepEqual(PEOPLE.map((p) => p.id), want);
+});
+
+test("Given the synthetic people, Then every neighborhood is in data/nyc-neighborhoods.js", () => {
+  assert.ok(NEIGHBORHOODS.length > 100, "the neighborhood list must be the real NTA list, not a stub");
+  const known = new Set(NEIGHBORHOODS);
+  PEOPLE.forEach((p) => assert.ok(known.has(p.neighborhood), p.id + " neighborhood not in the list: " + p.neighborhood));
+});
+
+test("Given the synthetic people, Then no person's text names Charlottesville or an old Charlottesville neighborhood", () => {
+  PEOPLE.forEach((p) => {
+    const text = JSON.stringify(p);
+    assert.ok(!/charlottesville|cville/i.test(text), p.id + " still names Charlottesville");
+    OLD_NEIGHBORHOODS.forEach((n) => assert.ok(!text.includes(n), p.id + " still names the old neighborhood " + n));
+  });
+});
+
+test("Given the synthetic people, Then no bio says the person moved from New York", () => {
+  PEOPLE.forEach((p) => assert.ok(!/from New York/i.test(p.bio), p.id + " bio: " + p.bio));
+});

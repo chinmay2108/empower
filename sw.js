@@ -82,6 +82,7 @@ var FILES = [
   "./js/thread.js",
   "./js/ui.js",
   "./data/groups.js",
+  "./data/nyc-neighborhoods.js",
   "./data/photos.js",
   "./data/population.js",
   "./data/questions.js",
