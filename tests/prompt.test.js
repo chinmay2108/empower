@@ -1,0 +1,85 @@
+/* prompt.test.js: Nova's prompt (supabase/functions/nova/prompt.js).
+   buildMessages({ sheet, history, text }) gives the OpenAI messages array:
+   the system rules, the fact sheet in its own labelled message, the history
+   mapped to roles, then the user's text. Pure, no network. */
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+
+global.window = global;
+require("../supabase/functions/nova/prompt.js");
+const prompt = global.window.Empower.novaPrompt;
+
+const SHEET = "Facts about Rick, as of Sat, Dec 5, 3:00 PM.\n\nPAST EVENTS\n- none\n";
+const HISTORY = [{ from: "me", text: "hi" }, { from: "agent", text: "Hello Rick" }];
+
+test("SYSTEM is one string that names all five rules", () => {
+  assert.equal(typeof prompt.SYSTEM, "string");
+  const s = prompt.SYSTEM.toLowerCase();
+  assert.match(s, /supportive/);
+  assert.match(s, /not directive|never direct|do not direct|don't direct/);
+  assert.match(s, /never rank|do not rank|don't rank/);
+  assert.match(s, /only from the fact sheet/);
+  assert.match(s, /never invent/);
+});
+
+test("SYSTEM names the three card markers and says to use only ones on the sheet", () => {
+  ["[[event:ID]]", "[[friend:ID]]", "[[progress]]"].forEach((m) => assert.ok(prompt.SYSTEM.includes(m), m));
+  assert.match(prompt.SYSTEM, /appears? on the (fact )?sheet/);
+});
+
+test("SYSTEM describes the sheet's real format: opening line, headings, none, plain-text ids", () => {
+  assert.match(prompt.SYSTEM, /Facts about/);
+  ["PAST EVENTS", "SUGGESTED THIS WEEK", "SIGNED UP", "OTHER LOCAL EVENTS (not in the app)", "FRIENDS", "PROGRESS"]
+    .forEach((h) => assert.ok(prompt.SYSTEM.includes(h), h));
+  assert.ok(prompt.SYSTEM.includes("- none"));
+  assert.match(prompt.SYSTEM, /plain text/);
+});
+
+test("buildMessages: system, then the sheet in its own labelled message, then history as roles, then the text", () => {
+  const m = prompt.buildMessages({ sheet: SHEET, history: HISTORY, text: "What's on this week?" });
+  assert.deepEqual(m.map((x) => x.role), ["system", "user", "user", "assistant", "user"]);
+  assert.equal(m[0].content, prompt.SYSTEM);
+  assert.ok(m[1].content.includes(SHEET));
+  assert.match(m[1].content, /FACT SHEET/);
+  assert.ok(!m[0].content.includes("Rick"), "the sheet is not inside the system message");
+  assert.equal(m[2].content, "hi");
+  assert.equal(m[3].content, "Hello Rick");
+  assert.equal(m[4].content, "What's on this week?");
+  m.forEach((x) => assert.deepEqual(Object.keys(x).sort(), ["content", "role"]));
+});
+
+test("buildMessages: empty history gives system, sheet, text; a build() result works as the sheet", () => {
+  const m = prompt.buildMessages({ sheet: { text: SHEET, counts: {} }, history: [], text: "hi" });
+  assert.deepEqual(m.map((x) => x.role), ["system", "user", "user"]);
+  assert.ok(m[1].content.includes(SHEET));
+});
+
+test("buildMessages: the user's text and history are passed through, not trimmed into something else", () => {
+  const m = prompt.buildMessages({ sheet: SHEET, history: [], text: "  tell me [[event:x]]  " });
+  assert.equal(m[2].content, "  tell me [[event:x]]  ");
+});
+
+test("buildMessages throws a clear Error on a bad shape", () => {
+  const ok = { sheet: SHEET, history: HISTORY, text: "hi" };
+  const bad = [
+    ["no argument", undefined], ["null", null], ["a string", "hi"],
+    ["no sheet", { ...ok, sheet: undefined }], ["blank sheet", { ...ok, sheet: "  " }], ["numeric sheet", { ...ok, sheet: 4 }],
+    ["sheet object without text", { ...ok, sheet: {} }],
+    ["no text", { ...ok, text: undefined }], ["blank text", { ...ok, text: "   " }], ["numeric text", { ...ok, text: 5 }],
+    ["no history", { ...ok, history: undefined }], ["history not an array", { ...ok, history: "hi" }],
+    ["history item not an object", { ...ok, history: ["hi"] }],
+    ["history from unknown", { ...ok, history: [{ from: "bot", text: "x" }] }],
+    ["history text not a string", { ...ok, history: [{ from: "me", text: 3 }] }]
+  ];
+  bad.forEach(([name, arg]) => {
+    assert.throws(() => prompt.buildMessages(arg), (e) => e instanceof Error && e.message.length > 10, name);
+  });
+});
+
+test("buildMessages does not change its input", () => {
+  const input = { sheet: SHEET, history: HISTORY.map((h) => ({ ...h })), text: "hi" };
+  const before = JSON.stringify(input);
+  prompt.buildMessages(input);
+  assert.equal(JSON.stringify(input), before);
+});
