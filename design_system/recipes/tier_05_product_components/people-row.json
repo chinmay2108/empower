@@ -1,11 +1,9 @@
 {
   "className": "people-row",
   "uses": [
-    "avatar",
-    "ember",
-    "mini-btn"
+    "avatar"
   ],
-  "purpose": "Someone you keep seeing, as a row: a square photo, their name, one line of why they are here, and the way to add them.",
+  "purpose": "A person as a row: a square photo, their name, one line of why they are here, and an action. As a link the whole row opens them (the agent's friend card, the pinned Nova row on People).",
   "base": {
     "display": "grid",
     "grid-template-columns": "auto 1fr auto",
@@ -19,7 +17,9 @@
       "aspect-ratio": "{ratio.square}",
       "border-radius": "{radius.small}",
       "object-fit": "cover"
-    }
+    },
+    "color": "inherit",
+    "text-decoration": "none"
   },
   "elements": {
     "body": {
@@ -45,6 +45,9 @@
     "__name": "subheading",
     "__meta": "meta"
   },
-  "example": "<div class=\"people-row\"><img class=\"avatar avatar--photo\" src=\"../img/people/u016.jpg\" alt=\"\"><div class=\"people-row__body\"><p class=\"people-row__name\">Devon R.<span class=\"ember ember--warm\" aria-label=\"Empower score 18\"><svg class=\"ember__icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 2.5c1.2 3.6 5.5 5.6 5.5 10.7a5.5 5.5 0 0 1-11 0c0-2.8 1.6-4.5 2.7-5.6.3 2.2 1.6 3.3 2.7 3.3 0-3.3-1-5.8.1-8.4z\"/></svg><span class=\"ember__value\">18</span></span></p><p class=\"people-row__meta\">You have both been to the last two trivia nights.</p></div><button type=\"button\" class=\"mini-btn\" aria-pressed=\"false\">Add</button></div>",
-  "frame": "block"
+  "example": "<a class=\"people-row\" href=\"#\"><img class=\"avatar avatar--photo\" src=\"../img/people/u016.jpg\" alt=\"\"><span class=\"people-row__body\"><span class=\"people-row__name\">Devon R.</span><span class=\"people-row__meta\">Met at Thursday Trivia at Alamo Drafthouse</span></span></a>",
+  "frame": "block",
+  "interaction": {
+    "base": "surface"
+  }
 }

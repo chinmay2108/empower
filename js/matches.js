@@ -75,6 +75,9 @@
     var familiar = familiarCards();
     host.innerHTML =
       '<h1 class="title">Your people</h1>' +
+      /* Pinned first: Nova, the agent chat (pages/agent.html). */
+      '<a class="people-row" href="agent.html"><div class="avatar" aria-hidden="true">N</div><span class="people-row__body"><span class="people-row__name">Nova</span>' +
+      '<span class="people-row__meta">Ask about your week, the people you\'ve met and how you\'re doing</span></span></a>' +
       '<div class="link-row"><p class="flush small">Get people together</p><a class="mini-btn mini-btn--action" href="hosting.html">Host an event</a></div>' +
       (starred.length ? shelf("Favourites", starred.map(function (r) { return matchCard(r, favorites); })) : "") +
       (matches.length ? shelf(starred.length ? "Everyone" : "", matches.map(function (r) { return matchCard(r, favorites); })) :

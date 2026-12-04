@@ -8,18 +8,18 @@
    to provide; everything else is found by the tag or class its design-system recipe already gives it.
    The same list is in docs/mechanics.md, under "Agent: Empower.agent".
      1. The conversation:  role="log", accessible name "Conversation".
-     2. Each message in it:  role="article", accessible name "You" (the user's) or "Empower" (the agent's).
+     2. Each message in it:  role="article", accessible name "You" (the user's) or "Nova" (the agent's).
      3. The starter prompts:  role="group", accessible name "Suggestions", holding one button per prompt,
         each named exactly as Empower.agent.suggestions() gives it.
-     4. The message box:  a <textarea>, accessible name "Message Empower".
+     4. The message box:  a <textarea>, accessible name "Message Nova".
      5. The send button:  accessible name "Send"; disabled while the box is empty.
      6. The stop button:  accessible name "Stop"; in the send button's place while a reply streams.
-     7. The working indicator (the existing typing dots, bubble--typing):  aria-label "Empower is typing".
+     7. The working indicator (the existing typing dots, bubble--typing):  aria-label "Nova is typing".
      8. The thinking block:  a native <details> inside the agent's message; its <summary> reads "Thinking…"
         while it fills, then "Thought for Ns" (N seconds) once the answer starts.
      9. The error:  role="alert" with the error message, holding a button named "Retry".
     10. The pinned row on the People screen (pages/people.html), where the chats are:  a link whose
-        accessible name starts with "Empower", to pages/agent.html.
+        accessible name starts with "Nova", to pages/agent.html.
    Cards are links inside the agent's message: an event card links to an .html page and holds the group's
    img.event-art; a friend card links to person.html?id=<personId> and holds the .avatar; a progress card
    holds .stat elements. */
@@ -60,12 +60,12 @@ async function openAgent(data) {
   const s = {
     ...opened, log,
     mine: log.getByRole("article", { name: "You", exact: true }),
-    agent: log.getByRole("article", { name: "Empower", exact: true }),
+    agent: log.getByRole("article", { name: "Nova", exact: true }),
     suggestions: page.getByRole("group", { name: "Suggestions", exact: true }).getByRole("button"),
-    box: page.getByRole("textbox", { name: "Message Empower", exact: true }),
+    box: page.getByRole("textbox", { name: "Message Nova", exact: true }),
     send: page.getByRole("button", { name: "Send", exact: true }),
     stop: page.getByRole("button", { name: "Stop", exact: true }),
-    typing: page.locator('[aria-label="Empower is typing"]'),
+    typing: page.locator('[aria-label="Nova is typing"]'),
     alert: page.getByRole("alert")
   };
   s.thinking = () => s.agent.last().locator("details");
@@ -92,11 +92,11 @@ const nextSession = (page) => page.evaluate(() => {
   return { id: next.id, group: Empower.store.getGroup(next.groupId).name };
 });
 
-test("the pinned Empower row in the chat list opens the agent", maybe, async () => {
+test("the pinned Nova row in the chat list opens the agent", maybe, async () => {
   const { page, errors, close } = await openWith(user);
   try {
     await page.goto(pageUrl("people.html"));
-    await page.getByRole("link", { name: /^Empower/ }).first().click();
+    await page.getByRole("link", { name: /^Nova/ }).first().click();
     await page.waitForURL(/agent\.html/);
     await page.getByRole("log", { name: "Conversation" }).waitFor();
     assert.deepEqual(errors, []);
