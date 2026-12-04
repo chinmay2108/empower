@@ -1,1 +1,5 @@
 project_id = "hacfsxaobktuzmfqaulm"
+
+[functions.sync-local-events]
+entrypoint = "./functions/sync-local-events/index.js"
+verify_jwt = false
