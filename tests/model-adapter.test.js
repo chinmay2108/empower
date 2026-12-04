@@ -125,8 +125,13 @@ test("the constants: both endpoints, both models, a token budget big enough for 
   assert.equal(model.FIRST_TOKEN_MS, 20000);
 });
 
+test("the Gaetway body carries reasoning { enabled: false } and the OpenRouter body has no reasoning key", () => {
+  assert.deepEqual(model.requestBody("gaetway", MESSAGES).reasoning, { enabled: false });
+  assert.ok(!("reasoning" in model.requestBody("openrouter", MESSAGES)));
+});
+
 test("requestBody: the model of the provider, the messages, stream true, max_tokens", () => {
-  assert.deepEqual(model.requestBody("gaetway", MESSAGES), { model: model.GAETWAY_MODEL, messages: MESSAGES, stream: true, max_tokens: model.MAX_TOKENS });
+  assert.deepEqual(model.requestBody("gaetway", MESSAGES), { model: model.GAETWAY_MODEL, messages: MESSAGES, stream: true, max_tokens: model.MAX_TOKENS, reasoning: { enabled: false } });
   assert.deepEqual(model.requestBody("openrouter", MESSAGES), { model: model.OPENROUTER_MODEL, messages: MESSAGES, stream: true, max_tokens: model.MAX_TOKENS });
   assert.throws(() => model.requestBody("nobody", MESSAGES), /provider/);
 });
@@ -415,7 +420,8 @@ const requestFor = (args, tz) => JSON.parse(execFileSync(process.execPath, [SCRI
 
 test("model_request.js gaetway prints only the request body: model, messages, stream true, max_tokens, and the sheet inside", () => {
   const body = requestFor(["gaetway"]);
-  assert.deepEqual(Object.keys(body).sort(), ["max_tokens", "messages", "model", "stream"]);
+  assert.deepEqual(Object.keys(body).sort(), ["max_tokens", "messages", "model", "reasoning", "stream"]);
+  assert.deepEqual(body.reasoning, { enabled: false });
   assert.equal(body.stream, true);
   assert.equal(body.model, model.GAETWAY_MODEL);
   assert.equal(body.max_tokens, model.MAX_TOKENS);
@@ -429,6 +435,7 @@ test("model_request.js gaetway prints only the request body: model, messages, st
 test("model_request.js openrouter uses the OpenRouter model, and a question can be passed", () => {
   const body = requestFor(["openrouter", "Who should I say hi to?"]);
   assert.equal(body.model, model.OPENROUTER_MODEL);
+  assert.ok(!("reasoning" in body));
   assert.equal(body.stream, true);
   assert.equal(body.messages[body.messages.length - 1].content, "Who should I say hi to?");
 });

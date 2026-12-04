@@ -63,7 +63,11 @@ Empower.novaModel = (function () {
   function requestBody(provider, messages) {
     var p = PROVIDERS[provider];
     if (!p) throw new Error("novaModel.requestBody: provider must be \"gaetway\" or \"openrouter\".");
-    return { model: p.model, messages: messages, stream: true, max_tokens: MAX_TOKENS };
+    var body = { model: p.model, messages: messages, stream: true, max_tokens: MAX_TOKENS };
+    // The Gaetway model spends the whole budget on reasoning without this (probe 2026-12-04: 0 content, finish "length").
+    // Thinking still streams. OpenRouter's behaviour with the parameter is unverified, so its body is left alone.
+    if (provider === "gaetway") body.reasoning = { enabled: false };
+    return body;
   }
 
   function headers(provider, key) {
