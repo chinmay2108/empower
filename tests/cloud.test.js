@@ -166,8 +166,8 @@ function device(server, hash) {
   ctx.Empower.SEED_GROUPS = [];
   vm.createContext(ctx);
   const cloudSrc = fs.readFileSync(path.join(ROOT, "js/cloud.js"), "utf8")
-    .replace('url: "",', 'url: "https://fake.supabase.co",')
-    .replace('anonKey: ""', 'anonKey: "anon-key"');
+    .replace(/url: "[^"]*",/, 'url: "https://fake.supabase.co",')
+    .replace(/anonKey: "[^"]*"/, 'anonKey: "anon-key"');
   ["js/store.js", "js/schedule.js", "js/logic.js", "js/sync.js"].forEach((f) =>
     vm.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), ctx));
   vm.runInContext(cloudSrc, ctx);
@@ -196,7 +196,7 @@ test("cloud is off when no project is configured", () => {
   vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(path.join(ROOT, "js/store.js"), "utf8"), ctx);
   vm.runInContext(fs.readFileSync(path.join(ROOT, "js/sync.js"), "utf8"), ctx);
-  vm.runInContext(fs.readFileSync(path.join(ROOT, "js/cloud.js"), "utf8"), ctx);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, "js/cloud.js"), "utf8").replace(/url: "[^"]*",/, 'url: "",'), ctx);
   assert.equal(ctx.Empower.cloud.enabled(), false);
   assert.deepEqual(JSON.parse(JSON.stringify(ctx.Empower.cloud.status())), { enabled: false, signedIn: false, email: null, pending: 0, lastSync: null });
 });
@@ -301,6 +301,17 @@ test("the emailed link is checked, saved and removed from the address bar", asyn
   const bad = device(server, "#error=access_denied&error_description=Email+link+is+invalid+or+has+expired");
   assert.equal(bad.cloud.status().signedIn, false);
   assert.ok(bad.toasts.some((t) => /didn't work/.test(t)));
+});
+
+test("the app is connected to a project with a public (anon) key, never the service_role key", () => {
+  const src = fs.readFileSync(path.join(ROOT, "js/cloud.js"), "utf8");
+  const url = src.match(/url: "([^"]*)"/)[1];
+  const key = src.match(/anonKey: "([^"]*)"/)[1];
+  assert.match(url, /^https:\/\/[a-z0-9]+\.supabase\.co$/);
+  const claims = sync.decodeJwt(key);
+  assert.equal(claims.role, "anon", "only the anon key may be in the app");
+  assert.equal(url, "https://" + claims.ref + ".supabase.co", "key and URL are the same project");
+  assert.doesNotMatch(src, /service_role"\s*[,}]|sb_secret_/);
 });
 
 test("supabase/seed.sql matches data/groups.js and data/population.js", () => {

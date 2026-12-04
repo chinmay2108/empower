@@ -23,8 +23,8 @@ Empower.cloud = (function () {
      row-level security (supabase/schema.sql) is what protects the data.
      NEVER put the service_role key here. */
   var CONFIG = {
-    url: "",       // "https://YOUR-PROJECT.supabase.co"
-    anonKey: ""    // "eyJ..."
+    url: "https://hacfsxaobktuzmfqaulm.supabase.co",
+    anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhhY2ZzeGFvYmt0dXptZnFhdWxtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MDkyOTIsImV4cCI6MjExMTk4NTI5Mn0.XBMUO6X1a1LwEl3F_TvVMYER_sBI7KXBkgB9Bo2ok1w"
   };
 
   var store = Empower.store;
