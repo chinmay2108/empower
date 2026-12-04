@@ -10,7 +10,9 @@
    Who may call: an apikey equal to the anon key or a publishable key is the
    public route and is throttled (429 while the newest last_seen_at is under
    30 minutes old); an apikey equal to a secret key is unthrottled; anything
-   else is 401. Writes always use the "default" secret key, sent on the apikey
+   else is asked of Supabase's gateway (GET /auth/v1/settings, 5 s): a 200 makes
+   it a public caller (the legacy anon token is in no env var), any other status
+   is 401, an unreachable gateway is 502. Writes always use the "default" secret key, sent on the apikey
    header only (Supabase: secret keys are not JWTs, never send them as Bearer).
    No key value is ever returned or logged.
 
@@ -30,6 +32,7 @@ Empower.syncLocalEvents = (function () {
   var LUMA_URL = "https://api.lu.ma/discover/get-paginated-events?discover_place_api_id=discplace-Izx1rQVSh8njYpP&pagination_limit=50";
   var TABLE = "/rest/v1/local_events";
   var URL_BUDGET = 6000;
+  var GATEWAY_TIMEOUT_MS = 5000;
 
   /* ---------- Settings ---------- */
 
@@ -251,6 +254,19 @@ Empower.syncLocalEvents = (function () {
     return res;
   }
 
+  // "yes" when Supabase's gateway accepts the key, "no" for any other status, "unreachable" on a network error or timeout.
+  async function gatewayAccepts(deps, cfg, key) {
+    var send = deps.fetch;
+    var init = { headers: { apikey: key } };
+    if (typeof AbortSignal !== "undefined" && AbortSignal.timeout) init.signal = AbortSignal.timeout(GATEWAY_TIMEOUT_MS);
+    try {
+      var res = await send(cfg.url + "/auth/v1/settings", init);
+      return res.status === 200 ? "yes" : "no";
+    } catch (e) {
+      return "unreachable";
+    }
+  }
+
   async function handle(request, deps) {
     var tick = deps.tick || Date.now;
     var started = tick();
@@ -268,6 +284,17 @@ Empower.syncLocalEvents = (function () {
     var key = request.headers.get("apikey");
     var isSecret = matchesAny(key, cfg.secretKeys);
     var isPublic = !isSecret && matchesAny(key, cfg.publicKeys);
+    if (!isSecret && !isPublic && present(key)) {
+      // In no env var (the legacy anon token is not): ask the gateway whether it is a real project key.
+      var verdict = await gatewayAccepts(deps, cfg, key);
+      if (verdict === "unreachable") {
+        return finish(502, {
+          error: "The key check could not reach the auth service.",
+          next_step: "Call again in a minute; if it keeps failing, check the project's auth service status."
+        });
+      }
+      isPublic = verdict === "yes";
+    }
     if (!isSecret && !isPublic) {
       return finish(401, {
         error: "Unknown or missing apikey.",
