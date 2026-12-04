@@ -14,8 +14,8 @@ A mobile web app that helps people new to a city keep going back to the same gro
 
 | Layer | Files | Owner | Rule |
 | --- | --- | --- | --- |
-| Rules (mechanics) | `js/logic.js`, `js/people.js`, `js/schedule.js`, `js/demo.js`, `js/lab.js`, `js/sync.js`, `js/nova.js` | Chinmaya | Pure functions only: no DOM, no localStorage, no `new Date()` without an argument. Pass `now` in. |
-| Data layer | `js/store.js`, `js/cloud.js`, `supabase/` | Chinmaya | `js/store.js` is the only file that touches localStorage (except the demo clock in `js/ui.js`). `js/cloud.js` is the only file that talks to Supabase. Pages never call either's sync functions; they just use the store. |
+| Rules (mechanics) | `js/logic.js`, `js/people.js`, `js/schedule.js`, `js/demo.js`, `js/lab.js`, `js/sync.js`, `js/nova.js`, `js/local-events.js`, `js/fact-sheet.js`, `js/nova-reply.js` | Chinmaya | Pure functions only: no DOM, no localStorage, no `new Date()` without an argument. Pass `now` in. |
+| Data layer | `js/store.js`, `js/cloud.js`, `supabase/`, `supabase/functions/` | Chinmaya | `js/store.js` is the only file that touches localStorage (except the demo clock in `js/ui.js`). `js/cloud.js` is the only file that talks to Supabase. Pages never call either's sync functions; they just use the store. |
 | Data | `data/groups.js`, `data/population.js`, `scripts/` | Chinmaya | `data/population.js` is generated: change `scripts/generate_population.py` and rerun it, never hand-edit. All people are synthetic. |
 | Tests | `tests/` | Chinmaya | Every rule has a test. |
 | UI | `css/styles.css`, `pages/*.html`, `index.html`, the page scripts (`js/home.js`, `js/events.js`, `js/group.js`, `js/commit.js`, `js/prep.js`, `js/reflect.js`, `js/me.js`, `js/matches.js`, `js/person.js`, `js/chat.js`, `js/onboarding.js`, `js/lab-page.js`, `js/thread.js`, `js/browse.js`, `js/hosting.js`, `js/host.js`, `js/hosted.js`) | Daniel | Layout, styling, markup and wording. Page scripts call the API in `docs/mechanics.md`; they do not contain business rules. |
@@ -23,6 +23,8 @@ A mobile web app that helps people new to a city keep going back to the same gro
 | Mockups | `prototype/` | Reference only | Superseded by Daniel's designs. Don't extend. |
 | Design system | `design_system/`, `scripts/build_tokens.js`, generated `css/design-system.css` | Daniel | Token-based design system. See "Design system: tokens first" below. |
 | Agent | `js/agent.js`, `tests/contract/` | Daniel (agent harness) | A stub until the harness lands. It answers only through the contract in `docs/mechanics.md`; every agent must pass `tests/contract/agent-contract.js`. |
+
+**Ownership note, 2026-12-05 to 2026-12-06:** Chinmaya is away, so Daniel and the CTO take over `supabase/`, `data/`, `scripts/`, `tests/` and the rule files for this harness.
 
 **If your task is UI work and needs a new rule or new data, do not write the rule in the page.** Stop and tell the user it needs a mechanics change (a new function in `js/logic.js` or `js/people.js`, with a test and a row in `docs/mechanics.md`).
 
