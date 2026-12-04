@@ -59,6 +59,30 @@ create table if not exists public.activity_log (
 );
 create index if not exists activity_user_at on public.activity_log (user_id, at desc);
 
+-- --------------------------------------------------------------------------
+-- 3b. Local events: affordable, still-available New York events. The sync
+--     function writes it with the service_role key; signed-in users read it.
+--     Freshness of a source is max(last_seen_at) for that source.
+-- --------------------------------------------------------------------------
+create table if not exists public.local_events (
+  source          text not null,                 -- "luma", "seatgeek"
+  source_id       text not null,                 -- the source's own id for the event
+  title           text not null,
+  starts_at       timestamptz not null,
+  ends_at         timestamptz,
+  venue           text,
+  address         text,
+  lat             double precision,
+  lng             double precision,
+  url             text,
+  is_free         boolean,
+  min_price_cents integer,
+  availability    text,
+  dedupe_key      text not null unique,          -- venue + start (15 min) + title
+  last_seen_at    timestamptz not null default now(),
+  unique (source, source_id)
+);
+
 -- Who may use each table through the API at all. Row-level security below
 -- then limits signed-in users to their own rows. Explicit, so it works
 -- whether or not the project grants API access to new tables by default.
@@ -67,6 +91,12 @@ grant select on public.groups, public.people to anon, authenticated;
 grant select, insert, update, delete on public.records to authenticated;
 grant select, insert on public.activity_log to authenticated;
 grant all on public.groups, public.people, public.records, public.activity_log to service_role;
+-- local_events: Supabase's default privileges hand new tables to anon and
+-- authenticated with write rights, so remove everything and grant back only
+-- the read for signed-in users.
+revoke all on public.local_events from anon, authenticated;
+grant select on public.local_events to authenticated;
+grant all on public.local_events to service_role;
 
 -- --------------------------------------------------------------------------
 -- 4. Row-level security: a signed-in user sees and changes only their own
@@ -76,6 +106,7 @@ alter table public.groups       enable row level security;
 alter table public.people       enable row level security;
 alter table public.records      enable row level security;
 alter table public.activity_log enable row level security;
+alter table public.local_events enable row level security;
 
 drop policy if exists "anyone reads groups" on public.groups;
 create policy "anyone reads groups" on public.groups for select using (true);
@@ -93,6 +124,10 @@ create policy "read own activity" on public.activity_log for select using (user_
 drop policy if exists "app writes own activity" on public.activity_log;
 create policy "app writes own activity" on public.activity_log for insert
   with check (user_id = auth.uid() and actor = 'app');
+
+drop policy if exists "signed-in users read local events" on public.local_events;
+create policy "signed-in users read local events" on public.local_events
+  for select to authenticated using (true);
 
 -- --------------------------------------------------------------------------
 -- 5. Views for the harness (and for reading the data in the Table Editor).
