@@ -1,0 +1,10 @@
+{
+  "source": "tests/fixtures/luma-nyc-page.json, entries 0, 10, 20, 29, 36 (captured 2026-12-05 from the Luma New York feed). Expected values written by hand from the rule: lowercase, every run of non-letter/non-digit characters becomes one space, trim; start floored to 15 minutes in UTC.",
+  "cases": [
+    { "title": "PRINT IS DEAD. LONG LIVE PRINT.", "start": "2026-12-04T22:00:00.000Z", "normalised": "print is dead long live print", "floored": "2026-12-04T22:00:00.000Z" },
+    { "title": "哥大相声社专场演出 | Not your father's 相声", "start": "2026-12-05T19:30:00.000Z", "normalised": "哥大相声社专场演出 not your father s 相声", "floored": "2026-12-05T19:30:00.000Z" },
+    { "title": "Reading Club: Ancient Greek | Plato’s Phaedo", "start": "2026-12-06T16:00:00.000Z", "normalised": "reading club ancient greek plato s phaedo", "floored": "2026-12-06T16:00:00.000Z" },
+    { "title": "Soon Live: NYC - \"How to Navigate the Dead Internet\"", "start": "2026-12-07T23:00:00.000Z", "normalised": "soon live nyc how to navigate the dead internet", "floored": "2026-12-07T23:00:00.000Z" },
+    { "title": "New York | Claude & Coffee", "start": "2026-12-08T22:30:00.000Z", "normalised": "new york claude coffee", "floored": "2026-12-08T22:30:00.000Z" }
+  ]
+}

@@ -312,3 +312,18 @@ Nova is supportive, not directive: it puts facts in front of the user and lets t
 | `Empower.nova.notesTimeline(snap, groups)` | Every check-in note, newest first: `[{ note, startsAt, groupId, groupName, enjoyed }]`. |
 | `Empower.nova.sessionFacts(session, group, snap, population, now)` | `{ sessionId, groupId, name, category, venue, startsAt, endsAt, durationMin, structure, mode, typicalSize, status, leaveAt, travelMode, withPersonId, inFreeTime, timesBefore, knownGoing: [{ id, name }], goingCount }`. `status` is the user's commitment status or `null`; `knownGoing` is people the user added who are there. |
 | `Empower.nova.weekAhead(snap, groups, population, now, days)` | `sessionFacts` for every session in the next `days` days (default 7) that hasn't ended, in time order. No ranking: the weekly picks stay on This week. |
+
+## Local events: the Luma feed rules
+
+Rules in `js/local-events.js` (pure, tested in `tests/local-events.test.js` on a real captured Luma New York page, `tests/fixtures/luma-nyc-page.json`). The sync function fetches a page and calls `lumaPageToRows`; nothing here touches the network. A kept event is open on both sold-out signals, has registration open, is free or at most $40 (4000 cents), and is in person.
+
+| Call | Returns |
+| --- | --- |
+| `Empower.localEvents.checkLumaPage(page)` | Nothing. Throws an `Error` naming what failed: no entries, an entry missing `ticket_info`, or an entry missing `registration_availability`. A changed feed fails loudly; it is never zero events. |
+| `Empower.localEvents.lumaVerdict(entry)` | `{ keep: true }` or `{ keep: false, reason }`; `reason` is the first failing test of `sold_out` (either sold-out signal), `not_open` (registration is anything but `"open"`), `over_cap` (paid above 4000 cents, or paid with no price), `online`. |
+| `Empower.localEvents.lumaEntryToRow(entry, now)` | One `local_events` row: `source` `"luma"`, `source_id`, `title`, `venue`, `address`, `url` (absolute), `availability` `"open"`, `starts_at`, `ends_at`, `lat`, `lng` (numbers or `null`), `min_price_cents` (0 when free; `null` when unknown), `is_free`, `dedupe_key`, `last_seen_at` (`now`). A hidden address falls back to the area name. |
+| `Empower.localEvents.lumaPageToRows(page, now)` | `{ rows, fetched, kept, dropped: { sold_out, not_open, over_cap, online }, missingCoords }`. Checks the page first. |
+| `Empower.localEvents.normaliseText(s)` | Lowercase; every run of characters that are not Unicode letters or digits becomes one space; trimmed. |
+| `Empower.localEvents.floorTo15(iso)` | The time in UTC as an ISO string, minutes cut down to 0, 15, 30 or 45, seconds and milliseconds 0. |
+| `Empower.localEvents.dedupeKey(venue, startsAt, title)` | `normaliseText(venue) + "|" + floorTo15(startsAt) + "|" + normaliseText(title)`. One event from two sources gets one key. |
+| `Empower.localEvents.inNycBox(lat, lng)` | `true` when inside lat 40.49 to 40.92, lon -74.27 to -73.68; `false` for `null`. |

@@ -66,6 +66,7 @@ var FILES = [
   "./js/hosting.js",
   "./js/lab-page.js",
   "./js/lab.js",
+  "./js/local-events.js",
   "./js/logic.js",
   "./js/matches.js",
   "./js/nova.js",
