@@ -299,3 +299,16 @@ Keywords pick the answer: `week`, `event`, `plan` give the next committed sessio
 10. The pinned row on the People screen (`pages/people.html`): a link whose accessible name starts with "Nova", to `pages/agent.html`.
 
 Cards are links inside the agent's message: an event card links to an `.html` page and holds the group's `img.event-art`; a friend card links to `person.html?id=<personId>` and holds the `.avatar`; a progress card holds `.stat` elements. The same test also runs the rendered-value audit (`tests/browser/render-audit.js`) on the screen at 390 and 1280 wide and expects every value to be a design token.
+
+## Nova: the in-app assistant
+
+Nova is supportive, not directive: it puts facts in front of the user and lets them decide. These lookups in `js/nova.js` (pure, tested in `tests/nova.test.js`) never rank, score or recommend. `snap` is the user's saved data as the store returns it: `{ profile, commitments, reflections, connections, messages, meetups, favorites, hostedEvents }`; missing lists count as empty. They are the facts the agent (`Empower.agent`, above) answers from; a page that uses the agent loads `js/nova.js` just before `js/agent.js`.
+
+| Call | Returns |
+| --- | --- |
+| `Empower.nova.findPeople(population, query, connections)` | Up to 5 people whose name matches what was typed (first name, full name or the start of it, any case), people the user added first. |
+| `Empower.nova.personFacts(person, snap, groups, now)` | `{ id, name, firstName, added, matched, metAt: { name, at } \| null, sessionsTogether, hoursTogether, plansTogether, lastSeen, daysSinceSeen, sharedInterests[], favorite, meetups, lastMeetupAt, messages, lastMessage: { from, text, at } \| null, stage }`. `metAt.at` is the session's date or the hosted event's start. Only confirmed meetups count. A voice note's text is "Voice note". |
+| `Empower.nova.groupHistory(group, snap, now)` | `{ groupId, name, attended, missed, cancelled, upcoming, firstAt, lastAt, hours, ratings: { great, good, meh }, wouldReturn, notes: [{ note, startsAt, enjoyed }], peopleAdded }`. An unmarked commitment past its check-in window counts as missed. `wouldReturn` is the latest rating's answer, or `null`. Notes newest first. |
+| `Empower.nova.notesTimeline(snap, groups)` | Every check-in note, newest first: `[{ note, startsAt, groupId, groupName, enjoyed }]`. |
+| `Empower.nova.sessionFacts(session, group, snap, population, now)` | `{ sessionId, groupId, name, category, venue, startsAt, endsAt, durationMin, structure, mode, typicalSize, status, leaveAt, travelMode, withPersonId, inFreeTime, timesBefore, knownGoing: [{ id, name }], goingCount }`. `status` is the user's commitment status or `null`; `knownGoing` is people the user added who are there. |
+| `Empower.nova.weekAhead(snap, groups, population, now, days)` | `sessionFacts` for every session in the next `days` days (default 7) that hasn't ended, in time order. No ranking: the weekly picks stay on This week. |

@@ -14,7 +14,7 @@ A mobile web app that helps people new to a city keep going back to the same gro
 
 | Layer | Files | Owner | Rule |
 | --- | --- | --- | --- |
-| Rules (mechanics) | `js/logic.js`, `js/people.js`, `js/schedule.js`, `js/demo.js`, `js/lab.js`, `js/sync.js` | Chinmaya | Pure functions only: no DOM, no localStorage, no `new Date()` without an argument. Pass `now` in. |
+| Rules (mechanics) | `js/logic.js`, `js/people.js`, `js/schedule.js`, `js/demo.js`, `js/lab.js`, `js/sync.js`, `js/nova.js` | Chinmaya | Pure functions only: no DOM, no localStorage, no `new Date()` without an argument. Pass `now` in. |
 | Data layer | `js/store.js`, `js/cloud.js`, `supabase/` | Chinmaya | `js/store.js` is the only file that touches localStorage (except the demo clock in `js/ui.js`). `js/cloud.js` is the only file that talks to Supabase. Pages never call either's sync functions; they just use the store. |
 | Data | `data/groups.js`, `data/population.js`, `scripts/` | Chinmaya | `data/population.js` is generated: change `scripts/generate_population.py` and rerun it, never hand-edit. All people are synthetic. |
 | Tests | `tests/` | Chinmaya | Every rule has a test. |
@@ -62,7 +62,7 @@ Team decision, November 8, 2026: Empower's UI is a **token-based design system**
 - Escape user-typed text with `Empower.ui.escapeHtml` before putting it in HTML.
 - Log key moments with `Empower.log("area.what_happened", {...})`.
 - Colors, type, spacing, radius and motion come from design tokens, through a recipe in `design_system/recipes/`. Never hard-code them. No inline `style=""` in HTML.
-- Every page loads scripts in this order: `data/groups.js`, `js/ui.js`, `js/store.js`, `js/schedule.js`, `js/logic.js`, `data/population.js`, `js/people.js`, `js/sync.js`, `js/cloud.js`, then its own script. A page that uses the agent loads `js/agent.js` after the shared scripts, before its own script.
+- Every page loads scripts in this order: `data/groups.js`, `js/ui.js`, `js/store.js`, `js/schedule.js`, `js/logic.js`, `data/population.js`, `js/people.js`, `js/sync.js`, `js/cloud.js`, then its own script. A page that uses the agent loads `js/nova.js` then `js/agent.js` after the shared scripts, before its own script.
 
 ## Workflow
 - Never commit to `main`. One story per branch (`name/short-story`), one PR per story, small enough to review in 15 minutes.
