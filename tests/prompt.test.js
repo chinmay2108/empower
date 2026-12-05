@@ -28,6 +28,13 @@ test("SYSTEM names the three card markers and says to use only ones on the sheet
   assert.match(prompt.SYSTEM, /appears? on the (fact )?sheet/);
 });
 
+test("SYSTEM: a what's-on question covers the user's own signed-up sessions with their markers; a one-kind question names only that kind", () => {
+  // Live 2026-12-05: asked "What's on this week?", Nova listed only the suggested picks and drew no card for the user's own session.
+  assert.match(prompt.SYSTEM, /what'?s on/i);
+  assert.match(prompt.SYSTEM, /SIGNED UP sessions[^.]*\[\[event:ID\]\]/);
+  assert.match(prompt.SYSTEM, /only that kind/);
+});
+
 test("SYSTEM describes the sheet's real format: opening line, headings, none, plain-text ids", () => {
   assert.match(prompt.SYSTEM, /Facts about/);
   ["PAST EVENTS", "SUGGESTED THIS WEEK", "SIGNED UP", "OTHER LOCAL EVENTS (not in the app)", "FRIENDS", "PROGRESS"]
