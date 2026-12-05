@@ -71,6 +71,7 @@ var FILES = [
   "./js/logic.js",
   "./js/matches.js",
   "./js/nova.js",
+  "./js/nova-reply.js",
   "./js/me.js",
   "./js/onboarding.js",
   "./js/people.js",

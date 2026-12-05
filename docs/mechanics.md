@@ -328,3 +328,12 @@ Rules in `js/local-events.js` (pure, tested in `tests/local-events.test.js` on a
 | `Empower.localEvents.floorTo15(iso)` | The time in UTC as an ISO string, minutes cut down to 0, 15, 30 or 45, seconds and milliseconds 0. |
 | `Empower.localEvents.dedupeKey(venue, startsAt, title)` | `normaliseText(venue) + "|" + floorTo15(startsAt) + "|" + normaliseText(title)`. One event from two sources gets one key. |
 | `Empower.localEvents.inNycBox(lat, lng)` | `true` when inside lat 40.49 to 40.92, lon -74.27 to -73.68; `false` for `null`. |
+
+## Nova reply parser
+
+Rules in `js/nova-reply.js` (pure, tested in `tests/nova-reply.test.js` on the real recorded Gaetway stream, `tests/fixtures/model-stream-gaetway.txt`). It takes the model adapter's `thinking` and `text` events and gives the contract's `thinking`, `text` and `card` events. It splits, checks and strips; it never rewrites the model's words. A marker `[[event:ID]]`, `[[friend:ID]]` or `[[progress]]` becomes a card only when its id is on this user's fact sheet (`kinds`); an unknown id is dropped and logged, and no marker, even one split across chunks, reaches the text. No event is empty. Backfill rule: if the reply text names the exact title of a signed-up session and no card for it was made, its event card is appended after the text.
+
+| Call | Returns |
+| --- | --- |
+| `Empower.novaReply.createParser({ kinds, signedUp, log, leadingThinking })` | `{ start(), push(event), end() }`. `kinds` is the fact sheet's `kinds`. `signedUp` (optional, default `kinds.signedUp`) is the signed-up `[{ id, title }]` the backfill reads. `log(name, details)` hears each dropped marker. `leadingThinking` (optional) is the fixed thinking lines, which come out first. `push` takes an adapter event and returns a list of `{ type: "thinking" \| "text", text }` or `{ type: "card", card }`; an adapter `done` is ignored, any other kind throws. `start()` returns the leading thinking early. `end()` flushes, drops an unclosed marker (logged) and applies the backfill. |
+| `Empower.novaReply.parseAll(events, opts)` | `push` for every event, then `end()`: the whole list of contract events. |
