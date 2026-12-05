@@ -1,0 +1,193 @@
+{
+  "recordedAt": "2026-12-05T22:44:44.535Z",
+  "user": "test user A (synthetic, scripts/seed_test_users.js)",
+  "records": [
+    {
+      "kind": "answers",
+      "id": "q01",
+      "body": {
+        "at": "2026-11-04T23:50:26.698Z",
+        "choice": "a",
+        "questionId": "q01"
+      }
+    },
+    {
+      "kind": "answers",
+      "id": "q02",
+      "body": {
+        "at": "2026-11-04T23:50:26.698Z",
+        "choice": "a",
+        "questionId": "q02"
+      }
+    },
+    {
+      "kind": "answers",
+      "id": "q03",
+      "body": {
+        "at": "2026-11-04T23:50:26.698Z",
+        "choice": "b",
+        "questionId": "q03"
+      }
+    },
+    {
+      "kind": "answers",
+      "id": "q04",
+      "body": {
+        "at": "2026-11-04T23:50:26.698Z",
+        "choice": "a",
+        "questionId": "q04"
+      }
+    },
+    {
+      "kind": "answers",
+      "id": "q05",
+      "body": {
+        "at": "2026-11-04T23:50:26.698Z",
+        "choice": "b",
+        "questionId": "q05"
+      }
+    },
+    {
+      "kind": "answers",
+      "id": "q06",
+      "body": {
+        "at": "2026-11-04T23:50:26.698Z",
+        "choice": "a",
+        "questionId": "q06"
+      }
+    },
+    {
+      "kind": "answers",
+      "id": "q07",
+      "body": {
+        "at": "2026-11-04T23:50:26.698Z",
+        "choice": "b",
+        "questionId": "q07"
+      }
+    },
+    {
+      "kind": "answers",
+      "id": "q08",
+      "body": {
+        "at": "2026-11-04T23:50:26.698Z",
+        "choice": "a",
+        "questionId": "q08"
+      }
+    },
+    {
+      "kind": "commitments",
+      "id": "nova-a-next",
+      "body": {
+        "id": "nova-a-next",
+        "status": "committed",
+        "groupId": "g03",
+        "leaveAt": "18:05",
+        "startsAt": "2026-12-08T23:30:00.000Z",
+        "createdAt": "2026-11-20T23:50:26.698Z",
+        "sessionId": "g03@2026-12-08",
+        "travelMode": "walk",
+        "withPersonId": "u001"
+      }
+    },
+    {
+      "kind": "commitments",
+      "id": "nova-a-past-1",
+      "body": {
+        "id": "nova-a-past-1",
+        "status": "attended",
+        "groupId": "g01",
+        "leaveAt": "18:35",
+        "startsAt": "2026-12-04T00:00:00.000Z",
+        "createdAt": "2026-11-20T23:50:26.698Z",
+        "sessionId": "g01@2026-12-03",
+        "travelMode": "walk"
+      }
+    },
+    {
+      "kind": "commitments",
+      "id": "nova-a-past-2",
+      "body": {
+        "id": "nova-a-past-2",
+        "status": "missed",
+        "groupId": "g01",
+        "leaveAt": "18:35",
+        "startsAt": "2026-11-27T00:00:00.000Z",
+        "createdAt": "2026-11-20T23:50:26.698Z",
+        "sessionId": "g01@2026-11-26",
+        "travelMode": "walk"
+      }
+    },
+    {
+      "kind": "connections",
+      "id": "nova-a-friend-1",
+      "body": {
+        "id": "nova-a-friend-1",
+        "addedAt": "2026-12-04T00:00:00.000Z",
+        "groupId": "g01",
+        "personId": "u001",
+        "sessionId": "g01@2026-12-03"
+      }
+    },
+    {
+      "kind": "connections",
+      "id": "nova-a-friend-2",
+      "body": {
+        "id": "nova-a-friend-2",
+        "addedAt": "2026-12-04T00:00:00.000Z",
+        "groupId": "g01",
+        "personId": "u002",
+        "sessionId": "g01@2026-12-03"
+      }
+    },
+    {
+      "kind": "passes",
+      "id": "g01@2026-12-10",
+      "body": {
+        "at": "2026-12-04T21:50:26.698Z",
+        "groupId": "g01",
+        "sessionId": "g01@2026-12-10"
+      }
+    },
+    {
+      "kind": "profile",
+      "id": "me",
+      "body": {
+        "name": "Nova Test A",
+        "step": "social",
+        "traits": {
+          "style": -1,
+          "energy": 0,
+          "rhythm": -1,
+          "novelty": 1
+        },
+        "createdAt": "2026-11-04T23:50:26.698Z",
+        "freeSlots": [
+          "mon-eve",
+          "thu-eve",
+          "sat-am",
+          "sun-pm"
+        ],
+        "interests": [
+          "trivia",
+          "games",
+          "board games",
+          "music",
+          "community"
+        ]
+      }
+    },
+    {
+      "kind": "reflections",
+      "id": "nova-a-reflection-1",
+      "body": {
+        "id": "nova-a-reflection-1",
+        "note": "",
+        "enjoyed": 3,
+        "createdAt": "2026-12-04T02:00:00.000Z",
+        "wouldReturn": true,
+        "commitmentId": "nova-a-past-1",
+        "talkedToSomeone": true
+      }
+    }
+  ]
+}
