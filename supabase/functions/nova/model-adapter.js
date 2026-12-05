@@ -64,9 +64,10 @@ Empower.novaModel = (function () {
     var p = PROVIDERS[provider];
     if (!p) throw new Error("novaModel.requestBody: provider must be \"gaetway\" or \"openrouter\".");
     var body = { model: p.model, messages: messages, stream: true, max_tokens: MAX_TOKENS };
-    // The Gaetway model spends the whole budget on reasoning without this (probe 2026-12-04: 0 content, finish "length").
-    // Thinking still streams. OpenRouter's behaviour with the parameter is unverified, so its body is left alone.
-    if (provider === "gaetway") body.reasoning = { enabled: false };
+    // Both models spend most of the budget on reasoning without this. Gaetway probe 2026-12-04: 0 content, finish "length";
+    // with it, a short thinking stream and a full reply. OpenRouter probe 2026-12-05 (qwen/qwen3.7-flash): 3441 reasoning
+    // chars and 10.7 s for a one-line answer; with it, 0 reasoning and 1.2 s. The harness's fixed thinking lines still lead.
+    body.reasoning = { enabled: false };
     return body;
   }
 
