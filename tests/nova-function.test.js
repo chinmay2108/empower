@@ -35,6 +35,7 @@ const { sampleUser } = require("./contract/sample-user.js");
 
 const ROOT = path.join(__dirname, "..");
 const FIXTURE = fs.readFileSync(path.join(__dirname, "fixtures", "model-stream-gaetway.txt"), "utf8");
+const LENGTH_EMPTY = fs.readFileSync(path.join(__dirname, "fixtures", "model-stream-gaetway-length-empty.txt"), "utf8");
 const NOW = new Date("2026-12-05T15:00:00-05:00");
 const SB = "https://example-project.supabase.co";
 const FN_URL = SB + "/functions/v1/nova";
@@ -57,6 +58,7 @@ const ENV = {
   SUPABASE_SECRET_KEYS: JSON.stringify({ default: SECRET }), GAETWAY_AUTHORIZATION: GAETWAY, OPENROUTER_API_KEY: OPENROUTER
 };
 const NO_MODEL_ENV = { SUPABASE_URL: SB, SUPABASE_ANON_KEY: PUBLISHABLE };
+const NO_BACKUP_ENV = Object.fromEntries(Object.entries(ENV).filter(([k]) => k !== "OPENROUTER_API_KEY"));
 
 const EIGHT = ["profile", "commitments", "reflections", "connections", "favorites", "meetups", "hostedEvents", "passes"];
 
@@ -106,6 +108,7 @@ function stub(opts = {}) {
     if (u.origin === SB && u.pathname === "/rest/v1/records") return opts.records ? opts.records(u) : paged(u, byKind(u, ROWS));
     if (u.origin === SB && u.pathname === "/rest/v1/local_events") return opts.local ? opts.local(u) : paged(u, opts.localRows || []);
     if (String(url) === model.GAETWAY_URL) return opts.gaetway ? opts.gaetway(init) : sseResponse(FIXTURE);
+    if (String(url) === model.OPENROUTER_URL && opts.openrouter) return opts.openrouter(init);
     throw new Error("unexpected fetch: " + url);
   };
   return { fetch, calls };
@@ -119,10 +122,10 @@ function post(body, headers) {
   });
 }
 
-async function call({ request, env = ENV, fetchOpts } = {}) {
+async function call({ request, env = ENV, fetchOpts, model: m = model } = {}) {
   const s = stub(fetchOpts);
   const logs = [];
-  const deps = { env, fetch: s.fetch, now: NOW, log: (name, details) => logs.push({ name, details }), model };
+  const deps = { env, fetch: s.fetch, now: NOW, log: (name, details) => logs.push({ name, details }), model: m };
   const res = await handler.handle(request || post(), deps);
   const text = await res.text();
   return { res, text, calls: s.calls, logs };
@@ -411,6 +414,63 @@ test("a card id that is not on the sheet reaches deps.log and makes no card", as
   const r = await call({ fetchOpts: { gaetway: () => sseResponse(raw) } });
   assert.ok(r.logs.some((l) => l.name === "nova_reply.unknown_id" && l.details.kind === "event" && l.details.id === "not-on-ricks-sheet"), JSON.stringify(r.logs));
   assert.deepEqual(events(r.text).filter((e) => e.event === "card").map((e) => e.data), [{ kind: "event", commitmentId: "sample-next" }]);
+});
+
+/* ---------- a reply with no text ---------- */
+
+test("the real length-empty Gaetway reply with no backup: the wire ends in exactly one error {message, next_step}, no done and no text", async () => {
+  const r = await call({ env: NO_BACKUP_ENV, fetchOpts: { gaetway: () => sseResponse(LENGTH_EMPTY) } });
+  assert.equal(r.res.status, 200);
+  const ev = events(r.text);
+  const errors = ev.filter((e) => e.event === "error");
+  assert.equal(errors.length, 1);
+  assert.deepEqual(Object.keys(errors[0].data).sort(), ["message", "next_step"]);
+  assert.match(errors[0].data.message, /length/);
+  assert.ok(errors[0].data.next_step.trim().length > 0);
+  assert.equal(ev[ev.length - 1].event, "error");
+  assert.equal(ev.filter((e) => e.event === "done" || e.event === "text" || e.event === "card").length, 0);
+  assert.ok(ev.filter((e) => e.event === "thinking").length > LEAD.length, "the model's thinking was streamed first");
+  assert.deepEqual(modelCalls(r).map((c) => c.url), [model.GAETWAY_URL]);
+  assert.ok(r.logs.some((l) => l.name === "nova.reply_failed" && l.details.code === "no_reply"), JSON.stringify(r.logs));
+});
+
+test("the real length-empty Gaetway reply with the backup: one line says the backup is being asked, then its text and one done", async () => {
+  const backup = 'data: {"choices":[{"delta":{"content":"Choir practice is on Tuesday."},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n';
+  const r = await call({ fetchOpts: { gaetway: () => sseResponse(LENGTH_EMPTY), openrouter: () => sseResponse(backup) } });
+  const ev = events(r.text);
+  assert.deepEqual(modelCalls(r).map((c) => c.url), [model.GAETWAY_URL, model.OPENROUTER_URL]);
+  assert.equal(ev.filter((e) => e.event === "text").map((e) => e.data.text).join(""), "Choir practice is on Tuesday.");
+  assert.deepEqual(ev.filter((e) => e.event === "done" || e.event === "error").map((e) => e.event), ["done"]);
+  assert.equal(ev[ev.length - 1].event, "done");
+  const thinking = ev.filter((e) => e.event === "thinking").map((e) => e.data.text).join("");
+  assert.match(thinking, /\nAsking the backup model\.$/, "the backup line stands on its own line, last in the thinking");
+  assert.ok(r.logs.some((l) => l.name === "nova.reply_done" && l.details.provider === "openrouter" && l.details.finish === "stop"), JSON.stringify(r.logs));
+});
+
+/* A stand-in model: yields the given adapter events. */
+const fakeModel = (list) => ({ stream: async function* () { for (const e of list) yield e; } });
+
+test("the handler guard: a model that yields only thinking and then done ends in one error event and logs nova.empty_reply, names only", async () => {
+  const r = await call({ model: fakeModel([{ kind: "thinking", text: "Hmm, let me think." }, { kind: "done", provider: "gaetway", model: "test-model", finish: "length" }]) });
+  const ev = events(r.text);
+  const errors = ev.filter((e) => e.event === "error");
+  assert.equal(errors.length, 1);
+  assert.deepEqual(Object.keys(errors[0].data).sort(), ["message", "next_step"]);
+  assert.ok(errors[0].data.message.trim() && errors[0].data.next_step.trim());
+  assert.equal(ev[ev.length - 1].event, "error");
+  assert.equal(ev.filter((e) => e.event === "done" || e.event === "text").length, 0);
+  const logged = r.logs.filter((l) => l.name === "nova.empty_reply");
+  assert.deepEqual(logged.map((l) => l.details), [{ provider: "gaetway", model: "test-model", finish: "length" }]);
+  assert.ok(!JSON.stringify(r.logs).includes("let me think"), "no text in the log");
+  assert.ok(!r.logs.some((l) => l.name === "nova.reply_done"));
+});
+
+test("the handler guard leaves alone a reply that is only a marker making a card: done, no error", async () => {
+  const r = await call({ model: fakeModel([{ kind: "text", text: "[[progress]]" }, { kind: "done", provider: "gaetway", model: "test-model", finish: "stop" }]) });
+  const ev = events(r.text);
+  assert.deepEqual(ev.filter((e) => e.event === "card").map((e) => e.data), [{ kind: "progress" }]);
+  assert.deepEqual(ev.filter((e) => e.event === "done" || e.event === "error").map((e) => e.event), ["done"]);
+  assert.ok(!r.logs.some((l) => l.name === "nova.empty_reply"));
 });
 
 test("stopping: when the browser cancels the response, the model stream is cancelled too", async () => {

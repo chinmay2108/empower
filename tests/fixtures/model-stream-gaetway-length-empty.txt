@@ -1,0 +1,812 @@
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513408,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"role":"assistant","content":""},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513408,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"role":"assistant"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513408,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"role":"assistant","content":""},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513419,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"\nThe"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513419,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" user asks \"What's"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513419,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" on this week?\" which"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513419,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" covers their SIGNED UP"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513419,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" sessions in that week,"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513419,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" each named with its [["}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513419,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"event:ID]] marker"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513419,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":", as well as the"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513420,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" suggested picks.\n\nLet"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513420,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" me look at the current"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513420,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" date: Sat, Dec"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513420,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" 5, 6"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513420,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":":30 PM."}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513420,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"\n\n\"This week\" —"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513420,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" I need to figure out"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513421,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" the week range. The"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513421,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" reference time is Sat,"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513421,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" Dec 5,"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513421,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" 6:30 PM"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513421,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":". This week would typically"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513421,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" be the current week."}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513421,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" Let me think about the"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513422,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" dates.\n\nThe S"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513422,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"IGNED UP events:\n"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513422,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"- Tue, Dec"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513422,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" 8, 6:"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513422,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"30 PM · Everybody"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513422,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" Sing Community Choir · God"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513422,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"dard Riverside Bernie Wohl"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513423,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" Center, 64"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513423,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"7 Columbus Ave · leave"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513423,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" at 6:0"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513423,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"5 PM (walk)"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513423,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" · going with Jada"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513423,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" M. [[event:n"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513423,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"ova-a-next]]\n\n"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513423,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"For \"what's on"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513424,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" this week,\" I should"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513424,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" list the user's own"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513424,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" SIGNED UP sessions in"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513424,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" that week with their [["}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513424,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"event:ID]] markers"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513424,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":", plus the suggested picks"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513424,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":".\n\nWait, let"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513425,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" me reconsider the rule:"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513425,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" \"A question about what"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513425,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"'s on or coming up"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513425,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" (this week, today"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513425,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":", soon) covers the"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513425,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" user's own SIGNED"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513425,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" UP sessions in that time"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513426,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":", each named with its"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513426,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" [[event:ID]]"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513426,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" marker, as well as"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513426,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" the suggested picks. If"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513426,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" nothing is signed up then"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513426,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":", say so.\"\n\n"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513426,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"So for \"this week"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513427,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":",\" I need to determine"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513427,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" which signed-up sessions fall"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513427,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" within this week.\n\n"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513427,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"The current date is Sat"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513427,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":", Dec 5,"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513427,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" 6:30"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513427,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" PM. Let me figure"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513427,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" out the week. Typically"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513428,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" \"this week\" could"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513428,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" mean the current week or"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513428,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" the next week. Let"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513428,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" me think about how to"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513428,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" define \"this week.\""}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513428,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"\n\nA week typically runs"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513428,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" Monday-Sunday or Sunday"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513429,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"-Saturday. Let me"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513429,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" consider the common approach."}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513429,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" Given this is New York"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513429,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":", weeks might run..."}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513429,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" it's ambiguous. Let"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513429,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" me think about what \""}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513429,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"this week\" means relative"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513430,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" to Dec 5 ("}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513430,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"Saturday).\n\nIf week"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513430,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" starts Sunday: This week"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513430,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" would be Dec 6"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513430,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" (Sun) through Dec"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513430,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" 12 (Sat"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513430,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":").\nIf week starts"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513431,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" Monday: This week would"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513431,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" be Dec 7 ("}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513431,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"Mon) through Dec"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513431,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" 13 (Sun)."}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513431,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"\n\nHmm, \"this"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513431,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" week\" — the current"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513431,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" day is Saturday Dec"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513431,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" 5. \n\nLet me"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513432,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" think about this more carefully"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513432,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":". The convention for \""}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513432,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"this week\" often means"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513432,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" the current calendar week."}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513432,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" But I should be careful"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513432,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":".\n\nThe SIGNED"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513432,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" UP session is Tue,"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513433,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" Dec 8,"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513433,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" 6:30 PM"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513433,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":". That's within the"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513433,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" coming days regardless.\n\n"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513433,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"Let me figure out what"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513433,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" \"this week\" covers"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513433,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":". Dec 5 is"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513434,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" a Saturday. \n\nIf"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513434,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" we define the week as"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513434,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" Sunday to Saturday: Dec"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513434,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" 5 falls in the"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513434,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" week of Dec 5"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513434,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" - Dec 11"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513434,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":". This week includes Dec"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513435,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" 6, 7"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513435,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":", 8,"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513435,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" 9, 10"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513435,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":", 11."}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513435,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"\n\nIf we define the"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513435,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" week as Monday to Sunday"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513435,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":": Dec 5 falls"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513435,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" in the week of Dec"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513436,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" 1 - Dec"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513436,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" 7 (if Sunday is"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513436,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" Dec 6). Wait"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513436,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":", Dec 5 is"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513436,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" Saturday, so the Monday"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513436,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"-Sunday week containing Dec"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513436,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" 5 would be Monday"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513437,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" Dec 1 to Sunday"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513437,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" Dec 7. This"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513437,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" week includes Dec 1"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513437,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"-7. The signed"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513437,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" up session Dec 8"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513437,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" would be in the next"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513437,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" week then.\n\nHmm"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513438,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":", this is getting complicated"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513438,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":". Let me think about"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513438,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" what's most natural."}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513438,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"\n\nActually, let me"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513438,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" reconsider. The reference is"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513438,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" \"Sat, Dec"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513438,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" 5.\" If \"this"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513439,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" week\" means the current"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513439,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" week (the week I"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513439,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"'m in now), and"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513439,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" if weeks run Monday-S"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513439,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"unday:\n\nDec"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513439,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" 5 202"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513439,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"6... what day of"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513439,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" week? Let me compute"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513440,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":". Dec 5 is"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513440,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" a Saturday (given)."}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513440,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" So Monday of this week"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513440,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" is Dec 1,"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513440,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" Sunday is Dec 7"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513440,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":". So this week ="}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513440,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" Dec 1 (Mon"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513441,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":") to Dec 7"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513441,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" (Sun).\n\nBut"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513441,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" wait, they're currently"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513441,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" at 6:3"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513441,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"0 PM on Dec"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513441,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" 5. The next week"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513441,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" would start Sunday Dec"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513442,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" 6? No. If"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513442,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" today is Saturday Dec"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513442,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" 5, then the upcoming"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513442,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" week... \n\nActually let"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513442,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" me just think practically."}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513442,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" The user is asking \""}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513442,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"what's on this week"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513443,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":".\" Given it's Saturday"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513443,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" Dec 5, and"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513443,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" the current week (Mon"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513443,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"-Sun) is Dec"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513443,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" 1-7,"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513443,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" then \"this week\""}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513443,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" would be Dec 1"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513444,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" through Dec 7 ("}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513444,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"today is mid-week,"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513444,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" 6:30"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513444,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" PM Saturday).\n\nThe"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513444,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" signed-up session Dec"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513444,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" 8 (Tuesday) is"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513444,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" in the NEXT week then"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513444,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":".\n\nHmm, but"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513445,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" that feels odd. Let"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513445,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" me reconsider.\n\nActually"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513445,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":", for these apps,"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513445,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" \"this week\" often"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513445,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" means the current week where"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513445,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" today's events are included"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513445,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":", and future events too"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513446,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":". Let me just be"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513446,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" smart about this.\n\n"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513446,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"Let me reconsider: maybe"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513446,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" the week definition here."}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513446,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" The suggested events:\n"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513446,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"- g14@"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513446,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"2026-"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513447,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"12-07"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513447,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" (Mon Dec 7"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513447,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":")\n- g0"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513447,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"6@202"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513447,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"6-12-"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513447,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"10 (Thu Dec"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513447,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" 10)\n\n"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513448,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"Signed up:\n-"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513448,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" Tue Dec 8\n\n"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513448,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"If \"this week\""}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513448,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" is Dec 5 ("}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513448,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"Sat) to Dec"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513448,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" 11 (Sat)"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513448,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" — a Saturday-to-S"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513449,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"aturday week — then:"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513449,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"\n- Signed up Dec"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513449,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" 8 falls in this"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513449,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" week.\n- S"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513449,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"uggested Dec 7 falls"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513449,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" in this week, Dec"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513449,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" 10 falls in"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513450,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" next week.\n\nIf"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513450,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" \"this week\" is"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513450,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" Dec 1 (Mon"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513450,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":") to Dec 7"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513450,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" (Sun):\n-"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513450,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" Signed up Dec 8"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513450,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" is next week.\n"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513450,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"- Suggested Dec"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513451,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" 7 is in this week"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513451,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":", Dec 10"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513451,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" next week.\n\nThe"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513451,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" question is which definition to"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513451,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" use. \n\nHmm."}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513451,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" Let me think about what"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513451,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" makes most sense for a"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513452,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" weekly planning app. I"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513452,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" think the most common convention"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513452,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" is that \"this week"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513452,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"\" means the current"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513452,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" 7-day period. Let"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513452,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" me consider that weeks roll"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513452,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" on the same day each"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513453,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" week.\n\nActually,"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513453,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" I think there might be"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513453,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" an embedded week definition."}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513453,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" Let me look at the"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513453,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" data. The events have"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513453,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" dates. There might be"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513453,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" a \"week\" grouping"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513454,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" implied by the suggested events"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513454,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":".\n\nActually, I"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513454,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" don't have explicit week"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513454,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" boundaries. Let me just"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513454,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" reason about it.\n\n"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513454,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"Given the reference date is"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513454,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" Saturday December 5,"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513455,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" and I should cover \""}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513455,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"this week.\" Let me"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513455,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" define this week. The"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513455,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" most natural interpretation when someone"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513455,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" asks \"what's on"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513455,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" this week\" on a"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513455,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" Saturday is events from this"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513455,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" coming week or the current"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513456,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" week.\n\nLet me"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513456,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" just go with the current"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513456,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" week definition that includes today"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513456,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":". Actually, I realize"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513456,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" the cleanest interpretation:"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513456,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" \"this week\" ="}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513456,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" the week containing today ("}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513457,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"Dec 5).\n\n"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513457,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"For week running Sunday-S"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513457,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"aturday: Dec 5"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513457,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" (Sat) is in"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513457,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" the week Dec 5"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513457,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" - Dec 11"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513457,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":".\nFor week running"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513458,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" Monday-Sunday: Dec"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513458,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" 5 (Sat)"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513458,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" is in the week Dec"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513458,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" 1 - Dec"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513458,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" 7.\n\nHmm,"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513458,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" the SIGNED UP event"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513458,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" is Dec 8 ("}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513459,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"Tue). For that to"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513459,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" be \"this week,\""}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513459,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" the week needs to run"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513459,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" Sunday-Saturday (Dec"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513459,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" 5 - Dec"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513459,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" 11), since Dec"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513459,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" 8 is after Dec"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513460,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" 5.\n\nIf"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513460,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" the week runs Monday-S"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513460,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"unday, then \"this"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513460,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" week\" (Dec"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513460,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" 1 - Dec 7"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513460,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":") would NOT include the"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513460,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" Dec 8 signed-up"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513461,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" event, and \"this"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513461,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" week\" would include only"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513461,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" suggested events on Dec"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513461,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" 1-7.\n\n"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513461,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"This is ambiguous. Let"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513461,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" me think about which is"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513461,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" more likely intended.\n\n"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513461,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"Actually, I think I"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513462,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"'m overcomplicating"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513462,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" this. Let me just"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513462,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" present what's on this"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513462,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" week comprehensively. In"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513462,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" practice, for a personal"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513462,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" events app, \"what"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513462,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"'s on this week\""}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513463,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" probably means the signed-up"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513463,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" sessions happening this week plus"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513463,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" suggested sessions for this week"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513463,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":".\n\nLet me reconsider"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513463,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" the week calculation. I"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513463,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"'ll go with Sunday to"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513463,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" Saturday weeks (New York"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513464,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" style, or just natural"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513464,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" weeks). Under that:"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513464,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"\n- This week:"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513464,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" Dec 5 (today"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513464,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":") to Dec 1"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513464,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"1 (Sat).\n"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513464,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"- Signed up this week"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513465,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":": Dec 8 ("}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513465,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"Tue, Everybody Sing Community"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513465,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" Choir) — [[event"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513465,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":":nova-a-next]]."}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513465,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"\n- Suggested this"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513465,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" week: Dec 7"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513465,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" (Mon, NYPL"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513466,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" Monday Chess Club).\n"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513466,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"- Suggested Dec"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513466,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" 10 is next week"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513466,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":".\n\nWait, but"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513466,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" does the user want me"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513466,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" to include local events?"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513466,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" No — \"what's"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513466,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" on\" covers SIGNED"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513467,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" UP and SUGGEST"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513467,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"ED, not local events"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513467,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":". Let me re-read"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513467,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" the rule.\n\n\"A"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513467,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" question about what's on"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513467,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" or coming up (this"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513467,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" week, today, soon"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513468,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":") covers the user's"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513468,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" own SIGNED UP sessions"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513468,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" in that time, each"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513468,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" named with its [[event"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513468,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":":ID]] marker,"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513468,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" as well as the suggested"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513468,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" picks.\"\n\nSo \""}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513469,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"what's on this week"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513469,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"\" = signed-up sessions"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513469,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" this week + suggested picks"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513469,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" for this week. Local"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513469,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" events are NOT included in"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513469,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" \"what's on.\""}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513469,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" Good.\n\nSo I"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513470,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" should list:\n-"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513470,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" Signed up: Dec"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513470,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" 8 Everybody Sing Community Choir"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513470,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" [[event:nova-a"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513470,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"-next]]\n- S"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513470,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"uggested: Dec 7"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513470,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" NYPL Monday Chess Club"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513471,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" (g14@"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513471,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"2026-"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513471,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"12-07"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513471,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":")\n\nNow, if"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513471,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" I use Monday-Sunday"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513471,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" week definition, then \""}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513471,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":"this week\" (Dec"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513472,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" 1 - Dec"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513472,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" 7) would only include"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513472,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" the Dec 7 suggested"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513472,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" event, and NOT the"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513472,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" Dec 8 signed-up"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513472,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" event.\n\nHmm,"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513472,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" which is right? Let"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513472,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" me think about it from"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513473,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" the user's perspective."}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513473,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" Today is Saturday Dec"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513473,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" 5. The user is"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513473,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" asking \"what's on"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513473,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" this week.\" They probably"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513473,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" want to know what's"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513473,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" upcoming in the near term"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513474,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":". \n\nI think the"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513474,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" safest and most useful interpretation"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513474,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":": \"this week\""}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513474,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{"reasoning_content":" covers today and the"}}]}
+
+data: {"id":"chatcmpl-7c773fd6","object":"chat.completion.chunk","created":1796513474,"model":"Ornith-1.5-9B-MLX-4bit","choices":[{"index":0,"delta":{},"finish_reason":"length"}]}
+
+data: [DONE]
+
