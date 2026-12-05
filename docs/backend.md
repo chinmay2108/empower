@@ -106,6 +106,7 @@ Nova answers in the app through the Edge Function in `supabase/functions/nova/` 
 - **The token.** Checked with `GET $SB/auth/v1/user`. Missing or refused: `401 {"message": "Sign in again", "next_step": "..."}`.
 - **The reads,** with the caller's own `Authorization` and `apikey`: `records` for exactly `profile, commitments, reflections, connections, favorites, meetups, hostedEvents, passes` (never `messages`, `threadPosts` or `chat_messages`), and `local_events`.
 - **The reply.** The fact sheet (`js/fact-sheet.js`, in New York time through `ny-date.js`, because the Edge runtime runs in UTC) goes to the model (`model-adapter.js`), and the reply streams back as server-sent events: `thinking`, `text` and `card`, then `done`, or one `error` with `{message, next_step}`. The wire format is `toSse` in `docs/mechanics.md`.
+- **The browser side.** `Empower.cloud.novaStream` in `js/cloud.js` makes the call and reads the stream; `js/agent.js` passes the events to the chat (`docs/mechanics.md`, "What the harness client does"). When the app is not configured, the user is signed out or the browser is offline, the agent falls back to its stand-in and logs `agent.fallback`. `tests/agent.test.js` replays a real stream recorded from the deployed function as test user A (`tests/fixtures/nova-stream-user-a.txt`).
 - **Its secrets** are only the model keys, `GAETWAY_AUTHORIZATION` and `OPENROUTER_API_KEY`. With neither set, the reply is one `error` event that says so.
 
 ## What it doesn't do yet
@@ -121,6 +122,6 @@ Nova answers in the app through the Edge Function in `supabase/functions/nova/` 
 | `supabase/schema.sql` | Tables, security rules, views. Safe to rerun. |
 | `supabase/seed.sql` | Groups and synthetic people. Generated: `node scripts/export_seed_sql.js`. |
 | `js/sync.js` | Pure rules: what changed, what to send, how to merge. Tested in `tests/cloud.test.js`. |
-| `js/cloud.js` | Sign-in, sending, reading back, activity log. `CONFIG` holds the project URL and anon key. |
+| `js/cloud.js` | Sign-in, sending, reading back, activity log, and Nova's streamed reply (`novaStream`). `CONFIG` holds the project URL and anon key. |
 | `js/store.js` | Unchanged API for pages. It also keeps the session and the outbox. |
 | `supabase/functions/nova/` | Nova's harness: `index.js` (Deno wiring), `handler.js` (the logic), `ny-date.js` (New York time), `prompt.js`, `model-adapter.js`. |

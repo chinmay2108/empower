@@ -1,0 +1,384 @@
+event: thinking
+data: {"text":"Read your 2 past events and 1 upcoming event.\n"}
+
+event: thinking
+data: {"text":"Looked at 2 suggestions for this week and 30 local events.\n"}
+
+event: thinking
+data: {"text":"Checked your 2 friends and your time at 1 group.\n"}
+
+event: thinking
+data: {"text":"The"}
+
+event: thinking
+data: {"text":" user is asking what's"}
+
+event: thinking
+data: {"text":" coming up for them this"}
+
+event: thinking
+data: {"text":" week. Let me look"}
+
+event: thinking
+data: {"text":" at the SUGGEST"}
+
+event: thinking
+data: {"text":"ED THIS WEEK section and"}
+
+event: thinking
+data: {"text":" the SIGNED UP section"}
+
+event: thinking
+data: {"text":".\n\nThe user asked"}
+
+event: thinking
+data: {"text":" \"What's coming up"}
+
+event: thinking
+data: {"text":" for me this week?\""}
+
+event: thinking
+data: {"text":" - this is about their"}
+
+event: thinking
+data: {"text":" events.\n\nFrom S"}
+
+event: thinking
+data: {"text":"UGGESTED THIS WEEK"}
+
+event: thinking
+data: {"text":":\n- g1"}
+
+event: thinking
+data: {"text":"4@202"}
+
+event: thinking
+data: {"text":"6-12-"}
+
+event: thinking
+data: {"text":"07 · Mon,"}
+
+event: thinking
+data: {"text":" Dec 7,"}
+
+event: thinking
+data: {"text":" 6:00 PM"}
+
+event: thinking
+data: {"text":" · NYPL Monday Chess"}
+
+event: thinking
+data: {"text":" Club\n- g0"}
+
+event: thinking
+data: {"text":"6@202"}
+
+event: thinking
+data: {"text":"6-12-"}
+
+event: thinking
+data: {"text":"10 · Thu,"}
+
+event: thinking
+data: {"text":" Dec 10,"}
+
+event: thinking
+data: {"text":" 7:00"}
+
+event: thinking
+data: {"text":" PM · Learn & Play"}
+
+event: thinking
+data: {"text":" Board Games at Next Move"}
+
+event: thinking
+data: {"text":" Cafe\n\nFrom SIGNED"}
+
+event: thinking
+data: {"text":" UP:\n- Tue"}
+
+event: thinking
+data: {"text":", Dec 8,"}
+
+event: thinking
+data: {"text":" 6:30"}
+
+event: thinking
+data: {"text":" PM · Everybody Sing Community"}
+
+event: thinking
+data: {"text":" Choir\n\nLet me list"}
+
+event: thinking
+data: {"text":" these out. The today"}
+
+event: thinking
+data: {"text":" is Sat, Dec"}
+
+event: thinking
+data: {"text":" 5.\n\nSo this"}
+
+event: thinking
+data: {"text":" week (Dec 5"}
+
+event: thinking
+data: {"text":" - Dec 11"}
+
+event: thinking
+data: {"text":"ish) has:"}
+
+event: thinking
+data: {"text":"\n- Mon, Dec"}
+
+event: thinking
+data: {"text":" 7: NYPL Monday"}
+
+event: thinking
+data: {"text":" Chess Club\n- Tue"}
+
+event: thinking
+data: {"text":", Dec 8:"}
+
+event: thinking
+data: {"text":" Everybody Sing Community Choir ("}
+
+event: thinking
+data: {"text":"signed up, going with"}
+
+event: thinking
+data: {"text":" Jada M.)"}
+
+event: thinking
+data: {"text":"\n- Thu, Dec"}
+
+event: thinking
+data: {"text":" 10: Learn &"}
+
+event: thinking
+data: {"text":" Play Board Games at Next"}
+
+event: thinking
+data: {"text":" Move Cafe\n\nI should"}
+
+event: thinking
+data: {"text":" list the suggested events and"}
+
+event: thinking
+data: {"text":" mention the one they're"}
+
+event: thinking
+data: {"text":" signed up for. Let"}
+
+event: thinking
+data: {"text":" me present these warmly and"}
+
+event: thinking
+data: {"text":" briefly, listing each one"}
+
+event: thinking
+data: {"text":" per line with day,"}
+
+event: thinking
+data: {"text":" time and place."}
+
+event: thinking
+data: {"text":"\n\nThe local events section is"}
+
+event: thinking
+data: {"text":" large but I don't"}
+
+event: thinking
+data: {"text":" think I need to list"}
+
+event: thinking
+data: {"text":" all of them - the"}
+
+event: thinking
+data: {"text":" question is \"what's"}
+
+event: thinking
+data: {"text":" coming up for me this"}
+
+event: thinking
+data: {"text":" week\" which points to"}
+
+event: thinking
+data: {"text":" their events. I'll"}
+
+event: thinking
+data: {"text":" focus on the SUG"}
+
+event: thinking
+data: {"text":"GESTED and SIGNED"}
+
+event: thinking
+data: {"text":" UP. I don't"}
+
+event: thinking
+data: {"text":" need to dump all the"}
+
+event: thinking
+data: {"text":" lu.ma local events."}
+
+event: thinking
+data: {"text":" Actually, let me reconsider"}
+
+event: thinking
+data: {"text":" - \"what's coming"}
+
+event: thinking
+data: {"text":" up for me this week"}
+
+event: thinking
+data: {"text":"\" - this is about"}
+
+event: thinking
+data: {"text":" the user's own events"}
+
+event: thinking
+data: {"text":". I'll list what"}
+
+event: thinking
+data: {"text":"'s suggested and what they"}
+
+event: thinking
+data: {"text":"'re signed up for."}
+
+event: thinking
+data: {"text":"\n\nI should keep it"}
+
+event: thinking
+data: {"text":" warm and brief. Let"}
+
+event: thinking
+data: {"text":" me not use markdown headings"}
+
+event: thinking
+data: {"text":"."}
+
+event: text
+data: {"text":"Here"}
+
+event: text
+data: {"text":"'s what's coming up"}
+
+event: text
+data: {"text":" for you this week."}
+
+event: text
+data: {"text":"\n\n- Mon, Dec"}
+
+event: text
+data: {"text":" 7, 6"}
+
+event: text
+data: {"text":":00 PM ·"}
+
+event: text
+data: {"text":" NYPL Monday Chess Club"}
+
+event: text
+data: {"text":", Stavros Niarch"}
+
+event: text
+data: {"text":"os Foundation Library, Room"}
+
+event: text
+data: {"text":" 303,"}
+
+event: text
+data: {"text":" 455 Fifth"}
+
+event: text
+data: {"text":" Ave"}
+
+event: text
+data: {"text":" \n-"}
+
+event: text
+data: {"text":" Tue, Dec 8"}
+
+event: text
+data: {"text":", 6:3"}
+
+event: text
+data: {"text":"0 PM · Everybody Sing"}
+
+event: text
+data: {"text":" Community Choir, Godd"}
+
+event: text
+data: {"text":"ard Riverside Bernie Wohl Center"}
+
+event: text
+data: {"text":", 647"}
+
+event: text
+data: {"text":" Columbus Ave"}
+
+event: card
+data: {"kind":"event","commitmentId":"nova-a-next"}
+
+event: text
+data: {"text":" \n- Thu, Dec"}
+
+event: text
+data: {"text":" 10, 7"}
+
+event: text
+data: {"text":":00 PM ·"}
+
+event: text
+data: {"text":" Learn & Play Board Games"}
+
+event: text
+data: {"text":" at Next Move Cafe,"}
+
+event: text
+data: {"text":" 2059"}
+
+event: text
+data: {"text":" 86th St"}
+
+event: text
+data: {"text":", 3rd floor"}
+
+event: text
+data: {"text":" \n\nYou've"}
+
+event: text
+data: {"text":" already signed up for the"}
+
+event: text
+data: {"text":" choir, going with J"}
+
+event: text
+data: {"text":"ada M. (leave"}
+
+event: text
+data: {"text":" at 6:0"}
+
+event: text
+data: {"text":"5 PM). There are"}
+
+event: text
+data: {"text":" also some local events out"}
+
+event: text
+data: {"text":" there if you want to"}
+
+event: text
+data: {"text":" explore beyond the app,"}
+
+event: text
+data: {"text":" but I'll keep those"}
+
+event: text
+data: {"text":" in mind for when you"}
+
+event: text
+data: {"text":"'re ready."}
+
+event: done
+data: {}
+
