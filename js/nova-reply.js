@@ -31,6 +31,12 @@
 
    Empower.novaReply.parseAll(events, opts)  push over a whole array, then end().
 
+   Empower.novaReply.toSse(event)  one contract event as one server-sent event,
+   "event: <type>\ndata: <json>\n\n", the wire the nova function writes:
+     thinking, text  { text }      card   the card object
+     done            {}            error  { message, next_step }
+   Any other event throws.
+
    What the parser does to the text: it splits, checks and strips; it never
    rewrites. Markers [[event:ID]], [[friend:ID]], [[progress]] are cut out (even
    when split across chunks); a card is made only for an id on the sheet, and
@@ -216,7 +222,18 @@ Empower.novaReply = (function () {
     return out.concat(parser.end());
   }
 
-  return { createParser: createParser, parseAll: parseAll };
+  function toSse(event) {
+    var e = event || {};
+    var data;
+    if ((e.type === "thinking" || e.type === "text") && typeof e.text === "string") data = { text: e.text };
+    else if (e.type === "card" && e.card && typeof e.card === "object") data = e.card;
+    else if (e.type === "done") data = {};
+    else if (e.type === "error" && typeof e.message === "string" && typeof e.next_step === "string") data = { message: e.message, next_step: e.next_step };
+    else fail("toSse cannot write " + JSON.stringify(e.type) + ": expected thinking or text with text, card with card, done, or error with message and next_step.");
+    return "event: " + e.type + "\ndata: " + JSON.stringify(data) + "\n\n";
+  }
+
+  return { createParser: createParser, parseAll: parseAll, toSse: toSse };
 })();
 
 if (typeof module !== "undefined") { module.exports = Empower.novaReply; }

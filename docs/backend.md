@@ -11,6 +11,9 @@ pages ──> Empower.store (js/store.js) ──> localStorage (fast, works offl
           Empower.cloud (js/cloud.js) ──HTTPS──> Supabase: records, activity_log
                     ^                                  ^
           rules in js/sync.js (tested)          harness (service_role key)
+
+Nova chat ──HTTPS, the user's own token──> nova function ──the same token──> records, local_events
+                                           (no server key: row-level rules decide what it reads)
 ```
 
 - **Pages did not change.** They call `Empower.store` exactly as before. The browser copy stays the one the app reads, so screens stay instant and work offline.
@@ -95,6 +98,16 @@ Filters follow PostgREST: `eq.`, `gte.`, `in.(...)`, `order=col.desc`, `limit=`.
 
 The app does not show harness messages yet. They are only logged. Showing them in the app (for example as a chat from "Empower") is a separate change.
 
+## Nova's harness: the nova function
+
+Nova answers in the app through the Edge Function in `supabase/functions/nova/` (the logic is `handler.js`, tested in `tests/nova-function.test.js`). Unlike the harness above, **it holds no server key and never uses the secret or service_role key.** It reads with the signed-in user's own token, so the database's row-level rules decide what it can see: that user's records and nothing else.
+
+- **The call.** `POST $SB/functions/v1/nova` with `{"text": "...", "history": [{"from": "me" or "agent", "text": "..."}]}` and the headers the browser already sends the database: `apikey: <anon key>` and `Authorization: Bearer <access token>`.
+- **The token.** Checked with `GET $SB/auth/v1/user`. Missing or refused: `401 {"message": "Sign in again", "next_step": "..."}`.
+- **The reads,** with the caller's own `Authorization` and `apikey`: `records` for exactly `profile, commitments, reflections, connections, favorites, meetups, hostedEvents, passes` (never `messages`, `threadPosts` or `chat_messages`), and `local_events`.
+- **The reply.** The fact sheet (`js/fact-sheet.js`, in New York time through `ny-date.js`, because the Edge runtime runs in UTC) goes to the model (`model-adapter.js`), and the reply streams back as server-sent events: `thinking`, `text` and `card`, then `done`, or one `error` with `{message, next_step}`. The wire format is `toSse` in `docs/mechanics.md`.
+- **Its secrets** are only the model keys, `GAETWAY_AUTHORIZATION` and `OPENROUTER_API_KEY`. With neither set, the reply is one `error` event that says so.
+
 ## What it doesn't do yet
 
 - **People you meet are still synthetic.** Real users don't see or message each other. Making that work means a shared profiles table, a directory, and matching rules over real users. That is a bigger, separate change.
@@ -110,3 +123,4 @@ The app does not show harness messages yet. They are only logged. Showing them i
 | `js/sync.js` | Pure rules: what changed, what to send, how to merge. Tested in `tests/cloud.test.js`. |
 | `js/cloud.js` | Sign-in, sending, reading back, activity log. `CONFIG` holds the project URL and anon key. |
 | `js/store.js` | Unchanged API for pages. It also keeps the session and the outbox. |
+| `supabase/functions/nova/` | Nova's harness: `index.js` (Deno wiring), `handler.js` (the logic), `ny-date.js` (New York time), `prompt.js`, `model-adapter.js`. |

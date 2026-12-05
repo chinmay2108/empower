@@ -3,3 +3,11 @@ project_id = "hacfsxaobktuzmfqaulm"
 [functions.sync-local-events]
 entrypoint = "./functions/sync-local-events/index.js"
 verify_jwt = false
+
+[functions.nova]
+entrypoint = "./functions/nova/index.js"
+# verify_jwt is off for this function only. Live check 2026-12-05: with it on, a malformed token got the platform's
+# own 401 {"code":"UNAUTHORIZED_INVALID_JWT_FORMAT","message":"Invalid JWT"} with no next step (Build Gospel rule 5),
+# while real user tokens passed. The function checks every token itself against /auth/v1/user and answers
+# 401 {message: "Sign in again", next_step}; that check is the real gate (Plan T1.10 note).
+verify_jwt = false
