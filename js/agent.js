@@ -1,15 +1,22 @@
 /* ==========================================================================
    agent.js: Empower.agent, the personal agent behind the Empower chat
 
-   Stub. Owner: Daniel (agent harness). The harness client replaces the
-   inside; the contract in docs/mechanics.md does not change.
+   Owner: Daniel (agent harness). The contract is in docs/mechanics.md; any
+   agent must pass tests/contract/agent-contract.js.
 
-   The stub answers three kinds of question from the user's own saved data
-   (their next session, their most recent connection, their progress),
+   The harness client. When the app is configured, the user is signed in and
+   the browser is online, send() asks the nova function through
+   Empower.cloud.novaStream (js/cloud.js is the only file that talks to
+   Supabase) and passes its events to the handlers as they stream: thinking,
+   text, cards that resolve through Empower.store, then done, or one error
+   whose message and next step become onError's one message. Otherwise it
+   logs agent.fallback with the reason and the stand-in answers.
+
+   The stand-in answers three kinds of question from the user's own saved
+   data (their next session, their most recent connection, their progress),
    thinks out loud for about a second first, then streams the reply word by
    word. It reads data only through Empower.store and Empower.logic and time
    only through Empower.clock. It makes no network call and holds no key.
-   Any agent must pass tests/contract/agent-contract.js.
    ========================================================================== */
 
 window.Empower = window.Empower || {};
@@ -96,11 +103,11 @@ Empower.agent = (function () {
   }
 
   /*
-   * send(request, handlers) -> { stop() }. See docs/mechanics.md for the rules.
+   * The stand-in's reply: send(request, handlers) -> { stop() }.
    * Nothing is called inside send(); every call comes from a timer. The first
    * terminal call (onDone or onError) ends the reply and nothing follows it.
    */
-  function send(request, handlers) {
+  function standIn(request, handlers) {
     var on = handlers || {};
     var ended = false;
     var timer = null;
@@ -132,6 +139,91 @@ Empower.agent = (function () {
     run(0);
 
     return { stop: function () { end("onDone"); } };
+  }
+
+  /* ---- The harness client --------------------------------------------------- */
+
+  /* Why the nova function can't answer now ("not_configured", "signed_out",
+     "offline"), or null when it can. */
+  function fallbackReason() {
+    var cloud = Empower.cloud;
+    var status = cloud && typeof cloud.novaStream === "function" ? cloud.status() : null;
+    if (!status || !status.enabled) return "not_configured";
+    if (!status.signedIn) return "signed_out";
+    if (typeof navigator !== "undefined" && navigator.onLine === false) return "offline";
+    return null;
+  }
+
+  function isChunk(value) { return typeof value === "string" && value !== ""; }
+
+  /* A card from the function in the contract's shape, or null when this
+     browser's saved data can't resolve it. */
+  function cardFrom(data) {
+    var store = Empower.store;
+    if (data.kind === "event" && store.getCommitment(data.commitmentId)) return { kind: "event", commitmentId: data.commitmentId };
+    if (data.kind === "friend" && store.getPerson(data.personId)) return { kind: "friend", personId: data.personId };
+    if (data.kind === "progress") return { kind: "progress" };
+    return null;
+  }
+
+  /* The function's { message, next_step } as onError's one message. */
+  function errorMessage(data) {
+    var message = isChunk(data.message) ? data.message.trim() : COULD_NOT_ANSWER;
+    var next = isChunk(data.next_step) ? data.next_step.trim() : "";
+    if (!next) return message;
+    return (/[.!?]$/.test(message) ? message : message + ".") + " " + next;
+  }
+
+  /* The harness's reply: the same handle and the same rules as the stand-in's. */
+  function harnessReply(request, handlers) {
+    var on = handlers || {};
+    var ended = false;
+    var answering = false;   /* text has started: later thinking is dropped (contract rule 2) */
+
+    function call(name, arg) {
+      if (!ended && typeof on[name] === "function") on[name](arg);
+    }
+    function end(name, arg) {
+      if (ended) return;
+      ended = true;
+      if (typeof on[name] === "function") on[name](arg);
+    }
+    function onEvent(event) {
+      var data = event.data || {};
+      if (event.type === "thinking" && isChunk(data.text) && !answering) call("onThinking", data.text);
+      else if (event.type === "text" && isChunk(data.text)) { answering = true; call("onText", data.text); }
+      else if (event.type === "card") {
+        var card = cardFrom(data);
+        if (card) call("onCard", card);
+        else Empower.log("agent.card_dropped", { kind: data.kind });
+      }
+      else if (event.type === "done") end("onDone");
+      else if (event.type === "error") end("onError", errorMessage(data));
+    }
+
+    var stream = Empower.cloud.novaStream({ text: request.text.trim(), history: request.history }, onEvent);
+
+    return {
+      stop: function () {
+        if (ended) return;
+        stream.abort();
+        end("onDone");
+      }
+    };
+  }
+
+  /*
+   * send(request, handlers) -> { stop() }. See docs/mechanics.md for the rules.
+   * A valid request goes to the nova function when it can answer; otherwise
+   * the stand-in answers. An invalid request ends in the stand-in's onError.
+   */
+  function send(request, handlers) {
+    if (isRequest(request)) {
+      var why = fallbackReason();
+      if (!why) return harnessReply(request, handlers);
+      Empower.log("agent.fallback", { reason: why });
+    }
+    return standIn(request, handlers);
   }
 
   return {

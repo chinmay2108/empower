@@ -24,7 +24,7 @@ A mobile web app that helps people new to a city keep going back to the same gro
 | Design system | `design_system/`, `scripts/build_tokens.js`, generated `css/design-system.css` | Daniel | Token-based design system. See "Design system: tokens first" below. |
 | Agent | `js/agent.js`, `tests/contract/` | Daniel (agent harness) | A stub until the harness lands. It answers only through the contract in `docs/mechanics.md`; every agent must pass `tests/contract/agent-contract.js`. |
 
-**Ownership note, 2026-12-05 to 2026-12-06:** Chinmaya is away, so Daniel and the CTO take over `supabase/`, `data/`, `scripts/`, `tests/` and the rule files for this harness.
+**Ownership note, 2026-12-05 to 2026-12-06:** Chinmaya is away, so Daniel and the CTO take over `supabase/`, `data/`, `scripts/`, `tests/`, `js/cloud.js` and the rule files for this harness.
 
 **If your task is UI work and needs a new rule or new data, do not write the rule in the page.** Stop and tell the user it needs a mechanics change (a new function in `js/logic.js` or `js/people.js`, with a test and a row in `docs/mechanics.md`).
 

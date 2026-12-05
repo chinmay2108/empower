@@ -243,13 +243,13 @@ Like Partiful, but tied to the loop: you host, people answer, and after it you c
 
 ## Agent: `Empower.agent`
 
-Nova, the personal agent the user chats with (named Nova on December 4, 2026, with Daniel's approval; the API keeps the name `Empower.agent`). **Stub until the harness lands; owner Daniel** (agent harness). `js/agent.js` answers from the user's own saved data with canned replies. The harness client replaces the inside; this contract does not change. A page that uses it loads `js/agent.js` after the shared scripts and before its own script, and reads and writes nothing but this API.
+Nova, the personal agent the user chats with (named Nova on December 4, 2026, with Daniel's approval; the API keeps the name `Empower.agent`). Owner Daniel (agent harness). `js/agent.js` is the harness client: it streams the reply from the nova function (`docs/backend.md`) when it can, and otherwise the stand-in answers from the user's own saved data. Either way this contract holds. A page that uses it loads `js/agent.js` after the shared scripts and before its own script, and reads and writes nothing but this API.
 
 ```js
 Empower.agent = {
   send(request, handlers) -> handle,
   suggestions() -> string[],   // 3 or 4 non-empty starter prompts
-  available() -> boolean       // stub: always true
+  available() -> boolean       // always true: the stand-in can always answer
 };
 // request:  { text: string (non-empty after trim), history: Array<{ from: "me" | "agent", text: string }> }
 // handlers: { onThinking?(chunk), onText?(chunk), onCard?(card), onDone?(), onError?(message) }  (each optional)
@@ -268,7 +268,7 @@ Cards carry ids only. The screen draws them from saved data: an `event` card's `
 
 ### The rules
 
-Every agent is held to these by `tests/contract/agent-contract.js`, one test per rule. The stub passes them in `tests/agent.test.js`; the harness client will run the same file with its own agent.
+Every agent is held to these by `tests/contract/agent-contract.js`, one test per rule. `tests/agent.test.js` runs the file twice: on the stand-in, and on the harness client replaying a real recorded stream from the nova function.
 
 1. No handler is called synchronously inside `send()`.
 2. All `onThinking` calls (zero or more) come before the first `onText`.
@@ -279,7 +279,15 @@ Every agent is held to these by `tests/contract/agent-contract.js`, one test per
 7. An invalid request (empty or blank text, no `history` array) ends in `onError`, never a throw.
 8. Missing handlers are skipped, never a throw.
 
-### What the stub does
+### What the harness client does
+
+When three things hold (`Empower.cloud.status()` says the app is configured and the user is signed in, and `navigator.onLine` is not `false`), `send` calls `Empower.cloud.novaStream({ text, history }, onEvent)` (`js/cloud.js`, below) and passes each server-sent event on as it arrives: `thinking` to `onThinking`, `text` to `onText`, `card` to `onCard`, then `done` to `onDone`. Empty chunks are skipped, and thinking that arrives after the text has started is dropped (rule 2). A card goes on only if it resolves in this browser's saved data (rule 4); otherwise it is dropped and `agent.card_dropped` is logged. An `error` event, or any failure `novaStream` reports, ends in one `onError` whose message is the function's `message` and `next_step` together, for example "Sign in again. Your session has ended. Sign in again from Me > Account, then ask Nova again." on a 401. `stop()` aborts the request and calls `onDone` once. Otherwise `send` logs `agent.fallback` with `{ reason }`, one of `not_configured`, `signed_out` or `offline`, and the stand-in answers. An invalid request ends in the stand-in's `onError` without a network call. `js/agent.js` itself never calls the network or holds a key.
+
+| Call | What it does |
+| --- | --- |
+| `Empower.cloud.novaStream(request, onEvent)` | `POST <project>/functions/v1/nova` with `{ text, history }`, the anon key as `apikey` and the user's token as `Authorization: Bearer`. `onEvent({ type, data })` gets `thinking`, `text` and `card`, then one `done` or one `error` with `{ message, next_step }`, never inside the call itself. Every failure is that one `error`: the session can't be used, the network, a non-2xx answer (a 401 is "Sign in again"), an event it can't read, or a stream that ends without `done`. Returns `{ abort() }`; nothing is called after it. |
+
+### What the stand-in does
 
 Keywords pick the answer: `week`, `event`, `plan` give the next committed session (an `event` card); `friend`, `met`, `people` give the most recent connection (a `friend` card); `progress`, `doing`, `score` give the show-up score and hours (a `progress` card). Anything else lists what it can answer, with no card. A user with nothing saved is told so ("You haven't committed to anything yet"), with no card. The text `/error` ends in `onError("The agent couldn't answer just now. Try again.")`. Before each reply it thinks for about a second (one or two `onThinking` lines), then streams the reply at about 40 ms a word. `Empower.agent._setDelays({ thinkingMs, wordMs })` shortens both for tests. It reads data only through `Empower.store` and `Empower.logic` and time only through `Empower.clock.now()`; it has no network call and no key.
 
