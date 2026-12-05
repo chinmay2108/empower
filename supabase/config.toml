@@ -3,3 +3,7 @@ project_id = "hacfsxaobktuzmfqaulm"
 [functions.sync-local-events]
 entrypoint = "./functions/sync-local-events/index.js"
 verify_jwt = false
+
+[functions.nova]
+entrypoint = "./functions/nova/index.js"
+# verify_jwt is left at its default (on): the platform checks the JWT before the function runs.

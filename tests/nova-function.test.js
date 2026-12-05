@@ -1,0 +1,513 @@
+/* nova-function.test.js: the nova Edge Function. Its logic is
+   handle(request, deps) in supabase/functions/nova/handler.js, with
+   deps = { env, fetch, now, log, model }; index.js only wires Deno to it.
+   Here fetch is a stub that answers the auth service and the database API
+   with the sample user Rick's saved data, and replays the real recorded
+   Gaetway stream (tests/fixtures/model-stream-gaetway.txt, recorded for Rick
+   at 2026-12-05 3 PM New York) through the real model adapter. The last test
+   loads index.js the way Deno does: strict ES modules, under UTC.
+   No network and no real keys: the fake ones are built at runtime. */
+
+process.env.TZ = "America/New_York";   // the fact sheet is New York time; the UTC case is the last test's
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { execFileSync } = require("node:child_process");
+
+global.window = global;
+const GROUPS = require("../data/groups.js");
+const POPULATION = require("../data/population.js");
+require("../js/schedule.js");
+require("../js/logic.js");
+require("../js/people.js");
+const sync = require("../js/sync.js");
+require("../js/nova.js");
+const factSheet = require("../js/fact-sheet.js");
+const novaReply = require("../js/nova-reply.js");
+require("../supabase/functions/nova/prompt.js");
+require("../supabase/functions/nova/model-adapter.js");
+require("../supabase/functions/nova/handler.js");
+const { novaPrompt: prompt, novaModel: model, novaHandler: handler } = global.window.Empower;
+const { sampleUser } = require("./contract/sample-user.js");
+
+const ROOT = path.join(__dirname, "..");
+const FIXTURE = fs.readFileSync(path.join(__dirname, "fixtures", "model-stream-gaetway.txt"), "utf8");
+const NOW = new Date("2026-12-05T15:00:00-05:00");
+const SB = "https://example-project.supabase.co";
+const FN_URL = SB + "/functions/v1/nova";
+const USER_ID = "00000000-0000-4000-8000-00000000a11c";
+const QUESTION = "What's coming up for me this week?";
+
+// Fake credentials, built at runtime: never real, never a key-shaped literal.
+const TOKEN = "user-" + "session-" + "t".repeat(40);   // the caller's access token
+const APIKEY = "anon-" + "caller-" + "a".repeat(40);    // the apikey the browser sends
+const SECRET = "sb_" + "secret_" + "f".repeat(31);
+const PUBLISHABLE = "sb_" + "publishable_" + "p".repeat(29);
+const SERVICE_ROLE = "service-" + "role-" + "s".repeat(40);
+const GAETWAY = "gae" + "tway-" + "k".repeat(30);
+const OPENROUTER = "sk" + "-or-v1-" + "o".repeat(40);
+const KEYS = { TOKEN, APIKEY, SECRET, PUBLISHABLE, SERVICE_ROLE, GAETWAY, OPENROUTER };
+
+// More than index.js passes: the function must leave the server keys alone even when it has them.
+const ENV = {
+  SUPABASE_URL: SB, SUPABASE_ANON_KEY: PUBLISHABLE, SUPABASE_SERVICE_ROLE_KEY: SERVICE_ROLE,
+  SUPABASE_SECRET_KEYS: JSON.stringify({ default: SECRET }), GAETWAY_AUTHORIZATION: GAETWAY, OPENROUTER_API_KEY: OPENROUTER
+};
+const NO_MODEL_ENV = { SUPABASE_URL: SB, SUPABASE_ANON_KEY: PUBLISHABLE };
+
+const EIGHT = ["profile", "commitments", "reflections", "connections", "favorites", "meetups", "hostedEvents", "passes"];
+
+/* Rick's saved data, with one favourite so the favourites row shape is used. */
+const RICK = sampleUser("rick", NOW);
+RICK.favorites = [RICK.connections[RICK.connections.length - 1].personId];
+
+/* The records table as the app writes it (sync.diff gives each item's row),
+   messages and answers included: the function must not ask for them. */
+const ROWS = sync.KINDS.flatMap((kind) => sync.diff(kind, kind === "profile" ? null : [], RICK[kind]))
+  .map((op) => ({ kind: op.kind, id: op.id, body: op.body }));
+
+const RICK_SHEET = factSheet.build({ snap: RICK, groups: GROUPS, population: POPULATION, localEvents: [], now: NOW, lastSeenAt: null });
+const LEAD = [
+  "Read your 12 past events and 1 upcoming event.\n",
+  "Looked at 3 suggestions for this week and 0 local events.\n",
+  "Checked your 2 friends and your time at 2 groups.\n"
+];
+
+/* ---------- the stub world ---------- */
+
+const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+const sseResponse = (body) => new Response(body, { status: 200, headers: { "content-type": "text/event-stream" } });
+
+/* PostgREST's paging: limit and offset from the query. */
+function paged(u, rows) {
+  const limit = Number(u.searchParams.get("limit") || rows.length);
+  const offset = Number(u.searchParams.get("offset") || 0);
+  return json(200, rows.slice(offset, offset + limit));
+}
+
+/* PostgREST's kind=in.(a,b) filter; with no filter every row comes back. */
+function byKind(u, rows) {
+  const f = u.searchParams.get("kind");
+  if (!f) return rows;
+  const kinds = f.replace(/^in\.\(|\)$/g, "").split(",");
+  return rows.filter((r) => kinds.includes(r.kind));
+}
+
+function stub(opts = {}) {
+  const calls = [];
+  const fetch = async (url, init = {}) => {
+    const headers = Object.fromEntries(new Headers(init.headers || {}).entries());
+    calls.push({ url: String(url), method: init.method || "GET", headers, body: init.body });
+    const u = new URL(url);
+    if (u.origin === SB && u.pathname === "/auth/v1/user") return opts.auth ? opts.auth() : json(200, { id: USER_ID, aud: "authenticated" });
+    if (u.origin === SB && u.pathname === "/rest/v1/records") return opts.records ? opts.records(u) : paged(u, byKind(u, ROWS));
+    if (u.origin === SB && u.pathname === "/rest/v1/local_events") return opts.local ? opts.local(u) : paged(u, opts.localRows || []);
+    if (String(url) === model.GAETWAY_URL) return opts.gaetway ? opts.gaetway(init) : sseResponse(FIXTURE);
+    throw new Error("unexpected fetch: " + url);
+  };
+  return { fetch, calls };
+}
+
+function post(body, headers) {
+  return new Request(FN_URL, {
+    method: "POST",
+    headers: { authorization: "Bearer " + TOKEN, apikey: APIKEY, "content-type": "application/json", ...(headers || {}) },
+    body: typeof body === "string" ? body : JSON.stringify(body === undefined ? { text: QUESTION, history: [] } : body)
+  });
+}
+
+async function call({ request, env = ENV, fetchOpts } = {}) {
+  const s = stub(fetchOpts);
+  const logs = [];
+  const deps = { env, fetch: s.fetch, now: NOW, log: (name, details) => logs.push({ name, details }), model };
+  const res = await handler.handle(request || post(), deps);
+  const text = await res.text();
+  return { res, text, calls: s.calls, logs };
+}
+
+function assertCors(res) {
+  assert.equal(res.headers.get("access-control-allow-origin"), "*");
+  const allowed = (res.headers.get("access-control-allow-headers") || "").toLowerCase();
+  ["authorization", "apikey", "content-type", "x-client-info"].forEach((h) => assert.ok(allowed.includes(h), "allow-headers lacks " + h));
+  const methods = res.headers.get("access-control-allow-methods") || "";
+  ["POST", "OPTIONS"].forEach((m) => assert.ok(methods.includes(m), "allow-methods lacks " + m));
+}
+
+function assertJsonError(r, status) {
+  assert.equal(r.res.status, status, r.text);
+  assertCors(r.res);
+  assert.match(r.res.headers.get("content-type"), /^application\/json/);
+  const body = JSON.parse(r.text);
+  assert.deepEqual(Object.keys(body).sort(), ["message", "next_step"]);
+  assert.ok(body.message.trim() && body.next_step.trim(), r.text);
+  return body;
+}
+
+/* The response as server-sent events: [{ event, data }]. Fails on any other shape. */
+function events(text) {
+  assert.match(text, /^(event: (thinking|text|card|done|error)\ndata: [^\n]*\n\n)+$/, "not server-sent events: " + text.slice(0, 300));
+  return text.split("\n\n").filter(Boolean).map((block) => {
+    const [e, d] = block.split("\n");
+    return { event: e.slice("event: ".length), data: JSON.parse(d.slice("data: ".length)) };
+  });
+}
+
+const dbCalls = (r) => r.calls.filter((c) => c.url.startsWith(SB + "/rest/v1/"));
+const authCalls = (r) => r.calls.filter((c) => c.url === SB + "/auth/v1/user");
+const modelCalls = (r) => r.calls.filter((c) => c.url === model.GAETWAY_URL || c.url === model.OPENROUTER_URL);
+
+/* The real adapter's events for a recorded stream, for the expected wire. */
+async function adapterEvents(raw) {
+  const out = [];
+  const deps = { env: ENV, fetch: async () => sseResponse(raw), setTimeout: () => ({}), clearTimeout: () => {} };
+  for await (const e of model.stream({ messages: [{ role: "user", content: QUESTION }] }, deps)) out.push(e);
+  return out;
+}
+
+/* ---------- toSse, the wire formatter ---------- */
+
+test("toSse writes one server-sent event per contract event: thinking and text carry {text}, a card its object, done {}, error {message, next_step}", () => {
+  assert.equal(novaReply.toSse({ type: "thinking", text: "Read your sheet.\n" }), 'event: thinking\ndata: {"text":"Read your sheet.\\n"}\n\n');
+  assert.equal(novaReply.toSse({ type: "text", text: "Hi\n\nthere" }), 'event: text\ndata: {"text":"Hi\\n\\nthere"}\n\n');
+  assert.equal(novaReply.toSse({ type: "card", card: { kind: "event", commitmentId: "c1" } }), 'event: card\ndata: {"kind":"event","commitmentId":"c1"}\n\n');
+  assert.equal(novaReply.toSse({ type: "done" }), "event: done\ndata: {}\n\n");
+  assert.equal(novaReply.toSse({ type: "error", message: "No model.", next_step: "Set it." }), 'event: error\ndata: {"message":"No model.","next_step":"Set it."}\n\n');
+  assert.throws(() => novaReply.toSse({ type: "chunk", text: "x" }), /toSse/);
+  assert.throws(() => novaReply.toSse({ type: "text", text: 3 }), /toSse/);
+  assert.throws(() => novaReply.toSse({ type: "error", message: "No next step." }), /toSse/);
+});
+
+/* ---------- before any data is read ---------- */
+
+test("OPTIONS preflight: 204 with open cross-origin headers, and nothing is fetched", async () => {
+  const r = await call({ request: new Request(FN_URL, { method: "OPTIONS", headers: {
+    origin: "https://chinmay2108.github.io", "access-control-request-method": "POST", "access-control-request-headers": "authorization, apikey, content-type"
+  } }) });
+  assert.equal(r.res.status, 204);
+  assertCors(r.res);
+  assert.equal(r.text, "");
+  assert.equal(r.calls.length, 0);
+});
+
+test("a method other than POST: 405 with {message, next_step}", async () => {
+  const r = await call({ request: new Request(FN_URL, { method: "GET", headers: { authorization: "Bearer " + TOKEN, apikey: APIKEY } }) });
+  assertJsonError(r, 405);
+  assert.equal(r.calls.length, 0);
+});
+
+test("no token, or not a Bearer token: 401 \"Sign in again\" with a next step, and nothing is fetched", async () => {
+  for (const authorization of [undefined, "", "Bearer", "Bearer   ", "Basic " + TOKEN]) {
+    const headers = { apikey: APIKEY, "content-type": "application/json" };
+    if (authorization !== undefined) headers.authorization = authorization;
+    const r = await call({ request: new Request(FN_URL, { method: "POST", headers, body: JSON.stringify({ text: QUESTION, history: [] }) }) });
+    assert.equal(assertJsonError(r, 401).message, "Sign in again", String(authorization));
+    assert.equal(r.calls.length, 0, String(authorization));
+  }
+});
+
+test("a bad or expired token (the auth service answers 401, 403, 400, or 200 with no user id): 401 \"Sign in again\", and no database read", async () => {
+  const answers = { 401: () => json(401, { msg: "invalid JWT" }), 403: () => json(403, { code: "bad_jwt" }), 400: () => json(400, { msg: "bad" }), "200 without id": () => json(200, { aud: "authenticated" }) };
+  for (const [name, auth] of Object.entries(answers)) {
+    const r = await call({ fetchOpts: { auth } });
+    assert.equal(assertJsonError(r, 401).message, "Sign in again", name);
+    assert.equal(authCalls(r).length, 1, name);
+    assert.equal(dbCalls(r).length + modelCalls(r).length, 0, name);
+  }
+});
+
+test("the auth service down (5xx, or the fetch throws, quoting the token): 502 with a next step, and the token is nowhere in it", async () => {
+  for (const auth of [() => json(503, { msg: "down" }), () => { throw new Error("connect failed for Authorization: Bearer " + TOKEN); }]) {
+    const r = await call({ fetchOpts: { auth } });
+    assertJsonError(r, 502);
+    assert.equal(dbCalls(r).length, 0);
+    assert.ok(!r.text.includes(TOKEN) && !JSON.stringify(r.logs).includes(TOKEN));
+  }
+});
+
+test("a token but no apikey header: 400 naming the header, and nothing is fetched", async () => {
+  const r = await call({ request: new Request(FN_URL, { method: "POST", headers: { authorization: "Bearer " + TOKEN }, body: JSON.stringify({ text: QUESTION, history: [] }) }) });
+  assert.match(assertJsonError(r, 400).message, /apikey/);
+  assert.equal(r.calls.length, 0);
+});
+
+test("a bad body: 400 with {message, next_step}, after the token check, and no database read", async () => {
+  const bodies = [
+    "not json", "[]", JSON.stringify({ history: [] }), JSON.stringify({ text: "   ", history: [] }), JSON.stringify({ text: QUESTION }),
+    JSON.stringify({ text: QUESTION, history: [{ from: "bot", text: "hi" }] }), JSON.stringify({ text: QUESTION, history: [{ from: "me" }] })
+  ];
+  for (const body of bodies) {
+    const r = await call({ request: post(body) });
+    assertJsonError(r, 400);
+    assert.equal(authCalls(r).length, 1, body);
+    assert.equal(dbCalls(r).length + modelCalls(r).length, 0, body);
+  }
+});
+
+test("missing SUPABASE_URL: 500 with a next step, and nothing is fetched", async () => {
+  const r = await call({ env: { GAETWAY_AUTHORIZATION: GAETWAY } });
+  assertJsonError(r, 500);
+  assert.equal(r.calls.length, 0);
+});
+
+/* ---------- the reads ---------- */
+
+test("reads: records asks for exactly the eight kinds for this user, local_events likewise, each with the caller's own Authorization and apikey", async () => {
+  const r = await call();
+  const db = dbCalls(r);
+  const records = db.filter((c) => new URL(c.url).pathname === "/rest/v1/records");
+  const local = db.filter((c) => new URL(c.url).pathname === "/rest/v1/local_events");
+  assert.equal(records.length, 1);
+  assert.equal(local.length, 1);
+  assert.equal(db.length, 2, "no other table or view: " + db.map((c) => c.url).join(" "));
+
+  const q = new URL(records[0].url).searchParams;
+  assert.deepEqual(q.get("kind").replace(/^in\.\(|\)$/g, "").split(",").sort(), EIGHT.slice().sort());
+  assert.equal(q.get("user_id"), "eq." + USER_ID);
+  r.calls.forEach((c) => assert.ok(!/messages|threadPosts|chat_messages/i.test(c.url), "asked for a message kind: " + c.url));
+
+  [...authCalls(r), ...db].forEach((c) => {
+    assert.equal(c.method, "GET", c.url);
+    assert.equal(c.headers.authorization, "Bearer " + TOKEN, c.url);
+    assert.equal(c.headers.apikey, APIKEY, c.url);
+  });
+});
+
+test("no request ever carries a key it should not: the caller's token and apikey go only to Supabase, the Gaetway key only to the Gaetway, the server keys nowhere", async () => {
+  const r = await call();
+  assert.equal(modelCalls(r).length, 1);
+  r.calls.forEach((c) => {
+    const sent = JSON.stringify([c.url, c.headers, c.body || ""]);
+    const toSupabase = c.url.startsWith(SB + "/");
+    const toGaetway = c.url === model.GAETWAY_URL;
+    for (const [name, value] of Object.entries(KEYS)) {
+      const allowed = ((name === "TOKEN" || name === "APIKEY") && toSupabase) || (name === "GAETWAY" && toGaetway);
+      if (!allowed) assert.ok(!sent.includes(value), name + " was sent to " + c.url);
+    }
+  });
+});
+
+test("local_events is read page by page, and the newest last_seen_at on any page is the sheet's refresh time", async () => {
+  const rows = Array.from({ length: 1001 }, (_, i) => ({
+    source: "luma", source_id: "old-" + i, title: "Past event " + i, starts_at: "2026-12-01T00:00:00+00:00", ends_at: null,
+    venue: "Somewhere", url: "https://lu.ma/" + i, is_free: true, min_price_cents: 0,
+    last_seen_at: i === 1000 ? "2026-12-05T19:30:00+00:00" : "2026-12-05T10:00:00+00:00"
+  }));
+  const r = await call({ fetchOpts: { localRows: rows } });
+  const offsets = dbCalls(r).filter((c) => new URL(c.url).pathname === "/rest/v1/local_events").map((c) => new URL(c.url).searchParams.get("offset"));
+  assert.deepEqual(offsets, ["0", "1000"]);
+  const sheet = JSON.parse(modelCalls(r)[0].body).messages[1].content;
+  assert.match(sheet, /\nLocal events last refreshed: Sat, Dec 5, 2:30 PM\.$/);
+});
+
+test("a database read that fails (an error status, a body that is not a list, or a fetch that throws quoting the token): 502, and no model call", async () => {
+  const failures = [
+    { records: () => json(500, { message: "boom" }) },
+    { local: () => json(200, { not: "a list" }) },
+    { records: () => { throw new Error("socket hang up, Bearer " + TOKEN + " apikey " + APIKEY); } }
+  ];
+  for (const fetchOpts of failures) {
+    const r = await call({ fetchOpts });
+    assertJsonError(r, 502);
+    assert.equal(modelCalls(r).length, 0);
+    assert.ok(!r.text.includes(TOKEN) && !r.text.includes(APIKEY) && !JSON.stringify(r.logs).includes(TOKEN));
+  }
+});
+
+/* ---------- the stream ---------- */
+
+test("Rick end to end: his rows through the fact sheet, the recorded stream through the real adapter, the parser and toSse, in the exact wire format", async () => {
+  const r = await call();
+  assert.equal(r.res.status, 200);
+  assertCors(r.res);
+  assert.match(r.res.headers.get("content-type"), /^text\/event-stream/);
+
+  // The model was sent Rick's own sheet: rows to saved data to sheet loses nothing.
+  assert.deepEqual(JSON.parse(modelCalls(r)[0].body).messages, prompt.buildMessages({ sheet: RICK_SHEET.text, history: [], text: QUESTION }));
+
+  // The fixed thinking lines from the sheet's counts come first, exactly.
+  assert.ok(r.text.startsWith(LEAD.map((text) => "event: thinking\ndata: " + JSON.stringify({ text }) + "\n\n").join("")), r.text.slice(0, 400));
+
+  const ev = events(r.text);
+  const kinds = ev.map((e) => e.event);
+  const firstText = kinds.indexOf("text");
+  assert.ok(firstText > LEAD.length, "the model's own thinking follows the fixed lines");
+  assert.ok(kinds.lastIndexOf("thinking") < firstText, "all thinking before the first text");
+  ev.filter((e) => e.event === "thinking" || e.event === "text").forEach((e) => {
+    assert.deepEqual(Object.keys(e.data), ["text"]);
+    assert.ok(e.data.text.length > 0 && !/\[\[|\]\]/.test(e.data.text), JSON.stringify(e.data));
+  });
+  assert.deepEqual(ev.filter((e) => e.event === "card").map((e) => e.data), [{ kind: "progress" }, { kind: "event", commitmentId: "sample-next" }]);
+  assert.ok(kinds.lastIndexOf("card") > kinds.lastIndexOf("text"), "the backfilled event card comes after the text");
+  assert.deepEqual(kinds.filter((k) => k === "done" || k === "error"), ["done"]);
+  assert.ok(r.text.endsWith("event: done\ndata: {}\n\n"));
+
+  // The whole wire is the parser's events, in order, through toSse, then done.
+  const expected = novaReply.parseAll(await adapterEvents(FIXTURE), { kinds: RICK_SHEET.kinds, leadingThinking: LEAD })
+    .map(novaReply.toSse).join("") + novaReply.toSse({ type: "done" });
+  assert.equal(r.text, expected);
+});
+
+test("no model configured (GAETWAY_AUTHORIZATION and OPENROUTER_API_KEY both missing): the stream ends with one error event from the adapter, and no text", async () => {
+  let expected;
+  try { for await (const e of model.stream({ messages: [{ role: "user", content: "x" }] }, { env: {}, fetch: () => {}, setTimeout, clearTimeout })) void e; }
+  catch (e) { expected = { message: e.message, next_step: e.next_step, code: e.code }; }
+  assert.equal(expected.code, "gaetway_not_configured");
+
+  const r = await call({ env: NO_MODEL_ENV });
+  assert.equal(r.res.status, 200);
+  assertCors(r.res);
+  const ev = events(r.text);
+  assert.deepEqual(ev.slice(0, LEAD.length).map((e) => e.data.text), LEAD);
+  assert.deepEqual(ev.filter((e) => e.event === "error").map((e) => e.data), [{ message: expected.message, next_step: expected.next_step }]);
+  assert.equal(ev[ev.length - 1].event, "error");
+  assert.equal(ev.filter((e) => e.event === "text" || e.event === "done").length, 0);
+  assert.equal(modelCalls(r).length, 0);
+});
+
+test("a model failure after the first byte: one error event, then the stream closes", async () => {
+  const blocks = FIXTURE.split("\n\n");
+  const firstText = blocks.findIndex((b) => /"content":"[^"]+"/.test(b));
+  const head = blocks.slice(0, firstText + 3).join("\n\n") + "\n\n";
+  const gaetway = () => {
+    let sent = false;   // the head is read first; the next read fails (an errored stream drops what is queued)
+    return new Response(new ReadableStream({
+      pull(c) {
+        if (!sent) { sent = true; c.enqueue(new TextEncoder().encode(head)); }
+        else c.error(new Error("connection reset by peer"));
+      }
+    }), { status: 200, headers: { "content-type": "text/event-stream" } });
+  };
+
+  const r = await call({ fetchOpts: { gaetway } });
+  const ev = events(r.text);
+  assert.ok(ev.some((e) => e.event === "text"), "the failure came after the reply had started");
+  const errors = ev.filter((e) => e.event === "error");
+  assert.equal(errors.length, 1);
+  assert.deepEqual(Object.keys(errors[0].data).sort(), ["message", "next_step"]);
+  assert.match(errors[0].data.message, /dropped the connection/);
+  assert.equal(ev[ev.length - 1].event, "error");
+  assert.equal(ev.filter((e) => e.event === "done").length, 0);
+  assert.ok(r.logs.some((l) => l.name === "nova.reply_failed" && l.details.code === "upstream_failed"), JSON.stringify(r.logs));
+});
+
+test("a card id that is not on the sheet reaches deps.log and makes no card", async () => {
+  assert.equal(FIXTURE.split("progress]]").length, 2, "the recording carries [[progress]] once");
+  const raw = FIXTURE.replace("progress]]", "event:not-on-ricks-sheet]]");
+  const r = await call({ fetchOpts: { gaetway: () => sseResponse(raw) } });
+  assert.ok(r.logs.some((l) => l.name === "nova_reply.unknown_id" && l.details.kind === "event" && l.details.id === "not-on-ricks-sheet"), JSON.stringify(r.logs));
+  assert.deepEqual(events(r.text).filter((e) => e.event === "card").map((e) => e.data), [{ kind: "event", commitmentId: "sample-next" }]);
+});
+
+test("stopping: when the browser cancels the response, the model stream is cancelled too", async () => {
+  let cancelled = false;
+  const blocks = FIXTURE.split("\n\n").map((b) => b + "\n\n");
+  const gaetway = () => {
+    let i = 0;
+    return new Response(new ReadableStream({
+      pull(c) { if (i < blocks.length) c.enqueue(new TextEncoder().encode(blocks[i++])); else c.close(); },
+      cancel() { cancelled = true; }
+    }), { status: 200, headers: { "content-type": "text/event-stream" } });
+  };
+  const s = stub({ gaetway });
+  const res = await handler.handle(post(), { env: ENV, fetch: s.fetch, now: NOW, log: () => {}, model });
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let seen = "";
+  while (!/event: text\n/.test(seen)) {   // the model has started to answer
+    const chunk = await reader.read();
+    assert.ok(!chunk.done, "the reply ended before any text");
+    seen += decoder.decode(chunk.value);
+  }
+  assert.match(seen, /^event: thinking/);
+  assert.ok(!cancelled);
+  await reader.cancel();
+  for (let i = 0; i < 20 && !cancelled; i++) await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.ok(cancelled, "the Gaetway stream was left running");
+});
+
+test("no key appears in any response, event or log line, on any path", async () => {
+  const runs = [
+    await call(),
+    await call({ env: NO_MODEL_ENV }),
+    await call({ fetchOpts: { auth: () => json(401, { msg: "invalid JWT " + TOKEN }) } }),
+    await call({ fetchOpts: { auth: () => { throw new Error("tls error, Bearer " + TOKEN); } } }),
+    await call({ fetchOpts: { records: () => json(500, { hint: APIKEY }) } }),
+    await call({ fetchOpts: { gaetway: () => json(500, { error: "bad key " + GAETWAY }) } }),
+    await call({ request: post("{not json " + TOKEN) })
+  ];
+  runs.forEach((r, i) => {
+    const seen = r.text + JSON.stringify([...r.res.headers.entries()]) + JSON.stringify(r.logs);
+    for (const [name, value] of Object.entries(KEYS)) assert.ok(!seen.includes(value), name + " leaked in run " + i);
+  });
+});
+
+/* ---------- index.js, loaded the way Deno loads it ---------- */
+
+const BOOT = `
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+const input = JSON.parse(readFileSync(0, "utf8"));
+const RealDate = Date;
+const FIXED = RealDate.parse(input.now);
+globalThis.Date = class extends RealDate {          // the clock reads the recording's moment
+  constructor(...a) { if (a.length === 0) super(FIXED); else super(...a); }
+  static now() { return FIXED; }
+};
+const logs = [];
+console.log = (line) => logs.push(line);
+let served = null;
+globalThis.Deno = { env: { get: (name) => input.env[name] }, serve: (fn) => { served = fn; } };
+const sent = [];
+globalThis.fetch = async (url, init = {}) => {
+  const u = new URL(url);
+  if (u.pathname === "/auth/v1/user") return Response.json({ id: input.userId });
+  if (u.pathname === "/rest/v1/records") return Response.json(Number(u.searchParams.get("offset")) ? [] : input.rows);
+  if (u.pathname === "/rest/v1/local_events") return Response.json([]);
+  if (String(url) === input.gaetwayUrl) { sent.push(JSON.parse(init.body)); return new Response(input.fixture, { status: 200 }); }
+  throw new Error("unexpected fetch " + url);
+};
+await import(pathToFileURL(join(process.env.NOVA_DIR, "supabase", "functions", "nova", "index.js")).href);
+const preflight = await served(new Request(input.fnUrl, { method: "OPTIONS" }));
+const res = await served(new Request(input.fnUrl, { method: "POST", headers: input.headers, body: JSON.stringify(input.body) }));
+const sse = await res.text();
+process.stdout.write(JSON.stringify({ zone: Intl.DateTimeFormat().resolvedOptions().timeZone, preflight: preflight.status, status: res.status, sse, sent, logs }));
+`;
+
+test("index.js boots as Deno loads it (strict ES modules, under UTC, the shim first) and sends the model Rick's sheet in New York time", () => {
+  const fnDir = path.join("supabase", "functions", "nova");
+  const index = fs.readFileSync(path.join(ROOT, fnDir, "index.js"), "utf8");
+  const specs = [...index.matchAll(/^import\s+"([^"]+)";/gm)].map((m) => m[1]);
+  assert.deepEqual(specs.slice(0, 2), ["./shim.js", "./ny-date.js"], "the window shim, then the New York clock, before any shared file");
+
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "nova-esm-"));
+  try {
+    for (const rel of [path.join(fnDir, "index.js"), ...specs.map((s) => path.join(fnDir, s))]) {
+      fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });
+      fs.copyFileSync(path.join(ROOT, rel), path.join(dir, rel));
+    }
+    fs.writeFileSync(path.join(dir, "package.json"), '{ "type": "module" }\n');   // every .js is a strict ES module, as in Deno
+    const input = {
+      now: NOW.toISOString(), userId: USER_ID, fnUrl: FN_URL, gaetwayUrl: model.GAETWAY_URL, fixture: FIXTURE,
+      rows: ROWS.filter((r) => EIGHT.includes(r.kind)), env: { SUPABASE_URL: SB, GAETWAY_AUTHORIZATION: GAETWAY },
+      headers: { authorization: "Bearer " + TOKEN, apikey: APIKEY, "content-type": "application/json" },
+      body: { text: QUESTION, history: [] }
+    };
+    const out = JSON.parse(execFileSync(process.execPath, ["--input-type=module", "-e", BOOT], {
+      input: JSON.stringify(input), env: { ...process.env, TZ: "UTC", NOVA_DIR: dir }, encoding: "utf8"
+    }));
+    assert.equal(out.zone, "UTC");
+    assert.equal(out.preflight, 204);
+    assert.equal(out.status, 200);
+    assert.equal(out.sent.length, 1);
+    assert.deepEqual(out.sent[0].messages, prompt.buildMessages({ sheet: RICK_SHEET.text, history: [], text: QUESTION }));
+    assert.ok(out.sse.startsWith(novaReply.toSse({ type: "thinking", text: LEAD[0] })));
+    assert.ok(out.sse.endsWith("event: done\ndata: {}\n\n"));
+    out.logs.forEach((line) => { JSON.parse(line); for (const value of Object.values(KEYS)) assert.ok(!line.includes(value), line); });
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
