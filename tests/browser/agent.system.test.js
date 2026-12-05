@@ -34,7 +34,7 @@ const { sampleUser } = require("../contract/sample-user.js");
 
 const exists = fs.existsSync(path.resolve(__dirname, "..", "..", "pages", "agent.html"));
 const maybe = { skip: exists ? false : "pages/agent.html does not exist yet" };
-const user = sampleUser("maya", new Date());
+const user = sampleUser("maya", new Date(), { upcoming: true }); // the real clock: the next session must not have started
 
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 

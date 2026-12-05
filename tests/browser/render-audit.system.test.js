@@ -11,7 +11,7 @@ const { pageUrl, openWith } = require("./helpers.js");
 const { auditPage } = require("./render-audit.js");
 const { sampleUser } = require("../contract/sample-user.js");
 
-const user = sampleUser("maya", new Date());
+const user = sampleUser("maya", new Date(), { upcoming: true }); // the real clock: the next session must not have started
 const WIDTHS = [390, 1280];
 const show = (found) => found.map((f) => f.width + "px wide: " + f.category + " = " + f.value + " (" + f.count + "x, e.g. " + f.example + ")");
 
