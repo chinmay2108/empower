@@ -22,7 +22,7 @@ A mobile web app that helps people new to a city keep going back to the same gro
 | Design assets | `events_flow/`, `user_connecting_flow/`, `skills/`, `_templates/` | Daniel | Design specs and validators. |
 | Mockups | `prototype/` | Reference only | Superseded by Daniel's designs. Don't extend. |
 | Design system | `design_system/`, `scripts/build_tokens.js`, generated `css/design-system.css` | Daniel | Token-based design system. See "Design system: tokens first" below. |
-| Agent | `js/agent.js`, `tests/contract/` | Daniel (agent harness) | A stub until the harness lands. It answers only through the contract in `docs/mechanics.md`; every agent must pass `tests/contract/agent-contract.js`. |
+| Agent | `js/agent.js`, `tests/contract/` | Daniel (agent harness) | Streams from the nova function (`supabase/functions/nova/`) when configured, signed in and online; otherwise the stand-in answers and `agent.fallback` is logged. It answers only through the contract in `docs/mechanics.md`; every agent must pass `tests/contract/agent-contract.js`. |
 
 **Ownership note, 2026-12-05 to 2026-12-06:** Chinmaya is away, so Daniel and the CTO take over `supabase/`, `data/`, `scripts/`, `tests/`, `js/cloud.js` and the rule files for this harness.
 
