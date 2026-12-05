@@ -350,6 +350,18 @@ test("Rick end to end: his rows through the fact sheet, the recorded stream thro
   assert.equal(r.text, expected);
 });
 
+test("a new user with no saved rows: 200, the fixed lines say 0, and the reply ends in done", async () => {
+  const r = await call({ fetchOpts: { records: () => json(200, []) } });
+  assert.equal(r.res.status, 200, r.text);
+  const ev = events(r.text);
+  assert.deepEqual(ev.slice(0, 3).map((e) => e.data.text), [
+    "Read your 0 past events and 0 upcoming events.\n",
+    "Looked at 0 suggestions for this week and 0 local events.\n",
+    "Checked your 0 friends and your time at 0 groups.\n"
+  ]);
+  assert.equal(ev[ev.length - 1].event, "done");
+});
+
 test("no model configured (GAETWAY_AUTHORIZATION and OPENROUTER_API_KEY both missing): the stream ends with one error event from the adapter, and no text", async () => {
   let expected;
   try { for await (const e of model.stream({ messages: [{ role: "user", content: "x" }] }, { env: {}, fetch: () => {}, setTimeout, clearTimeout })) void e; }
