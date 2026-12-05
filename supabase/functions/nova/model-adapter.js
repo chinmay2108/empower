@@ -8,17 +8,24 @@
    order:
      { kind: "thinking", text }   reasoning_content / reasoning deltas
      { kind: "text", text }       content deltas
-     { kind: "done", provider: "gaetway" | "openrouter", model }
+     { kind: "done", provider: "gaetway" | "openrouter", model, finish }
+   finish is the stream's finish_reason ("stop", "length", ...), null when it
+   gave none, "other" when it is not a plain lowercase word.
 
    The Gaetway is tried first (GAETWAY_AUTHORIZATION). It is retried ONCE on
    OpenRouter (OPENROUTER_API_KEY) when the fetch throws, the Gaetway answers
-   5xx, or no first delta arrives within FIRST_TOKEN_MS. Never after the first
-   delta has been yielded. A 401 from the Gaetway is not retried: the identity
-   was rotated. There is no canned reply: every failure is a NovaModelError
+   5xx, or no first delta arrives within FIRST_TOKEN_MS. A reply that finishes
+   with thinking and no text is not a reply: the Gaetway's done is held back,
+   one thinking line (BACKUP_LINE) says why the wait goes on, and OpenRouter is
+   asked the same way. Otherwise nothing is retried once a delta has been
+   yielded. A 401 from the Gaetway is not retried: the identity was rotated.
+   There is no canned reply: every failure is a NovaModelError
    { code, message, next_step }:
      gaetway_unauthorized    a 401 from the Gaetway
      gaetway_not_configured  no GAETWAY_AUTHORIZATION and no OpenRouter key
      backup_not_configured   a retry is needed and OPENROUTER_API_KEY is missing
+     no_reply                the last model asked finished with only thinking
+                             (the Gaetway's with no backup set, or OpenRouter's)
      upstream_failed         both providers failed (statuses in the message), a
                              Gaetway 4xx other than 401, or a break after the
                              first delta
@@ -37,6 +44,7 @@ Empower.novaModel = (function () {
   var MAX_TOKENS = 2000;        // the Gaetway's model reasons first; 80 tokens were all spent on reasoning
   var FIRST_TOKEN_MS = 20000;   // the Gaetway's own upstream timeout
   var AGENT = "empower-nova-harness";
+  var BACKUP_LINE = "\nAsking the backup model.\n";   // its own line in the thinking the user is watching
 
   var PROVIDERS = {
     gaetway: { url: GAETWAY_URL, model: GAETWAY_MODEL, label: "The Gaetway", secret: "GAETWAY_AUTHORIZATION" },
@@ -56,6 +64,23 @@ Empower.novaModel = (function () {
   class Miss {
     constructor(status, how) { this.status = status; this.how = how; }
     describe() { return this.status ? "status " + this.status : this.how; }
+  }
+
+  /* A provider whose reply finished with thinking and no text: the caller may retry too. */
+  class Empty extends Miss {
+    constructor(provider, finish) { super(null, "no reply"); this.provider = provider; this.finish = finish; }
+    what() {
+      return (this.finish === "length" ? "thought until it ran out of room and wrote no reply" : "thought but wrote no reply") +
+        (this.finish ? " (finish reason: " + this.finish + ")" : "");
+    }
+    said() { return PROVIDERS[this.provider].label + "'s model " + this.what(); }
+    describe() { return "its model " + this.what(); }
+  }
+
+  /* The finish reason as a log may name it: never a server's free text. */
+  function finishReason(v) {
+    if (typeof v !== "string" || !v) return null;
+    return /^[a-z_]{1,20}$/.test(v) ? v : "other";
   }
 
   function present(v) { return typeof v === "string" && v.length > 0; }
@@ -82,12 +107,12 @@ Empower.novaModel = (function () {
       "Run it again. If it keeps happening, record the raw stream and compare it to the OpenAI streaming format.");
   }
 
-  /* One SSE data payload: { events: [{kind, text}], finished }. */
+  /* One SSE data payload: { events: [{kind, text}], finished, finish }. */
   function readChunk(provider, payload) {
     var obj;
     try { obj = JSON.parse(payload); } catch (e) { throw badStream(provider, "a data line that is not JSON"); }
     if (!obj || typeof obj !== "object" || !Array.isArray(obj.choices)) throw badStream(provider, "a data line with no choices");
-    var out = { events: [], finished: false };
+    var out = { events: [], finished: false, finish: null };
     obj.choices.forEach(function (c) {
       var d = c && c.delta;
       if (d && typeof d === "object") {
@@ -95,13 +120,14 @@ Empower.novaModel = (function () {
         if (typeof thought === "string" && thought) out.events.push({ kind: "thinking", text: thought });
         if (typeof d.content === "string" && d.content) out.events.push({ kind: "text", text: d.content });
       }
-      if (c && c.finish_reason) out.finished = true;
+      if (c && c.finish_reason) { out.finished = true; out.finish = finishReason(c.finish_reason); }
     });
     return out;
   }
 
   /* One provider's try. Yields its events; throws a Miss when it failed before
-     any delta, or a NovaModelError when it failed after one or must not be retried. */
+     any delta, an Empty when it finished with thinking and no text, or a
+     NovaModelError when it failed after a delta or must not be retried. */
   async function* attempt(provider, messages, deps) {
     var p = PROVIDERS[provider];
     var timer = null;
@@ -143,7 +169,9 @@ Empower.novaModel = (function () {
       var decoder = new TextDecoder();
       var buffer = "";
       var gotDelta = false;
+      var gotText = false;
       var finished = false;
+      var finish = null;
       for (;;) {
         var step;
         try {
@@ -164,8 +192,10 @@ Empower.novaModel = (function () {
           if (!payload) continue;
           var chunk = readChunk(provider, payload);
           if (chunk.finished) finished = true;
+          if (chunk.finish) finish = chunk.finish;
           for (var k = 0; k < chunk.events.length; k++) {
             if (!gotDelta) { gotDelta = true; deps.clearTimeout(timer); }
+            if (chunk.events[k].kind === "text") gotText = true;
             yield chunk.events[k];
           }
         }
@@ -173,7 +203,8 @@ Empower.novaModel = (function () {
       }
       if (!gotDelta) throw badStream(provider, "it ended with no reply");
       if (!finished) throw badStream(provider, "it ended before the reply was finished");
-      yield { kind: "done", provider: provider, model: p.model };
+      if (!gotText) throw new Empty(provider, finish);
+      yield { kind: "done", provider: provider, model: p.model, finish: finish };
     } finally {
       deps.clearTimeout(timer);
       if (reader) { try { await reader.cancel(); } catch (e) { /* already closed */ } }
@@ -189,6 +220,15 @@ Empower.novaModel = (function () {
         typeof deps.setTimeout !== "function" || typeof deps.clearTimeout !== "function") {
       throw new Error("novaModel.stream: deps must be { env, fetch, setTimeout, clearTimeout }.");
     }
+  }
+
+  /* No model wrote a reply. last: the Empty of the last model asked; first: how
+     the Gaetway went before OpenRouter was asked, or null when it was not. */
+  function noReply(last, first) {
+    var message = !first ? last.said() + ". The OpenRouter backup is not configured, so no other model was asked."
+      : first instanceof Empty ? "Neither model wrote a reply. " + first.said() + "; " + last.said() + "."
+      : last.said() + ". The Gaetway was not available (" + first.describe() + ").";
+    return new NovaModelError("no_reply", message, "Ask again, or ask a shorter question.");
   }
 
   async function* stream(request, deps) {
@@ -214,13 +254,16 @@ Empower.novaModel = (function () {
     }
 
     if (!hasBackup) {
+      if (first instanceof Empty) throw noReply(first, null);
       throw new NovaModelError("backup_not_configured", "The Gaetway failed (" + first.describe() + ") and the OpenRouter backup is not configured, so nothing was retried.",
         "Set the function secret OPENROUTER_API_KEY so a Gaetway failure can fall back to OpenRouter, and check the Gaetway.");
     }
+    if (first instanceof Empty) yield { kind: "thinking", text: BACKUP_LINE };
     try {
       yield* attempt("openrouter", messages, deps);
     } catch (e) {
       if (!(e instanceof Miss)) throw e;
+      if (e instanceof Empty) throw noReply(e, first);
       throw new NovaModelError("upstream_failed", "Both model providers failed. Gaetway: " + first.describe() + ". OpenRouter: " + e.describe() + ".",
         "Try again in a minute. If it keeps failing, check the Gaetway and the OpenRouter key's credit.");
     }
@@ -229,7 +272,7 @@ Empower.novaModel = (function () {
   return {
     GAETWAY_URL: GAETWAY_URL, GAETWAY_MODEL: GAETWAY_MODEL,
     OPENROUTER_URL: OPENROUTER_URL, OPENROUTER_MODEL: OPENROUTER_MODEL,
-    MAX_TOKENS: MAX_TOKENS, FIRST_TOKEN_MS: FIRST_TOKEN_MS,
+    MAX_TOKENS: MAX_TOKENS, FIRST_TOKEN_MS: FIRST_TOKEN_MS, BACKUP_LINE: BACKUP_LINE,
     NovaModelError: NovaModelError, requestBody: requestBody, stream: stream
   };
 })();

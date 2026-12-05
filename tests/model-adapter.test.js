@@ -6,9 +6,10 @@
    setTimeout, clearTimeout }. Here fetch is a stub that serves small inline
    SSE strings, and setTimeout is a fake the test fires by hand, so the
    20-second first-token wait costs nothing. No network, no real keys: fake
-   keys are built at runtime from parts. One test reads the real recorded
-   Gaetway stream (tests/fixtures/model-stream-gaetway.txt) and is skipped until
-   that file is recorded. */
+   keys are built at runtime from parts. Two real recorded Gaetway streams are
+   replayed: a good reply (tests/fixtures/model-stream-gaetway.txt) and one that
+   spent its whole budget thinking and wrote no text, finish_reason "length"
+   (tests/fixtures/model-stream-gaetway-length-empty.txt). */
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -22,6 +23,7 @@ const model = global.window.Empower.novaModel;
 
 const ROOT = path.join(__dirname, "..");
 const FIXTURE = path.join(__dirname, "fixtures", "model-stream-gaetway.txt");
+const LENGTH_EMPTY = fs.readFileSync(path.join(__dirname, "fixtures", "model-stream-gaetway-length-empty.txt"), "utf8");
 
 // Fake key values, built at runtime so no key-shaped literal sits in this file.
 const GK = "gae" + "tway-" + "k".repeat(30);
@@ -158,7 +160,7 @@ test("streams thinking from reasoning_content and text from content, then done n
   assert.deepEqual(events, [
     { kind: "thinking", text: "Looking at " }, { kind: "thinking", text: "your week. " },
     { kind: "text", text: "You have " }, { kind: "text", text: "game night." },
-    { kind: "done", provider: "gaetway", model: model.GAETWAY_MODEL }
+    { kind: "done", provider: "gaetway", model: model.GAETWAY_MODEL, finish: "stop" }
   ]);
   assert.equal(deps.calls.length, 1);
 });
@@ -211,7 +213,7 @@ test("a thrown Gaetway fetch retries once on OpenRouter, with the OpenRouter key
   assert.equal(deps.calls[1].init.headers.Authorization, "Bearer " + OK);
   assert.equal(deps.calls[1].init.headers["X-Gaetway-Agent"], undefined);
   assert.deepEqual(deps.calls[1].body, model.requestBody("openrouter", MESSAGES));
-  assert.deepEqual(events, [{ kind: "text", text: "From the backup." }, { kind: "done", provider: "openrouter", model: model.OPENROUTER_MODEL }]);
+  assert.deepEqual(events, [{ kind: "text", text: "From the backup." }, { kind: "done", provider: "openrouter", model: model.OPENROUTER_MODEL, finish: "stop" }]);
   assertNoKeys(events);
 });
 
@@ -388,7 +390,10 @@ test("no key appears in any error, any yielded event, or any thrown message, on 
     [BOTH, [ok(GOOD)]],
     [BOTH, [ok("data: " + GK + "\n\n")]],
     [{ GAETWAY_AUTHORIZATION: GK }, [() => respond(503, GK)]],
-    [{ OPENROUTER_API_KEY: OK }, [() => respond(500, OK)]]
+    [{ OPENROUTER_API_KEY: OK }, [() => respond(500, OK)]],
+    [BOTH, [ok(sse(chunk({ content: "Hi" }, { finish_reason: GK }), DONE))]],
+    [BOTH, [ok(sse(chunk({ reasoning_content: "hmm" }, { finish_reason: GK }), DONE)), ok(sse(chunk({ reasoning_content: "hm" }, { finish_reason: OK }), DONE))]],
+    [{ GAETWAY_AUTHORIZATION: GK }, [ok(sse(chunk({ reasoning_content: "hmm" }, { finish_reason: GK }), DONE))]]
   ];
   for (const [env, routes] of paths) {
     const { events, error } = await run(makeDeps(env, routes));
@@ -409,6 +414,100 @@ test("the recorded Gaetway stream: thinking, non-empty text, done naming the Gae
   const done = events[events.length - 1];
   assert.equal(done.kind, "done");
   assert.equal(done.provider, "gaetway");
+  assert.equal(done.finish, "stop");
+  assert.equal(events.filter((e) => e.kind === "done").length, 1);
+  assert.equal(deps.calls.length, 1, "a reply with text is not retried");
+});
+
+/* ---------- a reply that is only thinking ---------- */
+
+/* How many thinking events a recorded stream holds: one per non-empty reasoning delta. */
+function thinkingDeltas(raw) {
+  return raw.split("\n").filter((l) => l.startsWith("data: {")).reduce((n, l) => {
+    const d = JSON.parse(l.slice(6)).choices[0].delta || {};
+    return n + ((d.reasoning_content || d.reasoning) ? 1 : 0);
+  }, 0);
+}
+const THINKING_ONLY_OR = sse(chunk({ reasoning: "Let me see. " }), chunk({ reasoning: "Hmm." }, { finish_reason: "length" }), DONE);
+
+test("the real length-empty Gaetway reply falls back to OpenRouter: its thinking, one backup line, OpenRouter's text, one done from openrouter", async () => {
+  const deps = makeDeps(BOTH, [ok(LENGTH_EMPTY), ok(GOOD_OR)]);
+  const { events, error } = await run(deps);
+  assert.equal(error, null);
+  assert.deepEqual(deps.calls.map((c) => c.url), [model.GAETWAY_URL, model.OPENROUTER_URL]);
+  assert.deepEqual(deps.calls[1].body, model.requestBody("openrouter", MESSAGES));
+
+  const n = thinkingDeltas(LENGTH_EMPTY);
+  assert.ok(n > 300, "the fixture is the long thinking-only reply: " + n);
+  assert.deepEqual(kinds(events), [...Array(n + 1).fill("thinking"), "text", "done"]);
+  assert.match(events[n].text, /backup model/i, "the line before the backup's reply says why the wait goes on");
+  assert.equal(events.filter((e) => /backup model/i.test(e.text || "")).length, 1);
+  assert.equal(joined(events, "text"), "From the backup.");
+  assert.deepEqual(events[events.length - 1], { kind: "done", provider: "openrouter", model: model.OPENROUTER_MODEL, finish: "stop" });
+  assert.ok(!events.some((e) => e.kind === "done" && e.provider === "gaetway"), "the Gaetway's done never appears");
+  assertNoKeys(events);
+});
+
+test("the length-empty Gaetway reply with no OpenRouter key: no_reply naming length, with a next step, after the thinking", async () => {
+  const deps = makeDeps({ GAETWAY_AUTHORIZATION: GK }, [ok(LENGTH_EMPTY)]);
+  const { events, error } = await run(deps);
+  assertModelError(error, "no_reply");
+  assert.match(error.message, /length/);
+  assert.match(error.message, /gaetway/i);
+  assert.ok(error.next_step.trim().length > 0);
+  assert.equal(events.length, thinkingDeltas(LENGTH_EMPTY));
+  assert.ok(events.every((e) => e.kind === "thinking"), "no text and no done");
+  assert.equal(deps.calls.length, 1);
+});
+
+test("OpenRouter also thinking-only: no_reply, naming both, after one call each and no done", async () => {
+  const deps = makeDeps(BOTH, [ok(LENGTH_EMPTY), ok(THINKING_ONLY_OR)]);
+  const { events, error } = await run(deps);
+  assertModelError(error, "no_reply");
+  assert.match(error.message, /gaetway/i);
+  assert.match(error.message, /openrouter/i);
+  assert.match(error.message, /length/);
+  assert.equal(deps.calls.length, 2);
+  assert.ok(!events.some((e) => e.kind === "text" || e.kind === "done"));
+});
+
+test("OpenRouter alone (no Gaetway key) thinking-only: no_reply too", async () => {
+  const deps = makeDeps({ OPENROUTER_API_KEY: OK }, [ok(THINKING_ONLY_OR)]);
+  const { events, error } = await run(deps);
+  assertModelError(error, "no_reply");
+  assert.match(error.message, /openrouter/i);
+  assert.deepEqual(kinds(events), ["thinking", "thinking"], "no backup line: there was no fallback");
+});
+
+test("a thinking-only Gaetway reply whatever the finish reason (stop, or none at all) falls back too", async () => {
+  for (const tail of [chunk({}, { finish_reason: "stop" }) + DONE, DONE]) {
+    const deps = makeDeps(BOTH, [ok(chunk({ reasoning_content: "Thinking it over." }) + tail), ok(GOOD_OR)]);
+    const { events, error } = await run(deps);
+    assert.equal(error, null);
+    assert.equal(deps.calls.length, 2);
+    assert.equal(joined(events, "text"), "From the backup.");
+    assert.equal(events[events.length - 1].provider, "openrouter");
+  }
+});
+
+test("a thinking-only Gaetway reply, then OpenRouter fails: upstream_failed naming what the Gaetway did and OpenRouter's status", async () => {
+  const deps = makeDeps(BOTH, [ok(LENGTH_EMPTY), () => respond(503, "down " + OK)]);
+  const { events, error } = await run(deps);
+  assertModelError(error, "upstream_failed");
+  assert.match(error.message, /no reply/i);
+  assert.match(error.message, /length/);
+  assert.match(error.message, /503/);
+  assert.equal(deps.calls.length, 2);
+  assert.ok(!events.some((e) => e.kind === "text" || e.kind === "done"));
+});
+
+test("done carries the finish reason: null when the stream gave none, and an unexpected value never as given", async () => {
+  let { events } = await run(makeDeps(BOTH, [ok(chunk({ content: "Hi" }) + DONE)]));
+  assert.deepEqual(events[events.length - 1], { kind: "done", provider: "gaetway", model: model.GAETWAY_MODEL, finish: null });
+  ({ events } = await run(makeDeps(BOTH, [ok(chunk({ content: "Hi" }, { finish_reason: "length" }) + DONE)])));
+  assert.equal(events[events.length - 1].finish, "length");
+  ({ events } = await run(makeDeps(BOTH, [ok(chunk({ content: "Hi" }, { finish_reason: "Stop: " + GK }) + DONE)])));
+  assert.equal(events[events.length - 1].finish, "other");
 });
 
 /* ---------- scripts/model_request.js ---------- */

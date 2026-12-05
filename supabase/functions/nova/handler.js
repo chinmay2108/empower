@@ -28,7 +28,10 @@
       the reply as server-sent events: three fixed thinking lines from the
       sheet's counts, the model's thinking, text and cards, then done. A
       failure once the stream has started is one error event
-      { message, next_step }, and the stream closes.
+      { message, next_step }, and the stream closes. A reply with no text and
+      no card is a failure too: never a bare done after thinking. It is one
+      error event, and nova.empty_reply is logged with the model's provider,
+      model and finish reason.
    Errors before the stream are JSON { message, next_step }: 400 a bad
    request, 401 sign in again, 405 not POST, 500 not configured or the sheet
    failed, 502 the auth service or the database could not be read.
@@ -130,14 +133,19 @@ Empower.novaHandler = (function () {
     var parser = Empower.novaReply.createParser({ kinds: sheet.kinds, log: deps.log, leadingThinking: leadLines(sheet.counts) });
     yield* parser.start();
     var finished = null;
+    var answered = false;   // a text or a card has gone out
+    function* send(list) {
+      if (list.some(function (e) { return e.type === "text" || e.type === "card"; })) answered = true;
+      yield* list;
+    }
     try {
       var modelDeps = { env: deps.env, fetch: deps.fetch,
         setTimeout: function (fn, ms) { return setTimeout(fn, ms); }, clearTimeout: function (t) { clearTimeout(t); } };
       for await (var event of deps.model.stream({ messages: messages }, modelDeps)) {
         if (event.kind === "done") finished = event;
-        yield* parser.push(event);
+        yield* send(parser.push(event));
       }
-      yield* parser.end();
+      yield* send(parser.end());
     } catch (e) {
       var known = e && e.name === "NovaModelError";
       deps.log("nova.reply_failed", { code: known ? e.code : "unexpected" });
@@ -145,7 +153,14 @@ Empower.novaHandler = (function () {
         : { type: "error", message: "Nova stopped before finishing the reply.", next_step: "Ask again. If it keeps happening, check the nova function's logs." };
       return;
     }
-    deps.log("nova.reply_done", { provider: finished && finished.provider, model: finished && finished.model, counts: sheet.counts });
+    var said = { provider: finished && finished.provider, model: finished && finished.model, finish: finished && finished.finish };
+    if (!answered) {
+      deps.log("nova.empty_reply", said);
+      yield { type: "error", message: "Nova's model finished without writing a reply.", next_step: "Ask again, or ask a shorter question." };
+      return;
+    }
+    said.counts = sheet.counts;
+    deps.log("nova.reply_done", said);
     yield { type: "done" };
   }
 
