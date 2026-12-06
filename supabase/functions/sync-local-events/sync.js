@@ -16,10 +16,14 @@
    header only (Supabase: secret keys are not JWTs, never send them as Bearer).
    No key value is ever returned or logged.
 
-   A source that fails (non-200, changed shape, nothing kept, failed write) is
-   an error in the response and a 502, never zero events. After a good fetch the
-   source's rows missing from this run are deleted; after a failed one only its
-   rows not seen for 24 hours are.
+   Three sources, synced one after the other, each on its own: Luma, Killing
+   Tonight (comedy and whatever else its feed lists) and NYC Parks public
+   events. A source that fails (non-200, changed shape, nothing kept, failed
+   write) is an error under sources.<name>.error and a 502 for the run, never
+   zero events, and never stops the others. After a good fetch the source's rows
+   missing from this run are deleted; after a failed one only its rows not seen
+   for 24 hours are. A source only ever deletes its own rows. The first source
+   to own a dedupe_key keeps it.
    ========================================================================== */
 
 var Empower = typeof window !== "undefined" ? (window.Empower = window.Empower || {}) : {};
@@ -30,6 +34,9 @@ Empower.syncLocalEvents = (function () {
   var THROTTLE_MS = 30 * 60 * 1000;
   var MAX_PAGES = 10;
   var LUMA_URL = "https://api.lu.ma/discover/get-paginated-events?discover_place_api_id=discplace-Izx1rQVSh8njYpP&pagination_limit=50";
+  var KT_URL = "https://killingtonight.com/api/v1/cities/new-york";
+  var PARKS_URL = "https://data.cityofnewyork.us/resource/w3wp-dpdi.json";
+  var PARKS_LIMIT = 2000;
   var TABLE = "/rest/v1/local_events";
   var URL_BUDGET = 6000;
   var GATEWAY_TIMEOUT_MS = 5000;
@@ -156,19 +163,67 @@ Empower.syncLocalEvents = (function () {
     return found;
   }
 
-  async function writeKept(deps, cfg, rows) {
+  async function writeKept(deps, cfg, source, rows) {
     await dbCall(deps, cfg, "POST", "?on_conflict=source,source_id",
       { "content-type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" },
       JSON.stringify(rows), "upsert");
     var keep = "not.in.(" + rows.map(function (r) { return quoteId(r.source_id); }).join(",") + ")";
-    await dbCall(deps, cfg, "DELETE", "?source=eq.luma&source_id=" + encodeURIComponent(keep),
+    await dbCall(deps, cfg, "DELETE", "?source=eq." + encodeURIComponent(source) + "&source_id=" + encodeURIComponent(keep),
       { Prefer: "return=minimal" }, undefined, "delete of dropped events");
   }
 
-  async function deleteStale(deps, cfg, now) {
+  async function deleteStale(deps, cfg, source, now) {
     var cutoff = new Date(now.getTime() - DAY_MS).toISOString();
-    await dbCall(deps, cfg, "DELETE", "?source=eq.luma&last_seen_at=" + encodeURIComponent("lt." + cutoff),
+    await dbCall(deps, cfg, "DELETE", "?source=eq." + encodeURIComponent(source) + "&last_seen_at=" + encodeURIComponent("lt." + cutoff),
       { Prefer: "return=minimal" }, undefined, "delete of stale events");
+  }
+
+  /* ---------- The feeds ---------- */
+
+  // GETs a feed and returns its JSON, or throws naming the feed and what went wrong.
+  async function fetchJson(deps, url, label) {
+    var res;
+    try { res = await deps.fetch(url, { headers: { accept: "application/json" } }); }
+    catch (e) { throw new Error(label + " could not be reached: " + e.message); }
+    if (!res.ok) throw new Error(label + " answered HTTP " + res.status + ": the feed is down or changed. Check the feed by hand.");
+    try { return await res.json(); }
+    catch (e) { throw new Error(label + " answered something that is not JSON: the feed changed. Check the feed by hand."); }
+  }
+
+  // One feed read as rows: repeats inside the feed are counted, and a feed that keeps nothing is a failure.
+  function feedResult(label, part) {
+    var seenKeys = {};
+    var seenIds = {};
+    var rows = [];
+    var duplicates = 0;
+    part.rows.forEach(function (row) {
+      if (seenKeys[row.dedupe_key] || seenIds[row.source_id]) { duplicates += 1; return; }
+      seenKeys[row.dedupe_key] = true;
+      seenIds[row.source_id] = true;
+      rows.push(row);
+    });
+    if (rows.length === 0) {
+      throw new Error(label + " answered but kept no events out of " + part.fetched + ": refusing to treat that as zero events. Check the feed and the keep rule by hand.");
+    }
+    return { rows: rows, fetched: part.fetched, past_horizon: part.past_horizon, duplicates: duplicates, dropped: part.dropped };
+  }
+
+  // The whole New York feed in one call; the rules keep the next 14 days.
+  async function readKillingTonight(deps, now) {
+    var feed = await fetchJson(deps, KT_URL, "Killing Tonight");
+    return feedResult("Killing Tonight", Empower.localEvents.ktFeedToRows(feed, now));
+  }
+
+  // Only the window, asked of Socrata: events starting from now to now + 14 days, soonest first.
+  async function readParks(deps, now) {
+    var win = Empower.localEvents.parksWindow(now);
+    var where = "starttime >= '" + win.from + "' AND starttime < '" + win.to + "'";
+    var url = PARKS_URL + "?$where=" + encodeURIComponent(where) + "&$order=starttime&$limit=" + PARKS_LIMIT;
+    var events = await fetchJson(deps, url, "NYC Parks");
+    if (Array.isArray(events) && events.length >= PARKS_LIMIT) {
+      throw new Error("NYC Parks returned " + events.length + " events, the limit asked for: the window is cut short. Check the feed by hand.");
+    }
+    return feedResult("NYC Parks", Empower.localEvents.parksFeedToRows(events, now));
   }
 
   /* ---------- The Luma feed ---------- */
@@ -176,7 +231,6 @@ Empower.syncLocalEvents = (function () {
   // Pages the feed; returns the kept rows and counts, or throws with the reason.
   async function readLuma(deps, now) {
     var L = Empower.localEvents;
-    var send = deps.fetch;
     var horizon = now.getTime() + HORIZON_MS;
     var out = { rows: [], fetched: 0, past_horizon: 0, duplicates: 0, dropped: { sold_out: 0, not_open: 0, over_cap: 0, online: 0 } };
     var seenKeys = {};
@@ -185,13 +239,7 @@ Empower.syncLocalEvents = (function () {
 
     for (var pages = 0; pages < MAX_PAGES; pages++) {
       var url = LUMA_URL + (cursor ? "&pagination_cursor=" + encodeURIComponent(cursor) : "");
-      var res;
-      try { res = await send(url, { headers: { accept: "application/json" } }); }
-      catch (e) { throw new Error("Luma could not be reached: " + e.message); }
-      if (!res.ok) throw new Error("Luma answered HTTP " + res.status + ": the feed is down or changed. Check the feed by hand.");
-      var page;
-      try { page = await res.json(); }
-      catch (e) { throw new Error("Luma answered something that is not JSON: the feed changed. Check the feed by hand."); }
+      var page = await fetchJson(deps, url, "Luma");
 
       L.checkLumaPage(page);
       out.fetched += page.entries.length;
@@ -228,26 +276,39 @@ Empower.syncLocalEvents = (function () {
 
   /* ---------- The run ---------- */
 
-  async function syncLuma(deps, cfg, now, tick) {
+  var SOURCES = [
+    { name: "luma", label: "Luma", read: readLuma, drops: ["sold_out", "not_open", "over_cap", "online"] },
+    { name: "killingtonight", label: "Killing Tonight", read: readKillingTonight, drops: ["out_of_area", "no_start", "past", "no_price", "over_cap"] },
+    { name: "nycparks", label: "NYC Parks", read: readParks, drops: ["online", "out_of_area", "no_start", "past", "fee_mentioned"] }
+  ];
+
+  function zeroed(keys) {
+    var o = {};
+    keys.forEach(function (k) { o[k] = 0; });
+    return o;
+  }
+
+  // One source, start to finish. It never throws: its failure is its error, and its old rows older than 24 hours are removed.
+  async function syncSource(src, deps, cfg, now, tick) {
     var started = tick();
-    var res = { fetched: 0, kept: 0, dropped: { sold_out: 0, not_open: 0, over_cap: 0, online: 0 }, past_horizon: 0, duplicates: 0, error: null, duration_ms: 0, in_box_next_14d: 0 };
+    var res = { fetched: 0, kept: 0, dropped: zeroed(src.drops), past_horizon: 0, duplicates: 0, error: null, duration_ms: 0, in_box_next_14d: 0 };
     try {
-      var got = await readLuma(deps, now);
+      var got = await src.read(deps, now);
       res.fetched = got.fetched;
       res.dropped = got.dropped;
       res.past_horizon = got.past_horizon;
       res.duplicates = got.duplicates;
-      var taken = await keysOfOtherSources(deps, cfg, "luma", got.rows.map(function (r) { return r.dedupe_key; }));
+      var taken = await keysOfOtherSources(deps, cfg, src.name, got.rows.map(function (r) { return r.dedupe_key; }));
       var rows = got.rows.filter(function (r) { return !taken[r.dedupe_key]; });
       res.duplicates += got.rows.length - rows.length;
-      if (rows.length === 0) throw new Error("Every kept Luma event already belongs to another source: refusing to treat that as zero events. Check the sources by hand.");
-      await writeKept(deps, cfg, rows);
+      if (rows.length === 0) throw new Error("Every kept " + src.label + " event already belongs to another source: refusing to treat that as zero events. Check the sources by hand.");
+      await writeKept(deps, cfg, src.name, rows);
       res.kept = rows.length;
       res.in_box_next_14d = rows.filter(function (r) { return Empower.localEvents.inNycBox(r.lat, r.lng); }).length;
     } catch (e) {
       res.error = e.message;
-      res.dropped = { sold_out: 0, not_open: 0, over_cap: 0, online: 0 };
-      try { await deleteStale(deps, cfg, now); }
+      res.dropped = zeroed(src.drops);
+      try { await deleteStale(deps, cfg, src.name, now); }
       catch (e2) { res.error += "; the clean-up of stale events also failed: " + e2.message; }
     }
     res.duration_ms = tick() - started;
@@ -317,10 +378,16 @@ Empower.syncLocalEvents = (function () {
       }
     }
 
-    var luma = await syncLuma(deps, cfg, now, tick);
-    var seatgeek = { skipped: present(deps.env.SEATGEEK_CLIENT_ID) ? "SeatGeek source is not built yet" : "SEATGEEK_CLIENT_ID not set" };
-    var body = { sources: { luma: luma, seatgeek: seatgeek }, duration_ms: tick() - started };
-    return finish(luma.error ? 502 : 200, body);
+    // One after the other: a later source sees what an earlier one just wrote when it checks for duplicates.
+    var sources = {};
+    var failed = false;
+    for (var i = 0; i < SOURCES.length; i++) {
+      var got = await syncSource(SOURCES[i], deps, cfg, now, tick);
+      sources[SOURCES[i].name] = got;
+      if (got.error) failed = true;
+    }
+    sources.seatgeek = { skipped: present(deps.env.SEATGEEK_CLIENT_ID) ? "SeatGeek source is not built yet" : "SEATGEEK_CLIENT_ID not set" };
+    return finish(failed ? 502 : 200, { sources: sources, duration_ms: tick() - started });
   }
 
   return { handle: handle };

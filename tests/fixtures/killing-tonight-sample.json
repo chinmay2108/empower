@@ -1,0 +1,355 @@
+{
+ "version": "1",
+ "generated_at": "2026-12-06T17:03:05.633Z",
+ "attribution": "Listings from Killing Tonight (killingtonight.com). Link each show to its `url`.",
+ "city": {
+  "slug": "new-york",
+  "name": "New York",
+  "region": "NY",
+  "timezone": "America/New_York"
+ },
+ "shows": [
+  {
+   "id": "scraped:comedy-cellar-set-46499",
+   "name": "Rich Aronovitch, Alex English, Lynne Koplitz & more",
+   "start_local": "2026-12-06T13:30",
+   "price": null,
+   "url": "https://killingtonight.com/new-york/scraped%3Acomedy-cellar-set-46499",
+   "venue": {
+    "name": "Comedy Cellar - MacDougal Street",
+    "address": null,
+    "city": "New York",
+    "region": "NY"
+   }
+  },
+  {
+   "id": "ticketmaster:rZ7HnEZ1Afupu0",
+   "name": "The Second City Presents: Rudolph Runs Wild",
+   "start_local": "2026-12-06T15:00",
+   "price": {
+    "min": 37.15,
+    "max": 37.15,
+    "currency": "USD"
+   },
+   "url": "https://killingtonight.com/new-york/ticketmaster%3ArZ7HnEZ1Afupu0",
+   "venue": {
+    "name": "Brooklyn Improv (The Main Room)",
+    "address": null,
+    "city": "Brooklyn",
+    "region": "NY"
+   }
+  },
+  {
+   "id": "ticketmaster:rZ7HnEZ1A4vgGN",
+   "name": "The Sunday Reset ft. Reg Thomas, Nico Carney, Ayanna Dookie, Elle Orlando, and Chris Renois",
+   "start_local": "2026-12-06T19:00",
+   "price": {
+    "min": 20.37,
+    "max": 20.37,
+    "currency": "USD"
+   },
+   "url": "https://killingtonight.com/new-york/ticketmaster%3ArZ7HnEZ1A4vgGN",
+   "venue": {
+    "name": "Brooklyn Improv (The Main Room)",
+    "address": null,
+    "city": "Brooklyn",
+    "region": "NY"
+   }
+  },
+  {
+   "id": "scraped:new-york-comedy-club-2026-12-07-0030-jordan-rock-jack-finnegan-anthony-moore-carolina-m",
+   "name": "Jordan Rock, Jack Finnegan, Anthony Moore, Carolina Montesquieu",
+   "start_local": "2026-12-06T19:30",
+   "price": {
+    "min": 25,
+    "max": null,
+    "currency": "USD"
+   },
+   "url": "https://killingtonight.com/new-york/scraped%3Anew-york-comedy-club-2026-12-07-0030-jordan-rock-jack-finnegan-anthony-moore-carolina-m",
+   "venue": {
+    "name": "New York Comedy Club",
+    "address": null,
+    "city": "New York",
+    "region": "NY"
+   }
+  },
+  {
+   "id": "ticketmaster:rZ7HnEZ1Af8gf7",
+   "name": "Save The Last Mic",
+   "start_local": "2026-12-06T21:15",
+   "price": {
+    "min": 2.06,
+    "max": 2.06,
+    "currency": "USD"
+   },
+   "url": "https://killingtonight.com/new-york/ticketmaster%3ArZ7HnEZ1Af8gf7",
+   "venue": {
+    "name": "Brooklyn Improv (The Lab)",
+    "address": null,
+    "city": "Brooklyn",
+    "region": "NY"
+   }
+  },
+  {
+   "id": "scraped:new-york-comedy-club-2026-12-07-0245-new-jokes-newbies",
+   "name": "New Jokes & Newbies",
+   "start_local": "2026-12-06T21:45",
+   "price": {
+    "min": 9,
+    "max": null,
+    "currency": "USD"
+   },
+   "url": "https://killingtonight.com/new-york/scraped%3Anew-york-comedy-club-2026-12-07-0245-new-jokes-newbies",
+   "venue": {
+    "name": "New York Comedy Club on 4th Street",
+    "address": null,
+    "city": "New York",
+    "region": "NY"
+   }
+  },
+  {
+   "id": "scraped:new-york-comedy-club-2026-12-09-0000-jessica-kirson",
+   "name": "Jessica Kirson",
+   "start_local": "2026-12-08T19:00",
+   "price": {
+    "min": 35,
+    "max": null,
+    "currency": "USD"
+   },
+   "url": "https://killingtonight.com/new-york/scraped%3Anew-york-comedy-club-2026-12-09-0000-jessica-kirson",
+   "venue": {
+    "name": "New York Comedy Club",
+    "address": null,
+    "city": "New York",
+    "region": "NY"
+   }
+  },
+  {
+   "id": "scraped:rodney-s-comedy-club-2026-12-09-0100-midweek-crisis-featuring-maddy-smith-brendan-sagal",
+   "name": "MIDWEEK CRISIS FEATURING MADDY SMITH BRENDAN SAGALOW MIKE CANNON LUKAS MCRARY",
+   "start_local": "2026-12-08T20:00",
+   "price": {
+    "min": 15,
+    "max": null,
+    "currency": "USD"
+   },
+   "url": "https://killingtonight.com/new-york/scraped%3Arodney-s-comedy-club-2026-12-09-0100-midweek-crisis-featuring-maddy-smith-brendan-sagal",
+   "venue": {
+    "name": "Rodney's Comedy Club",
+    "address": null,
+    "city": "New York",
+    "region": "NY"
+   }
+  },
+  {
+   "id": "ticketmaster:rZ7HnEZ1A4eeAN",
+   "name": "Usual Suspects ft. Maddy Smith, Sienna Hubert-Ross, Eagle Witt, Jordan Rock, Shivani Dave, and more!",
+   "start_local": "2026-12-09T19:30",
+   "price": {
+    "min": 14.78,
+    "max": 14.78,
+    "currency": "USD"
+   },
+   "url": "https://killingtonight.com/new-york/ticketmaster%3ArZ7HnEZ1A4eeAN",
+   "venue": {
+    "name": "Brooklyn Improv (The Main Room)",
+    "address": null,
+    "city": "Brooklyn",
+    "region": "NY"
+   }
+  },
+  {
+   "id": "ticketmaster:rZ7HnEZ1Af88Jf",
+   "name": "Afters with Zahid Dewji ft. Daniela Mora, Jacob Williams, Jared Waters, Liz Zagone, and Jake Lemonade",
+   "start_local": "2026-12-09T21:15",
+   "price": {
+    "min": 19.34,
+    "max": 19.34,
+    "currency": "USD"
+   },
+   "url": "https://killingtonight.com/new-york/ticketmaster%3ArZ7HnEZ1Af88Jf",
+   "venue": {
+    "name": "Brooklyn Improv (The Lab)",
+    "address": null,
+    "city": "Brooklyn",
+    "region": "NY"
+   }
+  },
+  {
+   "id": "scraped:new-york-comedy-club-2026-12-12-0115-new-york-comedy-club-presents",
+   "name": "New York Comedy Club Presents",
+   "start_local": "2026-12-11T20:15",
+   "price": {
+    "min": 45,
+    "max": null,
+    "currency": "USD"
+   },
+   "url": "https://killingtonight.com/new-york/scraped%3Anew-york-comedy-club-2026-12-12-0115-new-york-comedy-club-presents",
+   "venue": {
+    "name": "New York Comedy Club on 4th Street",
+    "address": null,
+    "city": "New York",
+    "region": "NY"
+   }
+  },
+  {
+   "id": "scraped:new-york-comedy-club-2026-12-12-0215-new-york-comedy-club-presents",
+   "name": "New York Comedy Club Presents",
+   "start_local": "2026-12-11T21:15",
+   "price": {
+    "min": 45,
+    "max": null,
+    "currency": "USD"
+   },
+   "url": "https://killingtonight.com/new-york/scraped%3Anew-york-comedy-club-2026-12-12-0215-new-york-comedy-club-presents",
+   "venue": {
+    "name": "New York Comedy Club",
+    "address": null,
+    "city": "New York",
+    "region": "NY"
+   }
+  },
+  {
+   "id": "scraped:new-york-comedy-club-2026-12-13-0000-new-york-comedy-club-presents",
+   "name": "New York Comedy Club Presents",
+   "start_local": "2026-12-12T19:00",
+   "price": {
+    "min": 45,
+    "max": null,
+    "currency": "USD"
+   },
+   "url": "https://killingtonight.com/new-york/scraped%3Anew-york-comedy-club-2026-12-13-0000-new-york-comedy-club-presents",
+   "venue": {
+    "name": "New York Comedy Club",
+    "address": null,
+    "city": "New York",
+    "region": "NY"
+   }
+  },
+  {
+   "id": "scraped:comedy-cellar-set-46252",
+   "name": "The Dave Juskow Christmas Show",
+   "start_local": "2026-12-07T18:00",
+   "price": null,
+   "url": "https://killingtonight.com/new-york/scraped%3Acomedy-cellar-set-46252",
+   "venue": {
+    "name": "Comedy Cellar",
+    "address": null,
+    "city": "New York",
+    "region": "NY"
+   }
+  },
+  {
+   "id": "scraped:st-marks-comedy-club-2026-12-07-2300-mic-audience-drink-included-",
+   "name": "Mic — Audience (Drink Included)",
+   "start_local": "2026-12-07T18:00",
+   "price": null,
+   "url": "https://killingtonight.com/new-york/scraped%3Ast-marks-comedy-club-2026-12-07-2300-mic-audience-drink-included-",
+   "venue": {
+    "name": "St. Marks Comedy Club",
+    "address": null,
+    "city": "New York",
+    "region": "NY"
+   }
+  },
+  {
+   "id": "scraped:broadway-comedy-club-2026-12-08-0000-audrey-mora-daniel-geneen-brian-scott-mcfadden-mor",
+   "name": "Audrey Mora, Daniel Geneen, Brian Scott McFadden & more",
+   "start_local": "2026-12-07T19:00",
+   "price": null,
+   "url": "https://killingtonight.com/new-york/scraped%3Abroadway-comedy-club-2026-12-08-0000-audrey-mora-daniel-geneen-brian-scott-mcfadden-mor",
+   "venue": {
+    "name": "Broadway Comedy Club",
+    "address": null,
+    "city": "New York",
+    "region": "NY"
+   }
+  },
+  {
+   "id": "scraped:comedy-cellar-set-46304",
+   "name": "Colin Quinn Returns to The CQ Room",
+   "start_local": "2026-12-07T19:00",
+   "price": null,
+   "url": "https://killingtonight.com/new-york/scraped%3Acomedy-cellar-set-46304",
+   "venue": {
+    "name": "Comedy Cellar",
+    "address": null,
+    "city": "New York",
+    "region": "NY"
+   }
+  },
+  {
+   "id": "ticketmaster:k7vGF_GmgNXBz",
+   "name": "Ron Taylor",
+   "start_local": "2026-12-10T20:00",
+   "price": null,
+   "url": "https://killingtonight.com/new-york/ticketmaster%3Ak7vGF_GmgNXBz",
+   "venue": {
+    "name": "New Jersey Performing Arts Center",
+    "address": null,
+    "city": "Newark",
+    "region": "NJ"
+   }
+  },
+  {
+   "id": "ticketmaster:vv1AOvPfYGA18mil",
+   "name": "CHELSEA HANDLER: THE HIGH AND MIGHTY TOUR",
+   "start_local": "2026-12-12T19:00",
+   "price": null,
+   "url": "https://killingtonight.com/new-york/ticketmaster%3Avv1AOvPfYGA18mil",
+   "venue": {
+    "name": "Loew's Jersey Theatre",
+    "address": null,
+    "city": "Jersey City",
+    "region": "NJ"
+   }
+  },
+  {
+   "id": "ticketmaster:k7vGF_32TsH1E",
+   "name": "Matt Rogers: THIS TIME IT'S *REALLY* CHRISTMAS Tour",
+   "start_local": "2026-12-18",
+   "price": null,
+   "url": "https://killingtonight.com/new-york/ticketmaster%3Ak7vGF_32TsH1E",
+   "venue": {
+    "name": "Bowery Ballroom",
+    "address": null,
+    "city": "New York",
+    "region": "NY"
+   }
+  },
+  {
+   "id": "scraped:new-york-comedy-club-2027-01-01-2300-new-york-comedy-club-presents",
+   "name": "New York Comedy Club Presents",
+   "start_local": "2027-01-01T18:00",
+   "price": {
+    "min": 25,
+    "max": null,
+    "currency": "USD"
+   },
+   "url": "https://killingtonight.com/new-york/scraped%3Anew-york-comedy-club-2027-01-01-2300-new-york-comedy-club-presents",
+   "venue": {
+    "name": "New York Comedy Club on 4th Street",
+    "address": null,
+    "city": "New York",
+    "region": "NY"
+   }
+  },
+  {
+   "id": "scraped:new-york-comedy-club-2027-01-01-2315-new-york-comedy-club-presents",
+   "name": "New York Comedy Club Presents",
+   "start_local": "2027-01-01T18:15",
+   "price": {
+    "min": 20,
+    "max": null,
+    "currency": "USD"
+   },
+   "url": "https://killingtonight.com/new-york/scraped%3Anew-york-comedy-club-2027-01-01-2315-new-york-comedy-club-presents",
+   "venue": {
+    "name": "New York Comedy Club Upper West Side",
+    "address": null,
+    "city": "New York",
+    "region": "NY"
+   }
+  }
+ ]
+}
