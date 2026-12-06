@@ -8,31 +8,27 @@
    order:
      { kind: "thinking", text }   reasoning_content / reasoning deltas
      { kind: "text", text }       content deltas
-     { kind: "done", provider: "qwen" | "openrouter", model, finish }
+     { kind: "done", provider: "deepseek" | "openrouter", model, finish }
    finish is the stream's finish_reason ("stop", "length", ...), null when it
-   gave none, "other" when it is not a plain lowercase word. When OpenRouter
-   answered because Qwen failed, done also carries primary_failed: a short fixed
-   phrase for what Qwen did ("status 429", "connection error", "no first token
-   within 20 s", "its model thought but wrote no reply"), never a server's text.
-   Otherwise the field is absent.
+   gave none, "other" when it is not a plain lowercase word. When the backup
+   answered because the primary failed, done also carries primary_failed: a short
+   fixed phrase for what the primary did ("status 429", "connection error", "no
+   first token within 20 s", "its model thought but wrote no reply"), never a
+   server's text. Otherwise the field is absent.
 
-   Qwen Cloud's qwen4-max (QWEN_API_KEY, a Token Plan key) is tried first. It is
-   retried ONCE on OpenRouter (OPENROUTER_API_KEY) when it fails before its first
-   delta: the fetch throws, any non-2xx status (a credit-metered plan fails with
-   a 401, 403 or 429 for quota or rate as readily as a 5xx), or no first delta
-   within FIRST_TOKEN_MS. A reply that finishes with thinking and no text is not
-   a reply: Qwen's done is held back, one thinking line (BACKUP_LINE) says why
-   the wait goes on, and OpenRouter is asked the same way. Otherwise nothing is
-   retried once a delta has been yielded. With no QWEN_API_KEY, OpenRouter answers
-   directly. There is no canned reply: every failure is a NovaModelError
-   { code, message, next_step }:
-     qwen_not_configured     neither QWEN_API_KEY nor OPENROUTER_API_KEY is set
-     backup_not_configured   Qwen failed and OPENROUTER_API_KEY is missing (the
-                             message names what Qwen did)
-     no_reply                the last model asked finished with only thinking
-                             (Qwen's with no backup set, or OpenRouter's)
-     upstream_failed         both providers failed (statuses in the message), or a
-                             break after the first delta
+   Both models are on OpenRouter, one url and one key (OPENROUTER_API_KEY): the
+   primary is DeepSeek V4 Flash, the backup Qwen 3.7 Flash. The backup is asked
+   ONCE when the primary fails before its first delta: the fetch throws, any
+   non-2xx status (400, 401, 403, 429, 5xx), or no first delta within
+   FIRST_TOKEN_MS. A reply that finishes with thinking and no text is not a reply:
+   the primary's done is held back, one thinking line (BACKUP_LINE) says why the
+   wait goes on, and the backup is asked the same way. Otherwise nothing is
+   retried once a delta has been yielded. There is no canned reply: every failure
+   is a NovaModelError { code, message, next_step }:
+     not_configured          OPENROUTER_API_KEY is not set
+     no_reply                both models finished with only thinking
+     upstream_failed         both models failed (what each did is in the message),
+                             or a break after the first delta
      bad_stream              unparseable or unfinished SSE
    Keys go only in request headers. Nothing a server or a thrown error says is
    copied into a message, so no key can reach an error, a log or an event.
@@ -41,16 +37,15 @@
 var Empower = typeof window !== "undefined" ? (window.Empower = window.Empower || {}) : {};
 
 Empower.novaModel = (function () {
-  var QWEN_URL = "https://token-plan.maas.qwencloudapi.com/compatible-mode/v1/chat/completions";   // a Token Plan key works only here
-  var QWEN_MODEL = "qwen4-max";
   var OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
-  var OPENROUTER_MODEL = "qwen/qwen3.7-flash";
+  var DEEPSEEK_MODEL = "deepseek/deepseek-v4-flash";
+  var OPENROUTER_MODEL = "qwen/qwen3.7-flash";   // the backup
   var MAX_TOKENS = 2000;
   var FIRST_TOKEN_MS = 20000;   // no first delta by then: ask the backup
   var BACKUP_LINE = "\nAsking the backup model.\n";   // its own line in the thinking the user is watching
 
   var PROVIDERS = {
-    qwen: { url: QWEN_URL, model: QWEN_MODEL, label: "Qwen Cloud", secret: "QWEN_API_KEY" },
+    deepseek: { url: OPENROUTER_URL, model: DEEPSEEK_MODEL, label: "DeepSeek on OpenRouter", secret: "OPENROUTER_API_KEY" },
     openrouter: { url: OPENROUTER_URL, model: OPENROUTER_MODEL, label: "OpenRouter", secret: "OPENROUTER_API_KEY" }
   };
 
@@ -90,16 +85,12 @@ Empower.novaModel = (function () {
 
   function requestBody(provider, messages) {
     var p = PROVIDERS[provider];
-    if (!p) throw new Error("novaModel.requestBody: provider must be \"qwen\" or \"openrouter\".");
-    var body = { model: p.model, messages: messages, stream: true, max_tokens: MAX_TOKENS };
-    // Both models spend most of the budget on reasoning unless told not to, and each is told its own way; the two
-    // fields are measured, so neither goes to the other provider. Qwen probe 2026-12-06 (qwen4-max, enable_thinking
-    // false): 0 thinking deltas, first text in 2.3 s. OpenRouter probe 2026-12-05 (qwen/qwen3.7-flash): 3441 reasoning
-    // chars and 10.7 s for a one-line answer; with reasoning disabled, 0 reasoning and 1.2 s. The harness's fixed
-    // thinking lines still lead.
-    if (provider === "qwen") body.enable_thinking = false;
-    else body.reasoning = { enabled: false };
-    return body;
+    if (!p) throw new Error("novaModel.requestBody: provider must be \"deepseek\" or \"openrouter\".");
+    // Both models spend most of the budget on reasoning without this. OpenRouter probe 2026-12-05 (qwen/qwen3.7-flash):
+    // 3441 reasoning chars and 10.7 s for a one-line answer; with it, 0 reasoning and 1.2 s. DeepSeek probe 2026-12-06
+    // (deepseek/deepseek-v4-flash, the five T1.14 questions x2): 10/10 replies in 0.7-7.1 s, 0 thinking. The harness's
+    // fixed thinking lines still lead.
+    return { model: p.model, messages: messages, stream: true, max_tokens: MAX_TOKENS, reasoning: { enabled: false } };
   }
 
   function headers(key) {
@@ -217,61 +208,47 @@ Empower.novaModel = (function () {
     }
   }
 
-  /* No model wrote a reply. last: the Empty of the last model asked; first: how
-     Qwen went before OpenRouter was asked, or null when OpenRouter was not asked. */
+  /* Neither model wrote a reply. last: the Empty of the backup; first: how the primary went. */
   function noReply(last, first) {
-    var message = !first ? last.said() + ". The OpenRouter backup is not configured, so no other model was asked."
-      : first instanceof Empty ? "Neither model wrote a reply. " + first.said() + "; " + last.said() + "."
-      : last.said() + ". Qwen Cloud was not available (" + first.describe() + ").";
+    var message = first instanceof Empty ? "Neither model wrote a reply. " + first.said() + "; " + last.said() + "."
+      : last.said() + ". The primary model was not available (" + first.describe() + ").";
     return new NovaModelError("no_reply", message, "Ask again, or ask a shorter question.");
   }
 
   async function* stream(request, deps) {
     checkCall(request, deps);
     var messages = request.messages;
-    var hasBackup = present(deps.env.OPENROUTER_API_KEY);
-
-    var first;           // how Qwen failed
-    var primaryFailed;   // what done says about it: set only when Qwen was asked and failed
-    if (!present(deps.env.QWEN_API_KEY)) {
-      if (!hasBackup) {
-        throw new NovaModelError("qwen_not_configured", "QWEN_API_KEY is not set, and neither is OPENROUTER_API_KEY, so there is no model to call.",
-          "Set the function secret QWEN_API_KEY (and OPENROUTER_API_KEY for the backup), then retry.");
-      }
-      first = new Miss(null, "not configured");
-    } else {
-      try {
-        yield* attempt("qwen", messages, deps);
-        return;
-      } catch (e) {
-        if (!(e instanceof Miss)) throw e;
-        first = e;
-        primaryFailed = e.describe();
-      }
+    if (!present(deps.env.OPENROUTER_API_KEY)) {
+      throw new NovaModelError("not_configured", "OPENROUTER_API_KEY is not set, so there is no model to call.",
+        "Set the function secret OPENROUTER_API_KEY, then retry.");
     }
 
-    if (!hasBackup) {
-      if (first instanceof Empty) throw noReply(first, null);
-      throw new NovaModelError("backup_not_configured", "Qwen Cloud failed (" + first.describe() + ") and the OpenRouter backup is not configured, so nothing was retried.",
-        "Set the function secret OPENROUTER_API_KEY so a Qwen Cloud failure can fall back to OpenRouter, and check the Qwen key and its plan's quota.");
+    var first;   // how the primary failed
+    try {
+      yield* attempt("deepseek", messages, deps);
+      return;
+    } catch (e) {
+      if (!(e instanceof Miss)) throw e;
+      first = e;
     }
+    var primaryFailed = first.describe();
+
     if (first instanceof Empty) yield { kind: "thinking", text: BACKUP_LINE };
     try {
       for await (var event of attempt("openrouter", messages, deps)) {
-        if (event.kind === "done" && primaryFailed) event = { kind: "done", provider: event.provider, model: event.model, finish: event.finish, primary_failed: primaryFailed };
+        if (event.kind === "done") event = { kind: "done", provider: event.provider, model: event.model, finish: event.finish, primary_failed: primaryFailed };
         yield event;
       }
     } catch (e) {
       if (!(e instanceof Miss)) throw e;
       if (e instanceof Empty) throw noReply(e, first);
-      throw new NovaModelError("upstream_failed", "Both model providers failed. Qwen Cloud: " + first.describe() + ". OpenRouter: " + e.describe() + ".",
-        "Try again in a minute. If it keeps failing, check the Qwen key's plan and the OpenRouter key's credit.");
+      throw new NovaModelError("upstream_failed", "Both models failed. " + PROVIDERS.deepseek.label + ": " + first.describe() + ". " + PROVIDERS.openrouter.label + ": " + e.describe() + ".",
+        "Try again in a minute. If it keeps failing, check the OpenRouter key's credit.");
     }
   }
 
   return {
-    QWEN_URL: QWEN_URL, QWEN_MODEL: QWEN_MODEL,
-    OPENROUTER_URL: OPENROUTER_URL, OPENROUTER_MODEL: OPENROUTER_MODEL,
+    OPENROUTER_URL: OPENROUTER_URL, DEEPSEEK_MODEL: DEEPSEEK_MODEL, OPENROUTER_MODEL: OPENROUTER_MODEL,
     MAX_TOKENS: MAX_TOKENS, FIRST_TOKEN_MS: FIRST_TOKEN_MS, BACKUP_LINE: BACKUP_LINE,
     NovaModelError: NovaModelError, requestBody: requestBody, stream: stream
   };

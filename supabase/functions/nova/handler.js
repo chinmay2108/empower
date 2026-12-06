@@ -3,7 +3,7 @@
 
    handle(request, deps) -> Promise<Response>, deps = { env, fetch, now, log, model }:
      env    the settings the platform gives the function (SUPABASE_URL and the
-            model keys QWEN_API_KEY, OPENROUTER_API_KEY)
+            model key OPENROUTER_API_KEY)
      fetch  the global fetch (or a stub)
      now    a Date: the moment the fact sheet is "as of"
      log    log(name, details): details hold codes, statuses and counts (and
