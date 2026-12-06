@@ -1,5 +1,5 @@
 /* ==========================================================================
-   local-events.js: turn public event feeds (Luma, Killing Tonight, NYC Parks, Volo)
+   local-events.js: turn public event feeds (Luma, Killing Tonight, NYC Parks, Volo, MahjMahj)
    into local_events rows
 
    Pure functions, no network, no DOM, no clock ("now" is passed in). The
@@ -15,7 +15,9 @@
    title or description mentions a fee, admission, tickets, a cost or a $ amount.
    Volo (pickup games, drop-ins, leagues' classes and events) lists price in
    cents and open spots: a row with no spots left, or no readable price, is
-   dropped. Nothing is filtered by category.
+   dropped. MahjMahj (mahjong events) lists the events but gets their times,
+   place, status and price from the Eventbrite API, never from its own
+   (wrong) times. Nothing is filtered by category.
    ========================================================================== */
 
 var Empower = typeof window !== "undefined" ? (window.Empower = window.Empower || {}) : {};
@@ -499,6 +501,137 @@ Empower.localEvents = (function () {
     return tally(items, now, voloVerdict, voloItemToRow, { out_of_area: 0, no_start: 0, past: 0, full: 0, over_cap: 0 });
   }
 
+  /* ---------- MahjMahj (mahjong events; the times come from the Eventbrite API) ---------- */
+
+  var DAY_MS = 24 * 60 * 60 * 1000;
+  var MAHJ_ID = /-(\d{9,})(?:[/?#].*)?$/;
+
+  // Every schema.org Event in the page's ld+json blocks, as { eventbriteId, name, url, venueName, address, startDate }. The listing's startDate has the right day and the wrong time, so it is kept only to pick the day: never as a start. A page with no event is a failure, never zero listings.
+  function mahjParseEvents(html) {
+    var out = [];
+    var re = /<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
+    var m;
+    var text = typeof html === "string" ? html : "";
+    while ((m = re.exec(text))) {
+      var data;
+      try { data = JSON.parse(m[1]); } catch (e) { continue; }
+      [].concat(data, data && data["@graph"] ? data["@graph"] : []).forEach(function (ev) {
+        if (!ev || ev["@type"] !== "Event" || typeof ev.url !== "string") return;
+        var id = MAHJ_ID.exec(ev.url);
+        if (!id) return;
+        var loc = ev.location || {};
+        var a = loc.address || {};
+        out.push({
+          eventbriteId: id[1],
+          name: String(ev.name || ""),
+          url: ev.url,
+          venueName: String(loc.name || ""),
+          address: [a.streetAddress, a.addressLocality, a.addressRegion].filter(Boolean).join(", "),
+          startDate: typeof ev.startDate === "string" ? ev.startDate : null
+        });
+      });
+    }
+    if (!out.length) throw new Error("MahjMahj's page has no events: the page shape changed or the list is empty. Check the page by hand.");
+    return out;
+  }
+
+  // The listings worth an Eventbrite call: dated from a day before now to a day after the 14-day window (the date is right, the hour is not), plus any with no readable date.
+  function mahjListingsInWindow(listings, now) {
+    return listings.filter(function (l) {
+      var day = Date.parse(String(l.startDate || "").slice(0, 10) + "T00:00:00Z");
+      return isNaN(day) || (day >= now.getTime() - DAY_MS && day < now.getTime() + HORIZON_MS + DAY_MS);
+    });
+  }
+
+  function mahjVenue(eb) {
+    return (eb && eb.venue) || {};
+  }
+
+  // Eventbrite writes coordinates as strings.
+  function mahjCoord(v) {
+    var n = typeof v === "string" ? parseFloat(v) : v;
+    return typeof n === "number" && isFinite(n) ? n : null;
+  }
+
+  function mahjAddress(eb) {
+    return String(((mahjVenue(eb).address) || {}).localized_address_display || "");
+  }
+
+  // Lowest ticket price in cents, US dollars only; null when none is listed.
+  function mahjPriceCents(eb) {
+    var p = ((eb && eb.ticket_availability) || {}).minimum_ticket_price;
+    if (!p || typeof p.value !== "number" || !isFinite(p.value) || p.value < 0) return null;
+    if (p.currency && String(p.currency).toUpperCase() !== "USD") return null;
+    return Math.round(p.value);
+  }
+
+  function mahjStart(eb) {
+    var ms = Date.parse(eb && eb.start && eb.start.utc);
+    return isNaN(ms) ? null : new Date(ms).toISOString();
+  }
+
+  /*
+   * mahjVerdict(listing, eb, now): { keep: true } or { keep: false, reason },
+   * eb being Eventbrite's answer for the listing's event (null when it has
+   * none: no_start). reason is the first failing test of out_of_area (the venue is not in
+   * NY, or its coordinates are outside the New York box: Hoboken is out),
+   * no_start (no start.utc), online, cancelled (status neither live nor
+   * started), past, past_horizon, sold_out (sold out, or no tickets on sale),
+   * over_cap (more than $40; no readable price is over_cap too).
+   */
+  function mahjVerdict(listing, eb, now) {
+    if (!eb) return { keep: false, reason: "no_start" };
+    var v = mahjVenue(eb);
+    var inNy = (v.address && v.address.region === "NY") || /, NY(?: |$)/.test(mahjAddress(eb));
+    if (!inNy || !inNycBox(mahjCoord(v.latitude), mahjCoord(v.longitude))) return { keep: false, reason: "out_of_area" };
+    var start = mahjStart(eb);
+    if (!start) return { keep: false, reason: "no_start" };
+    if (eb.online_event) return { keep: false, reason: "online" };
+    if (eb.status !== "live" && eb.status !== "started") return { keep: false, reason: "cancelled" };
+    var when = windowReason(start, now);
+    if (when) return { keep: false, reason: when };
+    var t = eb.ticket_availability || {};
+    if (t.is_sold_out === true || t.has_available_tickets === false) return { keep: false, reason: "sold_out" };
+    var cents = mahjPriceCents(eb);
+    if (cents === null || cents > PRICE_CAP_CENTS) return { keep: false, reason: "over_cap" };
+    return { keep: true };
+  }
+
+  // One kept event as a local_events row. MahjMahj has no page per event, so the link is the listing's own url (the Eventbrite page MahjMahj links to); the time is Eventbrite's, never the listing's.
+  function mahjToRow(listing, eb, now) {
+    var v = mahjVenue(eb);
+    var start = mahjStart(eb);
+    var endMs = Date.parse(eb.end && eb.end.utc);
+    var cents = mahjPriceCents(eb);
+    var venue = v.name || listing.venueName || "";
+    return {
+      source: "mahjmahj",
+      source_id: String(listing.eventbriteId),
+      title: listing.name,
+      venue: venue,
+      address: mahjAddress(eb),
+      url: listing.url,
+      availability: "open",
+      starts_at: start,
+      ends_at: isNaN(endMs) ? null : new Date(Math.max(endMs, Date.parse(start))).toISOString(),
+      lat: mahjCoord(v.latitude),
+      lng: mahjCoord(v.longitude),
+      min_price_cents: cents,
+      is_free: cents === 0,
+      dedupe_key: dedupeKey(venue, start, listing.name),
+      last_seen_at: new Date(now).toISOString()
+    };
+  }
+
+  // The listings with Eventbrite's answer for each (ebById, keyed by event id; a missing one is no_start), counted like every feed.
+  function mahjFeedToRows(listings, ebById, now) {
+    var pairs = listings.map(function (l) { return { listing: l, eb: (ebById && ebById[l.eventbriteId]) || null }; });
+    return tally(pairs, now,
+      function (p, n) { return mahjVerdict(p.listing, p.eb, n); },
+      function (p, n) { return mahjToRow(p.listing, p.eb, n); },
+      { out_of_area: 0, no_start: 0, online: 0, cancelled: 0, past: 0, sold_out: 0, over_cap: 0 });
+  }
+
   return {
     checkLumaPage: checkLumaPage,
     lumaVerdict: lumaVerdict,
@@ -513,6 +646,11 @@ Empower.localEvents = (function () {
     voloVerdict: voloVerdict,
     voloItemToRow: voloItemToRow,
     voloFeedToRows: voloFeedToRows,
+    mahjParseEvents: mahjParseEvents,
+    mahjListingsInWindow: mahjListingsInWindow,
+    mahjVerdict: mahjVerdict,
+    mahjToRow: mahjToRow,
+    mahjFeedToRows: mahjFeedToRows,
     parksWindow: parksWindow,
     nyLocalToIso: nyLocalToIso,
     normaliseText: normaliseText,

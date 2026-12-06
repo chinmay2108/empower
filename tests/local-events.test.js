@@ -611,3 +611,120 @@ test("voloFeedToRows refuses a changed answer instead of returning zero rows", (
   assert.throws(() => le.voloFeedToRows({ data: { discover_daily: [] } }, NOW), /no events/);
   assert.throws(() => le.voloFeedToRows({ data: { discover_daily: [{ event_start_date: "2026-12-06T15:30:00Z" }] } }, NOW), /_id/);
 });
+
+/* ---------- MahjMahj (mahjong events; times from the Eventbrite API) ---------- */
+
+const fs = require("node:fs");
+const path = require("node:path");
+const MAHJ_HTML = fs.readFileSync(path.join(__dirname, "fixtures", "mahjmahj-page.html"), "utf8");
+const EB = require("./fixtures/eventbrite-events.json");
+let MAHJ_CACHE = null;
+const mahjAll = () => (MAHJ_CACHE = MAHJ_CACHE || le.mahjParseEvents(MAHJ_HTML));
+const mahjById = (id) => mahjAll().find((l) => l.eventbriteId === id);
+const MAHJ_NOW = NOW; // 2026-12-05T12:00Z; the window ends 2026-12-19T12:00Z
+
+test("MahjMahj: the page's 20 ld+json events are parsed, with the Eventbrite id taken from the url", () => {
+  assert.equal(mahjAll().length, 20);
+  const m = mahjById("2005043484035");
+  assert.equal(m.name, "Monday Mahjong");
+  assert.equal(m.url, "https://www.eventbrite.com/e/monday-mahjong-tickets-2005043484035");
+  assert.equal(m.venueName, "The Living Room (45 W 8th)");
+  assert.equal(m.address, "45 West 8th Street, New York, NY");
+  mahjAll().forEach((l) => assert.match(l.eventbriteId, /^\d{9,}$/));
+});
+
+test("MahjMahj: a page with no Event record is a failure, never zero listings", () => {
+  assert.throws(() => le.mahjParseEvents("<html><body>nothing</body></html>"), /no events/i);
+  assert.throws(() => le.mahjParseEvents('<script type="application/ld+json">{"@type":"Organization"}</script>'), /no events/i);
+  assert.throws(() => le.mahjParseEvents(null), /no events/i);
+});
+
+test("MahjMahj: the listing's own startDate (16:00, no zone) is never used: the start is Eventbrite's start.utc", () => {
+  const m = mahjById("2005043484035");
+  assert.match(m.startDate, /T16:00:00$/); // kept only to pick the day to ask about
+  const row = le.mahjToRow(m, EB["2005043484035"], MAHJ_NOW);
+  assert.equal(row.starts_at, "2026-12-07T23:30:00.000Z"); // 18:30 New York, start.local
+  assert.equal(row.ends_at, "2026-12-08T01:30:00.000Z");
+});
+
+test("MahjMahj: verdicts over the real 20, at 2026-12-05 12:00Z", () => {
+  const reason = (id) => le.mahjVerdict(mahjById(id), EB[id], MAHJ_NOW);
+  assert.deepEqual(reason("2005043484035"), { keep: false, reason: "sold_out" }); // no tickets available
+  assert.deepEqual(reason("2005206045260"), { keep: false, reason: "over_cap" }); // $65.87
+  assert.deepEqual(reason("2004810563363"), { keep: false, reason: "out_of_area" }); // Hoboken, NJ
+  assert.deepEqual(reason("2005086832692"), { keep: false, reason: "sold_out" });
+  assert.deepEqual(reason("1802295497349"), { keep: true }); // $12.51
+  assert.deepEqual(reason("1986451699507"), { keep: true }); // $0
+  assert.deepEqual(reason("2005494245274"), { keep: true }); // exactly $40.00
+  assert.deepEqual(reason("2005657589842"), { keep: false, reason: "past_horizon" }); // Dec 21
+});
+
+test("MahjMahj: the whole feed counts kept and dropped by reason", () => {
+  const f = le.mahjFeedToRows(mahjAll(), EB, MAHJ_NOW);
+  assert.equal(f.fetched, 20);
+  assert.equal(f.kept, 6);
+  assert.equal(f.rows.length, 6);
+  assert.deepEqual(f.dropped, { out_of_area: 4, no_start: 0, online: 0, cancelled: 0, past: 0, sold_out: 3, over_cap: 2 }); // 4 New Jersey listings, 2 of them inside the window
+  assert.equal(f.past_horizon, 5);
+});
+
+test("MahjMahj: a listing Eventbrite could not time (no answer, or no start.utc) is no_start", () => {
+  const m = mahjById("1802295497349");
+  assert.deepEqual(le.mahjVerdict(m, null, MAHJ_NOW), { keep: false, reason: "no_start" });
+  const noUtc = clone(EB["1802295497349"]);
+  delete noUtc.start.utc;
+  assert.deepEqual(le.mahjVerdict(m, noUtc, MAHJ_NOW), { keep: false, reason: "no_start" });
+});
+
+test("MahjMahj: online, cancelled, past, sold out and over the cap are each dropped on their own", () => {
+  const m = mahjById("1802295497349");
+  const v = (edit) => { const eb = clone(EB["1802295497349"]); edit(eb); return le.mahjVerdict(m, eb, MAHJ_NOW); };
+  assert.deepEqual(v(() => {}), { keep: true });
+  assert.deepEqual(v((e) => { e.online_event = true; }), { keep: false, reason: "online" });
+  assert.deepEqual(v((e) => { e.status = "canceled"; }), { keep: false, reason: "cancelled" });
+  assert.deepEqual(v((e) => { e.status = "started"; }), { keep: true });
+  assert.deepEqual(v((e) => { e.start.utc = "2026-12-05T11:00:00Z"; }), { keep: false, reason: "past" });
+  assert.deepEqual(v((e) => { e.ticket_availability.is_sold_out = true; }), { keep: false, reason: "sold_out" });
+  assert.deepEqual(v((e) => { e.ticket_availability.has_available_tickets = false; }), { keep: false, reason: "sold_out" });
+  assert.deepEqual(v((e) => { e.ticket_availability.minimum_ticket_price.value = 4000; }), { keep: true });
+  assert.deepEqual(v((e) => { e.ticket_availability.minimum_ticket_price.value = 4001; }), { keep: false, reason: "over_cap" });
+  assert.deepEqual(v((e) => { e.ticket_availability.minimum_ticket_price = null; }), { keep: false, reason: "over_cap" }); // no price: never assumed cheap
+});
+
+test("MahjMahj: a New York address with coordinates outside the box is out_of_area", () => {
+  const m = mahjById("1802295497349");
+  const eb = clone(EB["1802295497349"]);
+  eb.venue.latitude = "41.5";
+  assert.deepEqual(le.mahjVerdict(m, eb, MAHJ_NOW), { keep: false, reason: "out_of_area" });
+  const none = clone(EB["1802295497349"]);
+  none.venue = null;
+  assert.deepEqual(le.mahjVerdict(m, none, MAHJ_NOW), { keep: false, reason: "out_of_area" });
+});
+
+test("MahjMahj: a kept event becomes a row linked to the MahjMahj listing's url, with Eventbrite's start", () => {
+  const m = mahjById("1802295497349");
+  const eb = EB["1802295497349"];
+  const row = le.mahjToRow(m, eb, MAHJ_NOW);
+  assert.equal(row.source, "mahjmahj");
+  assert.equal(row.source_id, "1802295497349");
+  assert.equal(row.title, m.name);
+  assert.equal(row.venue, eb.venue.name);
+  assert.equal(row.address, eb.venue.address.localized_address_display);
+  assert.equal(row.lat, parseFloat(eb.venue.latitude));
+  assert.equal(row.lng, parseFloat(eb.venue.longitude));
+  assert.equal(row.url, m.url);
+  assert.equal(row.starts_at, "2026-12-08T22:00:00.000Z"); // 17:00 New York
+  assert.equal(row.availability, "open");
+  assert.equal(row.min_price_cents, 1251);
+  assert.equal(row.is_free, false);
+  assert.equal(row.dedupe_key, le.dedupeKey(row.venue, row.starts_at, row.title));
+  assert.equal(row.last_seen_at, MAHJ_NOW.toISOString());
+  assert.equal(le.mahjToRow(mahjById("1986451699507"), EB["1986451699507"], MAHJ_NOW).is_free, true);
+});
+
+test("MahjMahj: only listings dated inside the window (a day of slack each side) are asked about", () => {
+  const inside = le.mahjListingsInWindow(mahjAll(), MAHJ_NOW);
+  assert.equal(inside.length, 13); // Dec 7 .. Dec 17; Dec 21 and later are out
+  assert.equal(le.mahjListingsInWindow(mahjAll(), new Date("2026-12-30T12:00:00Z")).length, 3); // Jan 5, Jan 6 and Jan 14
+  assert.equal(le.mahjListingsInWindow([{ eventbriteId: "1" }], MAHJ_NOW).length, 1, "no date: ask anyway");
+});

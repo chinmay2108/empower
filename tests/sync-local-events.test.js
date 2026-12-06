@@ -21,6 +21,8 @@ const PAGE = require("./fixtures/luma-nyc-page.json");
 const KT = require("./fixtures/killing-tonight-sample.json");
 const PARKS = require("./fixtures/nyc-parks-sample.json");
 const VOLO = require("./fixtures/volo-sample.json");
+const MAHJ_HTML = require("node:fs").readFileSync(require("node:path").join(__dirname, "fixtures", "mahjmahj-page.html"), "utf8");
+const EB = require("./fixtures/eventbrite-events.json");
 const NOW = new Date("2026-12-05T12:00:00Z");
 const DAY = 24 * 60 * 60 * 1000;
 const HORIZON_MS = NOW.getTime() + 14 * DAY;
@@ -30,13 +32,15 @@ const SECRET = "sb_" + "secret_" + "f".repeat(31);
 const SECRET_OTHER = "sb_" + "secret_" + "g".repeat(33);
 const PUBLISHABLE = "sb_" + "publishable_" + "p".repeat(29);
 const ANON = "eyJTESTONLY.anon.token";
-const KEY_VALUES = [SECRET, SECRET_OTHER, PUBLISHABLE, ANON];
+const EB_TOKEN = "EBTESTONLY" + "-private-" + "t".repeat(16);
+const KEY_VALUES = [SECRET, SECRET_OTHER, PUBLISHABLE, ANON, EB_TOKEN];
 
 const ENV = {
   SUPABASE_URL: "https://example-project.supabase.co",
   SUPABASE_SECRET_KEYS: JSON.stringify({ default: SECRET, other: SECRET_OTHER }),
   SUPABASE_PUBLISHABLE_KEYS: JSON.stringify({ default: PUBLISHABLE }),
-  SUPABASE_ANON_KEY: ANON
+  SUPABASE_ANON_KEY: ANON,
+  EVENTBRITE_PRIVATE_TOKEN: EB_TOKEN
 };
 
 const KEPT = le.lumaPageToRows(PAGE, NOW);
@@ -48,6 +52,10 @@ const VOLO_KEPT = Object.assign({}, VOLO_FEED, { rows: VOLO_FEED.rows.filter((r,
 const KT_URL = "https://killingtonight.com/api/v1/cities/new-york";
 const PARKS_URL = "https://data.cityofnewyork.us/resource/w3wp-dpdi.json";
 const VOLO_URL = "https://www.volosports.com/hapi/v1/graphql";
+const MAHJ_URL = "https://mahjmahj.co/events/new-york";
+const EB_API = "https://www.eventbriteapi.com/v3/events/";
+// The sync asks about the listings dated inside the window only (13 of the page's 20).
+const MAHJ_FEED = le.mahjFeedToRows(le.mahjListingsInWindow(le.mahjParseEvents(MAHJ_HTML), NOW), EB, NOW);
 
 function req(apikey) {
   const headers = {};
@@ -83,6 +91,8 @@ function makeFetch(opts) {
   let ktN = 0;
   let parksN = 0;
   let voloN = 0;
+  let mahjN = 0;
+  let ebN = 0;
   const fn = async function (url, init) {
     init = init || {};
     const call = { url: String(url), method: init.method || "GET", headers: init.headers || {}, body: init.body, signal: init.signal };
@@ -107,6 +117,17 @@ function makeFetch(opts) {
       if (opts.volo) return opts.volo(call.url, n, call);
       return jsonResponse(200, VOLO);
     }
+    if (call.url === MAHJ_URL) {
+      const n = mahjN++;
+      if (opts.mahj) return opts.mahj(call.url, n, call);
+      return new Response(MAHJ_HTML, { status: 200, headers: { "content-type": "text/html" } });
+    }
+    if (call.url.startsWith(EB_API)) {
+      const n = ebN++;
+      if (opts.eb) { const r = opts.eb(call.url, n, call); if (r) return r; }
+      const id = /\/events\/(\d+)\//.exec(call.url)[1];
+      return EB[id] ? jsonResponse(200, EB[id]) : jsonResponse(404, { error: "NOT_FOUND" });
+    }
     if (call.url === ENV.SUPABASE_URL + "/auth/v1/settings") {
       if (opts.gateway) return opts.gateway(call);
       return jsonResponse(401, {});
@@ -130,6 +151,8 @@ function makeFetch(opts) {
   fn.kt = () => calls.filter((c) => c.url === KT_URL);
   fn.parks = () => calls.filter((c) => c.url.startsWith(PARKS_URL));
   fn.volo = () => calls.filter((c) => c.url === VOLO_URL);
+  fn.mahj = () => calls.filter((c) => c.url === MAHJ_URL);
+  fn.eb = () => calls.filter((c) => c.url.startsWith(EB_API));
   // The database writes of one source (luma unless named): an upsert by the source in its rows, a delete by source=eq.<source>.
   const isDb = (c) => c.url.startsWith(ENV.SUPABASE_URL + "/rest/v1/local_events");
   fn.upserts = (source) => calls.filter((c) => isDb(c) && c.method === "POST" && JSON.parse(c.body)[0].source === (source || "luma"));
@@ -182,8 +205,8 @@ test("neither anon nor publishable key: 500 naming both", async () => {
 });
 
 test("either public key alone is enough", async () => {
-  const onlyAnon = { SUPABASE_URL: ENV.SUPABASE_URL, SUPABASE_SECRET_KEYS: ENV.SUPABASE_SECRET_KEYS, SUPABASE_ANON_KEY: ANON };
-  const onlyPub = { SUPABASE_URL: ENV.SUPABASE_URL, SUPABASE_SECRET_KEYS: ENV.SUPABASE_SECRET_KEYS, SUPABASE_PUBLISHABLE_KEYS: ENV.SUPABASE_PUBLISHABLE_KEYS };
+  const onlyAnon = { SUPABASE_URL: ENV.SUPABASE_URL, SUPABASE_SECRET_KEYS: ENV.SUPABASE_SECRET_KEYS, SUPABASE_ANON_KEY: ANON, EVENTBRITE_PRIVATE_TOKEN: EB_TOKEN };
+  const onlyPub = { SUPABASE_URL: ENV.SUPABASE_URL, SUPABASE_SECRET_KEYS: ENV.SUPABASE_SECRET_KEYS, SUPABASE_PUBLISHABLE_KEYS: ENV.SUPABASE_PUBLISHABLE_KEYS, EVENTBRITE_PRIVATE_TOKEN: EB_TOKEN };
   assert.equal((await run(SECRET, { env: onlyAnon })).status, 200);
   assert.equal((await run(SECRET, { env: onlyPub })).status, 200);
 });
@@ -663,7 +686,7 @@ test("all four sources run and the body names every source", async () => {
   const r = await run(SECRET, { fetchOpts: { luma: () => jsonResponse(200, lastPage) } });
   assert.equal(r.status, 200);
   assert.deepEqual(Object.keys(r.body), ["sources", "duration_ms"]);
-  assert.deepEqual(Object.keys(r.body.sources), ["luma", "killingtonight", "nycparks", "volo", "seatgeek"]);
+  assert.deepEqual(Object.keys(r.body.sources), ["luma", "killingtonight", "nycparks", "volo", "mahjmahj", "seatgeek"]);
   assert.deepEqual(r.body.sources.seatgeek, { skipped: "SEATGEEK_CLIENT_ID not set" });
 
   const kt = r.body.sources.killingtonight;
@@ -827,7 +850,7 @@ test("two Killing Tonight shows with one dedupe_key keep one row", async () => {
 test("Volo is the fourth source: counts match the rules, rows are written, the body names it before seatgeek", async () => {
   const r = await run(SECRET);
   assert.equal(r.status, 200);
-  assert.deepEqual(Object.keys(r.body.sources), ["luma", "killingtonight", "nycparks", "volo", "seatgeek"]);
+  assert.deepEqual(Object.keys(r.body.sources), ["luma", "killingtonight", "nycparks", "volo", "mahjmahj", "seatgeek"]);
   const volo = r.body.sources.volo;
   assert.deepEqual(Object.keys(volo).sort(), SOURCE_KEYS);
   assert.equal(volo.error, null);
@@ -889,4 +912,80 @@ test("the other sources failing does not stop Volo", async () => {
   assert.equal(r.status, 502);
   assert.equal(r.body.sources.volo.error, null);
   assertWritten(r, "volo", VOLO_KEPT);
+});
+
+/* ---------- MahjMahj: the fifth source, times from the Eventbrite API ---------- */
+
+test("MahjMahj is the fifth source: counts match the rules and the rows are written", async () => {
+  const r = await run(SECRET);
+  assert.equal(r.status, 200);
+  const m = r.body.sources.mahjmahj;
+  assert.deepEqual(Object.keys(m).sort(), SOURCE_KEYS);
+  assert.equal(m.error, null);
+  assert.equal(m.fetched, 13);
+  assert.equal(m.kept, 6);
+  assert.equal(m.kept, MAHJ_FEED.rows.length);
+  assert.ok(m.kept > 0);
+  assert.deepEqual(m.dropped, MAHJ_FEED.dropped);
+  assertWritten(r, "mahjmahj", MAHJ_FEED);
+  assertNoKeys(r);
+});
+
+test("MahjMahj: one page fetch, then one Eventbrite call per listing inside the window, the token on the Authorization header only", async () => {
+  const r = await run(SECRET);
+  assert.equal(r.fetch.mahj().length, 1);
+  const calls = r.fetch.eb();
+  assert.equal(calls.length, 13);
+  assert.ok(calls.length <= 30);
+  calls.forEach((c) => {
+    assert.equal(c.method, "GET");
+    assert.match(c.url, /^https:\/\/www\.eventbriteapi\.com\/v3\/events\/\d{9,}\/\?expand=ticket_availability,venue$/);
+    assert.equal(c.headers.Authorization, "Bearer " + EB_TOKEN);
+    assert.equal(c.url.includes(EB_TOKEN), false);
+  });
+});
+
+test("MahjMahj: no EVENTBRITE_PRIVATE_TOKEN is that source's 'not configured' error, and the others are unaffected", async () => {
+  const baseline = await run(SECRET);
+  const env = Object.assign({}, ENV);
+  delete env.EVENTBRITE_PRIVATE_TOKEN;
+  const r = await run(SECRET, { env });
+  assert.equal(r.status, 502);
+  assert.match(r.body.sources.mahjmahj.error, /not configured/);
+  assert.equal(r.body.sources.mahjmahj.kept, 0);
+  assert.equal(r.fetch.eb().length, 0, "no call is made without a token");
+  ["luma", "killingtonight", "nycparks", "volo"].forEach((name) => {
+    assert.equal(r.body.sources[name].error, null);
+    assert.equal(r.body.sources[name].kept, baseline.body.sources[name].kept);
+  });
+  assertOnly24hDeleteOf(r, "mahjmahj");
+  assertNoKeys(r);
+});
+
+test("MahjMahj failing (page down, a bad token, no events on the page) is its own error and never stops the others", async () => {
+  const baseline = await run(SECRET);
+  for (const opts of [
+    { mahj: () => jsonResponse(500, {}) },
+    { mahj: () => new Response("<html>moved</html>", { status: 200 }) },
+    { eb: () => jsonResponse(401, { error: "INVALID_AUTH", error_description: "The OAuth token you provided was invalid." }) },
+    { eb: () => { throw new TypeError("network down"); } }
+  ]) {
+    const r = await run(SECRET, { fetchOpts: opts });
+    assert.equal(r.status, 502);
+    assert.ok(r.body.sources.mahjmahj.error);
+    assert.equal(r.body.sources.mahjmahj.kept, 0);
+    ["luma", "killingtonight", "nycparks", "volo"].forEach((name) => {
+      assert.equal(r.body.sources[name].error, null);
+      assert.equal(r.body.sources[name].kept, baseline.body.sources[name].kept);
+    });
+    assertOnly24hDeleteOf(r, "mahjmahj");
+    assertNoKeys(r);
+  }
+});
+
+test("MahjMahj: an event Eventbrite no longer knows (404) is dropped, not a failure", async () => {
+  const r = await run(SECRET, { fetchOpts: { eb: (url) => (url.includes("/1802295497349/") ? jsonResponse(404, { error: "NOT_FOUND" }) : null) } });
+  assert.equal(r.body.sources.mahjmahj.error, null);
+  assert.equal(r.body.sources.mahjmahj.dropped.no_start, 1);
+  assert.equal(r.body.sources.mahjmahj.kept, MAHJ_FEED.rows.length - 1);
 });

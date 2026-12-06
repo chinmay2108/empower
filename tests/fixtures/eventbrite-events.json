@@ -1,0 +1,677 @@
+{
+ "2005043484035": {
+  "status": "live",
+  "online_event": false,
+  "start": {
+   "timezone": "America/New_York",
+   "utc": "2026-12-07T23:30:00Z",
+   "local": "2026-12-07T18:30:00"
+  },
+  "end": {
+   "timezone": "America/New_York",
+   "utc": "2026-12-08T01:30:00Z",
+   "local": "2026-12-07T20:30:00"
+  },
+  "venue": {
+   "name": "The Living Room (45 W 8th)",
+   "latitude": "40.73331",
+   "longitude": "-73.9984248",
+   "address": {
+    "localized_address_display": "45 West 8th Street, New York, NY 10011",
+    "region": "NY",
+    "city": "New York"
+   }
+  },
+  "ticket_availability": {
+   "has_available_tickets": false,
+   "is_sold_out": false,
+   "minimum_ticket_price": null
+  }
+ },
+ "2005206045260": {
+  "status": "live",
+  "online_event": false,
+  "start": {
+   "timezone": "America/New_York",
+   "utc": "2026-12-07T18:00:00Z",
+   "local": "2026-12-07T13:00:00"
+  },
+  "end": {
+   "timezone": "America/New_York",
+   "utc": "2026-12-07T20:00:00Z",
+   "local": "2026-12-07T15:00:00"
+  },
+  "venue": {
+   "name": "400 Park Ave S",
+   "latitude": "40.7431509",
+   "longitude": "-73.9845843",
+   "address": {
+    "localized_address_display": "400 Park Avenue South, New York, NY 10016",
+    "region": "NY",
+    "city": "New York"
+   }
+  },
+  "ticket_availability": {
+   "has_available_tickets": true,
+   "is_sold_out": false,
+   "minimum_ticket_price": {
+    "currency": "USD",
+    "value": 6587,
+    "major_value": "65.87",
+    "display": "65.87 USD"
+   }
+  }
+ },
+ "2005098909815": {
+  "status": "live",
+  "online_event": false,
+  "start": {
+   "timezone": "America/New_York",
+   "utc": "2026-12-07T23:00:00Z",
+   "local": "2026-12-07T18:00:00"
+  },
+  "end": {
+   "timezone": "America/New_York",
+   "utc": "2026-12-08T01:00:00Z",
+   "local": "2026-12-07T20:00:00"
+  },
+  "venue": {
+   "name": "PubKey",
+   "latitude": "40.7322346",
+   "longitude": "-74.00000419999999",
+   "address": {
+    "localized_address_display": "85 West Washington Place, New York, NY 10011",
+    "region": "NY",
+    "city": "New York"
+   }
+  },
+  "ticket_availability": {
+   "has_available_tickets": true,
+   "is_sold_out": false,
+   "minimum_ticket_price": {
+    "currency": "USD",
+    "value": 4452,
+    "major_value": "44.52",
+    "display": "44.52 USD"
+   }
+  }
+ },
+ "2004810563363": {
+  "status": "live",
+  "online_event": false,
+  "start": {
+   "timezone": "America/New_York",
+   "utc": "2026-12-07T23:30:00Z",
+   "local": "2026-12-07T18:30:00"
+  },
+  "end": {
+   "timezone": "America/New_York",
+   "utc": "2026-12-08T02:00:00Z",
+   "local": "2026-12-07T21:00:00"
+  },
+  "venue": {
+   "name": "Uncle Rocco",
+   "latitude": "40.7386471",
+   "longitude": "-74.0345794",
+   "address": {
+    "localized_address_display": "112 Willow Avenue, Hoboken, NJ 07030",
+    "region": "NJ",
+    "city": "Hoboken"
+   }
+  },
+  "ticket_availability": {
+   "has_available_tickets": true,
+   "is_sold_out": false,
+   "minimum_ticket_price": {
+    "currency": "USD",
+    "value": 4747,
+    "major_value": "47.47",
+    "display": "47.47 USD"
+   }
+  }
+ },
+ "1802295497349": {
+  "status": "live",
+  "online_event": false,
+  "start": {
+   "timezone": "America/New_York",
+   "utc": "2026-12-08T22:00:00Z",
+   "local": "2026-12-08T17:00:00"
+  },
+  "end": {
+   "timezone": "America/New_York",
+   "utc": "2026-12-09T01:00:00Z",
+   "local": "2026-12-08T20:00:00"
+  },
+  "venue": {
+   "name": "pinkFROG cafe",
+   "latitude": "40.7177608",
+   "longitude": "-73.9544456",
+   "address": {
+    "localized_address_display": "221 North 9th Street, Brooklyn, NY 11211",
+    "region": "NY",
+    "city": "Brooklyn"
+   }
+  },
+  "ticket_availability": {
+   "has_available_tickets": true,
+   "is_sold_out": false,
+   "minimum_ticket_price": {
+    "currency": "USD",
+    "value": 1251,
+    "major_value": "12.51",
+    "display": "12.51 USD"
+   }
+  }
+ },
+ "2005086832692": {
+  "status": "live",
+  "online_event": false,
+  "start": {
+   "timezone": "America/New_York",
+   "utc": "2026-12-09T18:00:00Z",
+   "local": "2026-12-09T13:00:00"
+  },
+  "end": {
+   "timezone": "America/New_York",
+   "utc": "2026-12-09T20:00:00Z",
+   "local": "2026-12-09T15:00:00"
+  },
+  "venue": {
+   "name": "Le Pain Quotidien",
+   "latitude": "40.75418579999999",
+   "longitude": "-73.978951",
+   "address": {
+    "localized_address_display": "16 East 44th Street, New York, NY 10017",
+    "region": "NY",
+    "city": "New York"
+   }
+  },
+  "ticket_availability": {
+   "has_available_tickets": false,
+   "is_sold_out": true,
+   "minimum_ticket_price": {
+    "currency": "USD",
+    "value": 2318,
+    "major_value": "23.18",
+    "display": "23.18 USD"
+   }
+  }
+ },
+ "1998910754877": {
+  "status": "live",
+  "online_event": false,
+  "start": {
+   "timezone": "America/New_York",
+   "utc": "2026-12-09T23:30:00Z",
+   "local": "2026-12-09T18:30:00"
+  },
+  "end": {
+   "timezone": "America/New_York",
+   "utc": "2026-12-10T02:30:00Z",
+   "local": "2026-12-09T21:30:00"
+  },
+  "venue": {
+   "name": "Kings Co Imperial",
+   "latitude": "40.715211",
+   "longitude": "-73.951022",
+   "address": {
+    "localized_address_display": "20 Skillman Avenue, Brooklyn, NY 11211",
+    "region": "NY",
+    "city": "Brooklyn"
+   }
+  },
+  "ticket_availability": {
+   "has_available_tickets": false,
+   "is_sold_out": true,
+   "minimum_ticket_price": {
+    "currency": "USD",
+    "value": 8188,
+    "major_value": "81.88",
+    "display": "81.88 USD"
+   }
+  }
+ },
+ "1980063998722": {
+  "status": "live",
+  "online_event": false,
+  "start": {
+   "timezone": "America/New_York",
+   "utc": "2026-12-12T20:00:00Z",
+   "local": "2026-12-12T15:00:00"
+  },
+  "end": {
+   "timezone": "America/New_York",
+   "utc": "2026-12-12T22:45:00Z",
+   "local": "2026-12-12T17:45:00"
+  },
+  "venue": {
+   "name": "pinkFROG cafe",
+   "latitude": "40.7177608",
+   "longitude": "-73.9544456",
+   "address": {
+    "localized_address_display": "221 North 9th Street, Brooklyn, NY 11211",
+    "region": "NY",
+    "city": "Brooklyn"
+   }
+  },
+  "ticket_availability": {
+   "has_available_tickets": true,
+   "is_sold_out": false,
+   "minimum_ticket_price": {
+    "currency": "USD",
+    "value": 2531,
+    "major_value": "25.31",
+    "display": "25.31 USD"
+   }
+  }
+ },
+ "1986451699507": {
+  "status": "live",
+  "online_event": false,
+  "start": {
+   "timezone": "America/New_York",
+   "utc": "2026-12-12T21:00:00Z",
+   "local": "2026-12-12T16:00:00"
+  },
+  "end": {
+   "timezone": "America/New_York",
+   "utc": "2026-12-13T03:00:00Z",
+   "local": "2026-12-12T22:00:00"
+  },
+  "venue": {
+   "name": "Sparrow's Nest Studio",
+   "latitude": "40.7499701",
+   "longitude": "-73.9857172",
+   "address": {
+    "localized_address_display": "35 West 35th Street 12th Floor, New York, NY 10001",
+    "region": "NY",
+    "city": "New York"
+   }
+  },
+  "ticket_availability": {
+   "has_available_tickets": true,
+   "is_sold_out": false,
+   "minimum_ticket_price": {
+    "currency": "USD",
+    "value": 0,
+    "major_value": "0.00",
+    "display": "0.00 USD"
+   }
+  }
+ },
+ "2002961425542": {
+  "status": "live",
+  "online_event": false,
+  "start": {
+   "timezone": "America/New_York",
+   "utc": "2026-12-13T00:00:00Z",
+   "local": "2026-12-12T19:00:00"
+  },
+  "end": {
+   "timezone": "America/New_York",
+   "utc": "2026-12-13T02:30:00Z",
+   "local": "2026-12-12T21:30:00"
+  },
+  "venue": {
+   "name": "Nook",
+   "latitude": "40.705189",
+   "longitude": "-73.924549",
+   "address": {
+    "localized_address_display": "45 Irving Avenue #Unit 1, Brooklyn, NY 11237",
+    "region": "NY",
+    "city": "Brooklyn"
+   }
+  },
+  "ticket_availability": {
+   "has_available_tickets": true,
+   "is_sold_out": false,
+   "minimum_ticket_price": {
+    "currency": "USD",
+    "value": 2292,
+    "major_value": "22.92",
+    "display": "22.92 USD"
+   }
+  }
+ },
+ "2005044988535": {
+  "status": "live",
+  "online_event": false,
+  "start": {
+   "timezone": "America/New_York",
+   "utc": "2026-12-13T20:00:00Z",
+   "local": "2026-12-13T15:00:00"
+  },
+  "end": {
+   "timezone": "America/New_York",
+   "utc": "2026-12-13T22:00:00Z",
+   "local": "2026-12-13T17:00:00"
+  },
+  "venue": {
+   "name": "Wonderland Bar",
+   "latitude": "40.7270204",
+   "longitude": "-73.9884895",
+   "address": {
+    "localized_address_display": "96 2nd Avenue, New York, NY 10003",
+    "region": "NY",
+    "city": "New York"
+   }
+  },
+  "ticket_availability": {
+   "has_available_tickets": true,
+   "is_sold_out": false,
+   "minimum_ticket_price": {
+    "currency": "USD",
+    "value": 3454,
+    "major_value": "34.54",
+    "display": "34.54 USD"
+   }
+  }
+ },
+ "2003346930598": {
+  "status": "live",
+  "online_event": false,
+  "start": {
+   "timezone": "America/New_York",
+   "utc": "2026-12-16T23:30:00Z",
+   "local": "2026-12-16T18:30:00"
+  },
+  "end": {
+   "timezone": "America/New_York",
+   "utc": "2026-12-17T01:30:00Z",
+   "local": "2026-12-16T20:30:00"
+  },
+  "venue": {
+   "name": "Mojo Coffee Company",
+   "latitude": "40.7462341",
+   "longitude": "-74.0289221",
+   "address": {
+    "localized_address_display": "801 Bloomfield Street, Hoboken, NJ 07030",
+    "region": "NJ",
+    "city": "Hoboken"
+   }
+  },
+  "ticket_availability": {
+   "has_available_tickets": true,
+   "is_sold_out": false,
+   "minimum_ticket_price": {
+    "currency": "USD",
+    "value": 9788,
+    "major_value": "97.88",
+    "display": "97.88 USD"
+   }
+  }
+ },
+ "2005494245274": {
+  "status": "live",
+  "online_event": false,
+  "start": {
+   "timezone": "America/New_York",
+   "utc": "2026-12-17T23:00:00Z",
+   "local": "2026-12-17T18:00:00"
+  },
+  "end": {
+   "timezone": "America/New_York",
+   "utc": "2026-12-18T01:00:00Z",
+   "local": "2026-12-17T20:00:00"
+  },
+  "venue": {
+   "name": "400 Park Ave S",
+   "latitude": "40.7431509",
+   "longitude": "-73.9845843",
+   "address": {
+    "localized_address_display": "400 Park Avenue South, New York, NY 10016",
+    "region": "NY",
+    "city": "New York"
+   }
+  },
+  "ticket_availability": {
+   "has_available_tickets": true,
+   "is_sold_out": false,
+   "minimum_ticket_price": {
+    "currency": "USD",
+    "value": 4000,
+    "major_value": "40.00",
+    "display": "40.00 USD"
+   }
+  }
+ },
+ "2005657589842": {
+  "status": "live",
+  "online_event": false,
+  "start": {
+   "timezone": "America/New_York",
+   "utc": "2026-12-21T23:00:00Z",
+   "local": "2026-12-21T18:00:00"
+  },
+  "end": {
+   "timezone": "America/New_York",
+   "utc": "2026-12-22T02:00:00Z",
+   "local": "2026-12-21T21:00:00"
+  },
+  "venue": {
+   "name": "Elsie Rooftop",
+   "latitude": "40.7537642",
+   "longitude": "-73.986739",
+   "address": {
+    "localized_address_display": "1412 Broadway, New York, NY 10018",
+    "region": "NY",
+    "city": "New York"
+   }
+  },
+  "ticket_availability": {
+   "has_available_tickets": true,
+   "is_sold_out": false,
+   "minimum_ticket_price": {
+    "currency": "USD",
+    "value": 2999,
+    "major_value": "29.99",
+    "display": "29.99 USD"
+   }
+  }
+ },
+ "1996489743567": {
+  "status": "live",
+  "online_event": false,
+  "start": {
+   "timezone": "America/New_York",
+   "utc": "2027-01-05T18:00:00Z",
+   "local": "2027-01-05T13:00:00"
+  },
+  "end": {
+   "timezone": "America/New_York",
+   "utc": "2027-01-05T20:00:00Z",
+   "local": "2027-01-05T15:00:00"
+  },
+  "venue": {
+   "name": "Dorot",
+   "latitude": "40.7869929",
+   "longitude": "-73.9750814",
+   "address": {
+    "localized_address_display": "171 West 85th Street, New York, NY 10024",
+    "region": "NY",
+    "city": "New York"
+   }
+  },
+  "ticket_availability": {
+   "has_available_tickets": false,
+   "is_sold_out": true,
+   "minimum_ticket_price": {
+    "currency": "USD",
+    "value": 0,
+    "major_value": "0.00",
+    "display": "0.00 USD"
+   }
+  }
+ },
+ "2005643128588": {
+  "status": "live",
+  "online_event": false,
+  "start": {
+   "timezone": "America/New_York",
+   "utc": "2027-01-06T23:30:00Z",
+   "local": "2027-01-06T18:30:00"
+  },
+  "end": {
+   "timezone": "America/New_York",
+   "utc": "2027-01-07T02:30:00Z",
+   "local": "2027-01-06T21:30:00"
+  },
+  "venue": {
+   "name": "Kings Co Imperial- Williamsburg",
+   "latitude": "40.7151918",
+   "longitude": "-73.9509992",
+   "address": {
+    "localized_address_display": "20 Skillman Ave, Brooklyn, NY 11211",
+    "region": "NY",
+    "city": "Brooklyn"
+   }
+  },
+  "ticket_availability": {
+   "has_available_tickets": true,
+   "is_sold_out": false,
+   "minimum_ticket_price": {
+    "currency": "USD",
+    "value": 8721,
+    "major_value": "87.21",
+    "display": "87.21 USD"
+   }
+  }
+ },
+ "2003820402766": {
+  "status": "live",
+  "online_event": false,
+  "start": {
+   "timezone": "America/New_York",
+   "utc": "2027-01-14T23:30:00Z",
+   "local": "2027-01-14T18:30:00"
+  },
+  "end": {
+   "timezone": "America/New_York",
+   "utc": "2027-01-15T01:30:00Z",
+   "local": "2027-01-14T20:30:00"
+  },
+  "venue": {
+   "name": "Mojo Coffee Company",
+   "latitude": "40.7462341",
+   "longitude": "-74.0289221",
+   "address": {
+    "localized_address_display": "801 Bloomfield Street, Hoboken, NJ 07030",
+    "region": "NJ",
+    "city": "Hoboken"
+   }
+  },
+  "ticket_availability": {
+   "has_available_tickets": true,
+   "is_sold_out": false,
+   "minimum_ticket_price": {
+    "currency": "USD",
+    "value": 6587,
+    "major_value": "65.87",
+    "display": "65.87 USD"
+   }
+  }
+ },
+ "2005060695515": {
+  "status": "live",
+  "online_event": false,
+  "start": {
+   "timezone": "America/New_York",
+   "utc": "2027-01-27T23:00:00Z",
+   "local": "2027-01-27T18:00:00"
+  },
+  "end": {
+   "timezone": "America/New_York",
+   "utc": "2027-01-28T01:30:00Z",
+   "local": "2027-01-27T20:30:00"
+  },
+  "venue": {
+   "name": "Downtime",
+   "latitude": "40.7222442",
+   "longitude": "-73.9830166",
+   "address": {
+    "localized_address_display": "25 Avenue B, New York, NY 10009",
+    "region": "NY",
+    "city": "New York"
+   }
+  },
+  "ticket_availability": {
+   "has_available_tickets": true,
+   "is_sold_out": false,
+   "minimum_ticket_price": {
+    "currency": "USD",
+    "value": 8721,
+    "major_value": "87.21",
+    "display": "87.21 USD"
+   }
+  }
+ },
+ "2004902727027": {
+  "status": "live",
+  "online_event": false,
+  "start": {
+   "timezone": "America/New_York",
+   "utc": "2027-01-29T00:00:00Z",
+   "local": "2027-01-28T19:00:00"
+  },
+  "end": {
+   "timezone": "America/New_York",
+   "utc": "2027-01-29T03:00:00Z",
+   "local": "2027-01-28T22:00:00"
+  },
+  "venue": {
+   "name": "Nook",
+   "latitude": "40.705189",
+   "longitude": "-73.924549",
+   "address": {
+    "localized_address_display": "45 Irving Avenue #Unit 1, Brooklyn, NY 11237",
+    "region": "NY",
+    "city": "Brooklyn"
+   }
+  },
+  "ticket_availability": {
+   "has_available_tickets": true,
+   "is_sold_out": false,
+   "minimum_ticket_price": {
+    "currency": "USD",
+    "value": 0,
+    "major_value": "0.00",
+    "display": "0.00 USD"
+   }
+  }
+ },
+ "2003830082719": {
+  "status": "live",
+  "online_event": false,
+  "start": {
+   "timezone": "America/New_York",
+   "utc": "2027-02-04T23:30:00Z",
+   "local": "2027-02-04T18:30:00"
+  },
+  "end": {
+   "timezone": "America/New_York",
+   "utc": "2027-02-05T01:30:00Z",
+   "local": "2027-02-04T20:30:00"
+  },
+  "venue": {
+   "name": "Mojo Coffee Company",
+   "latitude": "40.7462341",
+   "longitude": "-74.0289221",
+   "address": {
+    "localized_address_display": "801 Bloomfield Street, Hoboken, NJ 07030",
+    "region": "NJ",
+    "city": "Hoboken"
+   }
+  },
+  "ticket_availability": {
+   "has_available_tickets": true,
+   "is_sold_out": false,
+   "minimum_ticket_price": {
+    "currency": "USD",
+    "value": 6587,
+    "major_value": "65.87",
+    "display": "65.87 USD"
+   }
+  }
+ }
+}

@@ -461,3 +461,11 @@ test("started events: one that began 3 hours ago and ends in 1 hour is not liste
     lrow("luma", "noend", "Started no end", -1), lrow("luma", "ok", "Starts later", 3)];
   assert.deepEqual(ids(localOnly(rows).kinds.local).sort(), ["luma:long", "luma:ok"]);
 });
+
+test("picking: MahjMahj takes a turn after Volo, before SeatGeek, and loses a near-duplicate to an earlier source", () => {
+  const rows = [lrow("seatgeek", "s1", "Arena show", 5), lrow("mahjmahj", "m1", "Monday Mahjong", 6), lrow("volo", "v1", "Sunday - Volleyball - Lower East Side", 7)];
+  const { kinds } = localOnly(rows);
+  assert.deepEqual(ids(kinds.local), ["volo:v1", "mahjmahj:m1", "seatgeek:s1"]);
+  const dup = [lrow("mahjmahj", "m1", "Monday Mahjong Social", 6.1), lrow("luma", "l1", "Monday Mahjong Social", 6)];
+  assert.deepEqual(ids(localOnly(dup).kinds.local), ["luma:l1"]);
+});
