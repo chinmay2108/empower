@@ -3,8 +3,9 @@
    deps = { env, fetch, now, log, model }; index.js only wires Deno to it.
    Here fetch is a stub that answers the auth service and the database API
    with the sample user Rick's saved data, and replays the real recorded
-   Gaetway stream (tests/fixtures/model-stream-gaetway.txt, recorded for Rick
-   at 2026-12-05 3 PM New York) through the real model adapter. The last test
+   stream (tests/fixtures/model-stream-gaetway.txt, recorded for Rick at
+   2026-12-05 3 PM New York) as Qwen Cloud's answer, through the real model
+   adapter; one test replays the real qwen4-max stream (tests/fixtures/model-stream-qwen.txt). The last test
    loads index.js the way Deno does: strict ES modules, under UTC.
    No network and no real keys: the fake ones are built at runtime. */
 
@@ -35,6 +36,7 @@ const { sampleUser } = require("./contract/sample-user.js");
 
 const ROOT = path.join(__dirname, "..");
 const FIXTURE = fs.readFileSync(path.join(__dirname, "fixtures", "model-stream-gaetway.txt"), "utf8");
+const QWEN_FIXTURE = fs.readFileSync(path.join(__dirname, "fixtures", "model-stream-qwen.txt"), "utf8");
 const LENGTH_EMPTY = fs.readFileSync(path.join(__dirname, "fixtures", "model-stream-gaetway-length-empty.txt"), "utf8");
 const NOW = new Date("2026-12-05T15:00:00-05:00");
 const SB = "https://example-project.supabase.co";
@@ -48,14 +50,14 @@ const APIKEY = "anon-" + "caller-" + "a".repeat(40);    // the apikey the browse
 const SECRET = "sb_" + "secret_" + "f".repeat(31);
 const PUBLISHABLE = "sb_" + "publishable_" + "p".repeat(29);
 const SERVICE_ROLE = "service-" + "role-" + "s".repeat(40);
-const GAETWAY = "gae" + "tway-" + "k".repeat(30);
+const QWEN = "qw" + "en-" + "k".repeat(30);
 const OPENROUTER = "sk" + "-or-v1-" + "o".repeat(40);
-const KEYS = { TOKEN, APIKEY, SECRET, PUBLISHABLE, SERVICE_ROLE, GAETWAY, OPENROUTER };
+const KEYS = { TOKEN, APIKEY, SECRET, PUBLISHABLE, SERVICE_ROLE, QWEN, OPENROUTER };
 
 // More than index.js passes: the function must leave the server keys alone even when it has them.
 const ENV = {
   SUPABASE_URL: SB, SUPABASE_ANON_KEY: PUBLISHABLE, SUPABASE_SERVICE_ROLE_KEY: SERVICE_ROLE,
-  SUPABASE_SECRET_KEYS: JSON.stringify({ default: SECRET }), GAETWAY_AUTHORIZATION: GAETWAY, OPENROUTER_API_KEY: OPENROUTER
+  SUPABASE_SECRET_KEYS: JSON.stringify({ default: SECRET }), QWEN_API_KEY: QWEN, OPENROUTER_API_KEY: OPENROUTER
 };
 const NO_MODEL_ENV = { SUPABASE_URL: SB, SUPABASE_ANON_KEY: PUBLISHABLE };
 const NO_BACKUP_ENV = Object.fromEntries(Object.entries(ENV).filter(([k]) => k !== "OPENROUTER_API_KEY"));
@@ -107,7 +109,7 @@ function stub(opts = {}) {
     if (u.origin === SB && u.pathname === "/auth/v1/user") return opts.auth ? opts.auth() : json(200, { id: USER_ID, aud: "authenticated" });
     if (u.origin === SB && u.pathname === "/rest/v1/records") return opts.records ? opts.records(u) : paged(u, byKind(u, ROWS));
     if (u.origin === SB && u.pathname === "/rest/v1/local_events") return opts.local ? opts.local(u) : paged(u, opts.localRows || []);
-    if (String(url) === model.GAETWAY_URL) return opts.gaetway ? opts.gaetway(init) : sseResponse(FIXTURE);
+    if (String(url) === model.QWEN_URL) return opts.qwen ? opts.qwen(init) : sseResponse(FIXTURE);
     if (String(url) === model.OPENROUTER_URL && opts.openrouter) return opts.openrouter(init);
     throw new Error("unexpected fetch: " + url);
   };
@@ -160,7 +162,7 @@ function events(text) {
 
 const dbCalls = (r) => r.calls.filter((c) => c.url.startsWith(SB + "/rest/v1/"));
 const authCalls = (r) => r.calls.filter((c) => c.url === SB + "/auth/v1/user");
-const modelCalls = (r) => r.calls.filter((c) => c.url === model.GAETWAY_URL || c.url === model.OPENROUTER_URL);
+const modelCalls = (r) => r.calls.filter((c) => c.url === model.QWEN_URL || c.url === model.OPENROUTER_URL);
 
 /* The real adapter's events for a recorded stream, for the expected wire. */
 async function adapterEvents(raw) {
@@ -250,7 +252,7 @@ test("a bad body: 400 with {message, next_step}, after the token check, and no d
 });
 
 test("missing SUPABASE_URL: 500 with a next step, and nothing is fetched", async () => {
-  const r = await call({ env: { GAETWAY_AUTHORIZATION: GAETWAY } });
+  const r = await call({ env: { QWEN_API_KEY: QWEN } });
   assertJsonError(r, 500);
   assert.equal(r.calls.length, 0);
 });
@@ -278,15 +280,15 @@ test("reads: records asks for exactly the eight kinds for this user, local_event
   });
 });
 
-test("no request ever carries a key it should not: the caller's token and apikey go only to Supabase, the Gaetway key only to the Gaetway, the server keys nowhere", async () => {
+test("no request ever carries a key it should not: the caller's token and apikey go only to Supabase, the Qwen key only to Qwen, the server keys nowhere", async () => {
   const r = await call();
   assert.equal(modelCalls(r).length, 1);
   r.calls.forEach((c) => {
     const sent = JSON.stringify([c.url, c.headers, c.body || ""]);
     const toSupabase = c.url.startsWith(SB + "/");
-    const toGaetway = c.url === model.GAETWAY_URL;
+    const toQwen = c.url === model.QWEN_URL;
     for (const [name, value] of Object.entries(KEYS)) {
-      const allowed = ((name === "TOKEN" || name === "APIKEY") && toSupabase) || (name === "GAETWAY" && toGaetway);
+      const allowed = ((name === "TOKEN" || name === "APIKEY") && toSupabase) || (name === "QWEN" && toQwen);
       if (!allowed) assert.ok(!sent.includes(value), name + " was sent to " + c.url);
     }
   });
@@ -365,11 +367,11 @@ test("a new user with no saved rows: 200, the fixed lines say 0, and the reply e
   assert.equal(ev[ev.length - 1].event, "done");
 });
 
-test("no model configured (GAETWAY_AUTHORIZATION and OPENROUTER_API_KEY both missing): the stream ends with one error event from the adapter, and no text", async () => {
+test("no model configured (QWEN_API_KEY and OPENROUTER_API_KEY both missing): the stream ends with one error event from the adapter, and no text", async () => {
   let expected;
   try { for await (const e of model.stream({ messages: [{ role: "user", content: "x" }] }, { env: {}, fetch: () => {}, setTimeout, clearTimeout })) void e; }
   catch (e) { expected = { message: e.message, next_step: e.next_step, code: e.code }; }
-  assert.equal(expected.code, "gaetway_not_configured");
+  assert.equal(expected.code, "qwen_not_configured");
 
   const r = await call({ env: NO_MODEL_ENV });
   assert.equal(r.res.status, 200);
@@ -386,7 +388,7 @@ test("a model failure after the first byte: one error event, then the stream clo
   const blocks = FIXTURE.split("\n\n");
   const firstText = blocks.findIndex((b) => /"content":"[^"]+"/.test(b));
   const head = blocks.slice(0, firstText + 3).join("\n\n") + "\n\n";
-  const gaetway = () => {
+  const qwen = () => {
     let sent = false;   // the head is read first; the next read fails (an errored stream drops what is queued)
     return new Response(new ReadableStream({
       pull(c) {
@@ -396,7 +398,7 @@ test("a model failure after the first byte: one error event, then the stream clo
     }), { status: 200, headers: { "content-type": "text/event-stream" } });
   };
 
-  const r = await call({ fetchOpts: { gaetway } });
+  const r = await call({ fetchOpts: { qwen } });
   const ev = events(r.text);
   assert.ok(ev.some((e) => e.event === "text"), "the failure came after the reply had started");
   const errors = ev.filter((e) => e.event === "error");
@@ -408,18 +410,43 @@ test("a model failure after the first byte: one error event, then the stream clo
   assert.ok(r.logs.some((l) => l.name === "nova.reply_failed" && l.details.code === "upstream_failed"), JSON.stringify(r.logs));
 });
 
+test("the real qwen4-max stream through handle: the wire carries the text and exactly one done", async () => {
+  const r = await call({ fetchOpts: { qwen: () => sseResponse(QWEN_FIXTURE) } });
+  assert.equal(r.res.status, 200);
+  const ev = events(r.text);
+  assert.ok(ev.filter((e) => e.event === "text").map((e) => e.data.text).join("").trim().length > 0);
+  assert.equal(ev.filter((e) => e.event === "error").length, 0);
+  assert.equal(ev.filter((e) => e.event === "done").length, 1);
+  assert.equal(ev[ev.length - 1].event, "done");
+  assert.deepEqual(modelCalls(r).map((c) => c.url), [model.QWEN_URL]);
+  assert.ok(r.logs.some((l) => l.name === "nova.reply_done" && l.details.provider === "qwen" && !("primary_failed" in l.details)), JSON.stringify(r.logs));
+});
+
+test("Qwen answers 429 and the backup is up: the text arrives, one done, and nova.reply_done logs primary_failed", async () => {
+  const backup = 'data: {"choices":[{"delta":{"content":"Choir practice is on Tuesday."},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n';
+  const r = await call({ fetchOpts: { qwen: () => json(429, { error: "slow down " + QWEN }), openrouter: () => sseResponse(backup) } });
+  const ev = events(r.text);
+  assert.deepEqual(modelCalls(r).map((c) => c.url), [model.QWEN_URL, model.OPENROUTER_URL]);
+  assert.equal(ev.filter((e) => e.event === "text").map((e) => e.data.text).join(""), "Choir practice is on Tuesday.");
+  assert.deepEqual(ev.filter((e) => e.event === "done" || e.event === "error").map((e) => e.event), ["done"]);
+  const done = r.logs.filter((l) => l.name === "nova.reply_done");
+  assert.equal(done.length, 1);
+  assert.equal(done[0].details.provider, "openrouter");
+  assert.equal(done[0].details.primary_failed, "status 429");
+});
+
 test("a card id that is not on the sheet reaches deps.log and makes no card", async () => {
   assert.equal(FIXTURE.split("progress]]").length, 2, "the recording carries [[progress]] once");
   const raw = FIXTURE.replace("progress]]", "event:not-on-ricks-sheet]]");
-  const r = await call({ fetchOpts: { gaetway: () => sseResponse(raw) } });
+  const r = await call({ fetchOpts: { qwen: () => sseResponse(raw) } });
   assert.ok(r.logs.some((l) => l.name === "nova_reply.unknown_id" && l.details.kind === "event" && l.details.id === "not-on-ricks-sheet"), JSON.stringify(r.logs));
   assert.deepEqual(events(r.text).filter((e) => e.event === "card").map((e) => e.data), [{ kind: "event", commitmentId: "sample-next" }]);
 });
 
 /* ---------- a reply with no text ---------- */
 
-test("the real length-empty Gaetway reply with no backup: the wire ends in exactly one error {message, next_step}, no done and no text", async () => {
-  const r = await call({ env: NO_BACKUP_ENV, fetchOpts: { gaetway: () => sseResponse(LENGTH_EMPTY) } });
+test("the real length-empty reply as Qwen's with no backup: the wire ends in exactly one error {message, next_step}, no done and no text", async () => {
+  const r = await call({ env: NO_BACKUP_ENV, fetchOpts: { qwen: () => sseResponse(LENGTH_EMPTY) } });
   assert.equal(r.res.status, 200);
   const ev = events(r.text);
   const errors = ev.filter((e) => e.event === "error");
@@ -430,15 +457,15 @@ test("the real length-empty Gaetway reply with no backup: the wire ends in exact
   assert.equal(ev[ev.length - 1].event, "error");
   assert.equal(ev.filter((e) => e.event === "done" || e.event === "text" || e.event === "card").length, 0);
   assert.ok(ev.filter((e) => e.event === "thinking").length > LEAD.length, "the model's thinking was streamed first");
-  assert.deepEqual(modelCalls(r).map((c) => c.url), [model.GAETWAY_URL]);
+  assert.deepEqual(modelCalls(r).map((c) => c.url), [model.QWEN_URL]);
   assert.ok(r.logs.some((l) => l.name === "nova.reply_failed" && l.details.code === "no_reply"), JSON.stringify(r.logs));
 });
 
-test("the real length-empty Gaetway reply with the backup: one line says the backup is being asked, then its text and one done", async () => {
+test("the real length-empty reply as Qwen's with the backup: one line says the backup is being asked, then its text and one done", async () => {
   const backup = 'data: {"choices":[{"delta":{"content":"Choir practice is on Tuesday."},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n';
-  const r = await call({ fetchOpts: { gaetway: () => sseResponse(LENGTH_EMPTY), openrouter: () => sseResponse(backup) } });
+  const r = await call({ fetchOpts: { qwen: () => sseResponse(LENGTH_EMPTY), openrouter: () => sseResponse(backup) } });
   const ev = events(r.text);
-  assert.deepEqual(modelCalls(r).map((c) => c.url), [model.GAETWAY_URL, model.OPENROUTER_URL]);
+  assert.deepEqual(modelCalls(r).map((c) => c.url), [model.QWEN_URL, model.OPENROUTER_URL]);
   assert.equal(ev.filter((e) => e.event === "text").map((e) => e.data.text).join(""), "Choir practice is on Tuesday.");
   assert.deepEqual(ev.filter((e) => e.event === "done" || e.event === "error").map((e) => e.event), ["done"]);
   assert.equal(ev[ev.length - 1].event, "done");
@@ -451,7 +478,7 @@ test("the real length-empty Gaetway reply with the backup: one line says the bac
 const fakeModel = (list) => ({ stream: async function* () { for (const e of list) yield e; } });
 
 test("the handler guard: a model that yields only thinking and then done ends in one error event and logs nova.empty_reply, names only", async () => {
-  const r = await call({ model: fakeModel([{ kind: "thinking", text: "Hmm, let me think." }, { kind: "done", provider: "gaetway", model: "test-model", finish: "length" }]) });
+  const r = await call({ model: fakeModel([{ kind: "thinking", text: "Hmm, let me think." }, { kind: "done", provider: "qwen", model: "test-model", finish: "length" }]) });
   const ev = events(r.text);
   const errors = ev.filter((e) => e.event === "error");
   assert.equal(errors.length, 1);
@@ -460,13 +487,13 @@ test("the handler guard: a model that yields only thinking and then done ends in
   assert.equal(ev[ev.length - 1].event, "error");
   assert.equal(ev.filter((e) => e.event === "done" || e.event === "text").length, 0);
   const logged = r.logs.filter((l) => l.name === "nova.empty_reply");
-  assert.deepEqual(logged.map((l) => l.details), [{ provider: "gaetway", model: "test-model", finish: "length" }]);
+  assert.deepEqual(logged.map((l) => l.details), [{ provider: "qwen", model: "test-model", finish: "length" }]);
   assert.ok(!JSON.stringify(r.logs).includes("let me think"), "no text in the log");
   assert.ok(!r.logs.some((l) => l.name === "nova.reply_done"));
 });
 
 test("the handler guard leaves alone a reply that is only a marker making a card: done, no error", async () => {
-  const r = await call({ model: fakeModel([{ kind: "text", text: "[[progress]]" }, { kind: "done", provider: "gaetway", model: "test-model", finish: "stop" }]) });
+  const r = await call({ model: fakeModel([{ kind: "text", text: "[[progress]]" }, { kind: "done", provider: "qwen", model: "test-model", finish: "stop" }]) });
   const ev = events(r.text);
   assert.deepEqual(ev.filter((e) => e.event === "card").map((e) => e.data), [{ kind: "progress" }]);
   assert.deepEqual(ev.filter((e) => e.event === "done" || e.event === "error").map((e) => e.event), ["done"]);
@@ -476,14 +503,14 @@ test("the handler guard leaves alone a reply that is only a marker making a card
 test("stopping: when the browser cancels the response, the model stream is cancelled too", async () => {
   let cancelled = false;
   const blocks = FIXTURE.split("\n\n").map((b) => b + "\n\n");
-  const gaetway = () => {
+  const qwen = () => {
     let i = 0;
     return new Response(new ReadableStream({
       pull(c) { if (i < blocks.length) c.enqueue(new TextEncoder().encode(blocks[i++])); else c.close(); },
       cancel() { cancelled = true; }
     }), { status: 200, headers: { "content-type": "text/event-stream" } });
   };
-  const s = stub({ gaetway });
+  const s = stub({ qwen });
   const res = await handler.handle(post(), { env: ENV, fetch: s.fetch, now: NOW, log: () => {}, model });
   const reader = res.body.getReader();
   const decoder = new TextDecoder();
@@ -497,7 +524,7 @@ test("stopping: when the browser cancels the response, the model stream is cance
   assert.ok(!cancelled);
   await reader.cancel();
   for (let i = 0; i < 20 && !cancelled; i++) await new Promise((resolve) => setTimeout(resolve, 10));
-  assert.ok(cancelled, "the Gaetway stream was left running");
+  assert.ok(cancelled, "the Qwen stream was left running");
 });
 
 test("no key appears in any response, event or log line, on any path", async () => {
@@ -507,7 +534,7 @@ test("no key appears in any response, event or log line, on any path", async () 
     await call({ fetchOpts: { auth: () => json(401, { msg: "invalid JWT " + TOKEN }) } }),
     await call({ fetchOpts: { auth: () => { throw new Error("tls error, Bearer " + TOKEN); } } }),
     await call({ fetchOpts: { records: () => json(500, { hint: APIKEY }) } }),
-    await call({ fetchOpts: { gaetway: () => json(500, { error: "bad key " + GAETWAY }) } }),
+    await call({ fetchOpts: { qwen: () => json(500, { error: "bad key " + QWEN }) } }),
     await call({ request: post("{not json " + TOKEN) })
   ];
   runs.forEach((r, i) => {
@@ -539,7 +566,7 @@ globalThis.fetch = async (url, init = {}) => {
   if (u.pathname === "/auth/v1/user") return Response.json({ id: input.userId });
   if (u.pathname === "/rest/v1/records") return Response.json(Number(u.searchParams.get("offset")) ? [] : input.rows);
   if (u.pathname === "/rest/v1/local_events") return Response.json([]);
-  if (String(url) === input.gaetwayUrl) { sent.push(JSON.parse(init.body)); return new Response(input.fixture, { status: 200 }); }
+  if (String(url) === input.qwenUrl) { sent.push(JSON.parse(init.body)); return new Response(input.fixture, { status: 200 }); }
   throw new Error("unexpected fetch " + url);
 };
 await import(pathToFileURL(join(process.env.NOVA_DIR, "supabase", "functions", "nova", "index.js")).href);
@@ -563,8 +590,8 @@ test("index.js boots as Deno loads it (strict ES modules, under UTC, the shim fi
     }
     fs.writeFileSync(path.join(dir, "package.json"), '{ "type": "module" }\n');   // every .js is a strict ES module, as in Deno
     const input = {
-      now: NOW.toISOString(), userId: USER_ID, fnUrl: FN_URL, gaetwayUrl: model.GAETWAY_URL, fixture: FIXTURE,
-      rows: ROWS.filter((r) => EIGHT.includes(r.kind)), env: { SUPABASE_URL: SB, GAETWAY_AUTHORIZATION: GAETWAY },
+      now: NOW.toISOString(), userId: USER_ID, fnUrl: FN_URL, qwenUrl: model.QWEN_URL, fixture: FIXTURE,
+      rows: ROWS.filter((r) => EIGHT.includes(r.kind)), env: { SUPABASE_URL: SB, QWEN_API_KEY: QWEN },
       headers: { authorization: "Bearer " + TOKEN, apikey: APIKEY, "content-type": "application/json" },
       body: { text: QUESTION, history: [] }
     };

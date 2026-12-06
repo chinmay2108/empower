@@ -3,7 +3,7 @@
 
    handle(request, deps) -> Promise<Response>, deps = { env, fetch, now, log, model }:
      env    the settings the platform gives the function (SUPABASE_URL and the
-            model keys GAETWAY_AUTHORIZATION, OPENROUTER_API_KEY)
+            model keys QWEN_API_KEY, OPENROUTER_API_KEY)
      fetch  the global fetch (or a stub)
      now    a Date: the moment the fact sheet is "as of"
      log    log(name, details): details hold codes, statuses and counts (and
@@ -32,6 +32,8 @@
       no card is a failure too: never a bare done after thinking. It is one
       error event, and nova.empty_reply is logged with the model's provider,
       model and finish reason.
+      nova.reply_done also logs primary_failed (a short fixed phrase) when
+      the backup answered because the first model failed.
    Errors before the stream are JSON { message, next_step }: 400 a bad
    request, 401 sign in again, 405 not POST, 500 not configured or the sheet
    failed, 502 the auth service or the database could not be read.
@@ -154,6 +156,7 @@ Empower.novaHandler = (function () {
       return;
     }
     var said = { provider: finished && finished.provider, model: finished && finished.model, finish: finished && finished.finish };
+    if (finished && finished.primary_failed) said.primary_failed = finished.primary_failed;   // the backup answered: say why
     if (!answered) {
       deps.log("nova.empty_reply", said);
       yield { type: "error", message: "Nova's model finished without writing a reply.", next_step: "Ask again, or ask a shorter question." };
