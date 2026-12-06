@@ -2,7 +2,7 @@
    fact-sheet.js: the facts Nova answers from, for one user
 
    Empower.factSheet.build({ snap, groups, population, localEvents, now,
-   lastSeenAt, question, extraTerms }) turns one user's saved data and the kept local events into
+   lastSeenAt, question, extraTerms, window }) turns one user's saved data and the kept local events into
    a labelled fact sheet:
      text    the sheet the model reads, in six sections, then when the local
              events were last refreshed;
@@ -12,6 +12,9 @@
      friends the people on the FRIENDS section as { id, firstName,
              sharedInterests }, for the skill router (skills.js).
    extraTerms (optional, strings) pick local events like question words do.
+   window (optional, { from, to, label }, from and to ISO times) is the time
+   the question asked about: local events starting inside it come first, and
+   the local heading line names it.
    Every past and signed-up line ends in [[event:<commitment id>]], every
    friend line in [[friend:<person id>]], and the progress section carries
    [[progress]]: the card kinds of the agent contract (docs/mechanics.md).
@@ -42,6 +45,7 @@ Empower.factSheet = (function () {
   };
   var WEEK_DAYS = 8;            // the Events screen's horizon: upcomingSessions(groups, now, 8)
   var LOCAL_MAX = 40;           // local events listed at most
+  var STARTED_KEEP_MS = 2 * 3600000; // a started event stays listed only if it ends at least this long from now
   var STALE_MS = 24 * 3600000;  // older than this, the sheet says local events may be out of date
   var DAY_MS = 86400000;
   var ON = ["committed", "attended"]; // what rankPicks treats as going (logic.activeCommitments)
@@ -212,13 +216,35 @@ Empower.factSheet = (function () {
       return w.length >= 4 && STOP.indexOf(w) === -1;
     });
   }
+  /* Singular of a question word: classes -> class, boxes -> box, games -> game,
+     shows -> show; glass stays glass. */
+  function singular(w) {
+    if (/(s|x|ch|sh)es$/.test(w)) return w.slice(0, -2);
+    return /[^s]s$/.test(w) ? w.slice(0, -1) : w;
+  }
   /* A row matches when a word of its title or venue starts with the first
-     5 letters (or all of a shorter word) of any question word. */
+     5 letters (or all of a shorter word) of the singular of any question word. */
   function matches(x, qwords) {
     return qwords.some(function (q) {
-      var stem = q.slice(0, 5);
+      var stem = singular(q).slice(0, 5);
       return x.words.some(function (w) { return w.indexOf(stem) === 0; });
     });
+  }
+
+  /* The ones matching the question words first, soonest first; then a mix,
+     one per source per turn, soonest first within each source. */
+  function pick(rows, qwords) {
+    var first = qwords.length ? rows.filter(function (x) { return matches(x, qwords); }) : [];
+    var rest = rows.filter(function (x) { return first.indexOf(x) === -1; });
+    var bySource = {};
+    rest.forEach(function (x) { (bySource[x.r.source] = bySource[x.r.source] || []).push(x); });
+    var order = Object.keys(bySource).sort(function (a, b) { return sourceRank(a) - sourceRank(b) || (a < b ? -1 : 1); });
+    var mix = [];
+    for (var more = true; more;) {
+      more = false;
+      order.forEach(function (s) { if (bySource[s].length) { mix.push(bySource[s].shift()); more = true; } });
+    }
+    return first.concat(mix);
   }
 
   /* Kept local events that have not ended and start within the week, one
@@ -227,13 +253,14 @@ Empower.factSheet = (function () {
      first, soonest first; then a mix, one per source per turn, soonest first
      within each source, so one big listing cannot fill the sheet. At most
      LOCAL_MAX. */
-  function localEvents(rows, now, question, extraTerms) {
+  function localEvents(rows, now, question, extraTerms, asked) {
     var t = now.getTime();
     var seen = {};
     var kept = rows.filter(function (r) {
       var start = ms(r.starts_at);
       var end = r.ends_at && !isNaN(ms(r.ends_at)) ? ms(r.ends_at) : start;
-      return !isNaN(start) && end > t && start < t + WEEK_DAYS * DAY_MS;
+      /* One that has already started is listed only if it runs 2 more hours. */
+      return !isNaN(start) && end > t && start < t + WEEK_DAYS * DAY_MS && (start >= t || end >= t + STARTED_KEEP_MS);
     }).map(function (r) {
       return { r: r, id: r.source + ":" + r.source_id, start: ms(r.starts_at), set: wordSet(r.title),
         words: words(r.title).concat(words(r.venue)) };
@@ -259,18 +286,11 @@ Empower.factSheet = (function () {
     kept = kept.filter(function (x) { return live[x.id]; });
 
     var qwords = questionWords(question).concat(questionWords(list(extraTerms).join(" ")));
-    var first = qwords.length ? kept.filter(function (x) { return matches(x, qwords); }) : [];
-    var rest = kept.filter(function (x) { return first.indexOf(x) === -1; });
-    var bySource = {};
-    rest.forEach(function (x) { (bySource[x.r.source] = bySource[x.r.source] || []).push(x); });
-    var order = Object.keys(bySource).sort(function (a, b) { return sourceRank(a) - sourceRank(b) || (a < b ? -1 : 1); });
-    var mix = [];
-    for (var more = true; more;) {
-      more = false;
-      order.forEach(function (s) { if (bySource[s].length) { mix.push(bySource[s].shift()); more = true; } });
-    }
+    var inside = asked ? kept.filter(function (x) { return x.start >= asked.from && x.start < asked.to; }) : kept;
+    var outside = asked ? kept.filter(function (x) { return inside.indexOf(x) === -1; }) : [];
+    var ordered = pick(inside, qwords).concat(pick(outside, qwords));
 
-    return first.concat(mix).slice(0, LOCAL_MAX).map(function (x) {
+    return ordered.slice(0, LOCAL_MAX).map(function (x) {
       var r = x.r;
       var parts = [x.id, when(r.starts_at), clean(r.title)];
       if (clean(r.venue)) parts.push(clean(r.venue));
@@ -330,6 +350,14 @@ Empower.factSheet = (function () {
     return lines;
   }
 
+  /* The window the question asked about ({ from, to, label }, from and to
+     times), or null when there is none or it is not usable. */
+  function askedWindow(w) {
+    if (!w || typeof w !== "object") return null;
+    var from = ms(w.from), to = ms(w.to);
+    return isNaN(from) || isNaN(to) || to <= from ? null : { from: from, to: to, label: w.label || "that time" };
+  }
+
   function section(heading, lines) {
     return [heading].concat(lines.length ? lines : ["- none"], [""]);
   }
@@ -359,7 +387,8 @@ Empower.factSheet = (function () {
     var past = pastEvents(rules, snap, byGroup, now);
     var suggested = suggestedPicks(rules, snap, groups, population, now);
     var signedUp = signedUpEvents(snap, byGroup, byPerson, now);
-    var local = localEvents(list(x.localEvents), now, x.question, x.extraTerms);
+    var asked = askedWindow(x.window);
+    var local = localEvents(list(x.localEvents), now, x.question, x.extraTerms, asked);
     var friends = friendList(rules, snap, groups, byPerson, now);
     var progress = progressLines(rules, snap, groups, now);
 
@@ -370,7 +399,7 @@ Empower.factSheet = (function () {
       .concat(section(HEADINGS.past, lines(past)))
       .concat(section(HEADINGS.suggested, lines(suggested)))
       .concat(section(HEADINGS.signedUp, lines(signedUp)))
-      .concat(section(HEADINGS.local, lines(local)))
+      .concat(section(asked ? HEADINGS.local + " (asked about " + clean(asked.label) + ": " + when(asked.from) + " to " + when(asked.to) + ")" : HEADINGS.local, lines(local)))
       .concat(section(HEADINGS.friends, lines(friends)))
       .concat(section(HEADINGS.progress, progress.lines))
       .concat(refreshLines(x.lastSeenAt, now))

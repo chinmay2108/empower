@@ -221,9 +221,10 @@ Empower.novaHandler = (function () {
     var sheet, messages;
     try {
       var facts = { snap: Empower.sync.fromRows(rows), groups: Empower.SEED_GROUPS, population: Empower.POPULATION,
-        localEvents: local, now: deps.now, lastSeenAt: newest(local), question: body.text };
+        localEvents: local, now: deps.now, lastSeenAt: newest(local), question: body.text,
+        window: Empower.novaSkills.timeWindow(body.text, deps.now) };
       sheet = Empower.factSheet.build(facts);
-      var skill = Empower.novaSkills.route(body.text, sheet.friends);
+      var skill = Empower.novaSkills.route(body.text, sheet.friends, deps.now);
       if (skill && skill.terms.length) sheet = Empower.factSheet.build(Object.assign({ extraTerms: skill.terms }, facts));
       deps.log("nova.skill", { id: skill ? skill.id : "none" });
       messages = Empower.novaPrompt.buildMessages({ sheet: sheet.text, history: body.history, text: body.text, skill: skill });
