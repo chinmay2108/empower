@@ -20,6 +20,7 @@ const sync = global.window.Empower.syncLocalEvents;
 const PAGE = require("./fixtures/luma-nyc-page.json");
 const KT = require("./fixtures/killing-tonight-sample.json");
 const PARKS = require("./fixtures/nyc-parks-sample.json");
+const VOLO = require("./fixtures/volo-sample.json");
 const NOW = new Date("2026-12-05T12:00:00Z");
 const DAY = 24 * 60 * 60 * 1000;
 const HORIZON_MS = NOW.getTime() + 14 * DAY;
@@ -41,8 +42,12 @@ const ENV = {
 const KEPT = le.lumaPageToRows(PAGE, NOW);
 const KT_KEPT = le.ktFeedToRows(KT, NOW);
 const PARKS_KEPT = le.parksFeedToRows(PARKS, NOW);
+const VOLO_FEED = le.voloFeedToRows(VOLO, NOW);
+// What the sync writes: the first of any repeated dedupe_key inside the feed, the rest counted as duplicates.
+const VOLO_KEPT = Object.assign({}, VOLO_FEED, { rows: VOLO_FEED.rows.filter((r, i) => VOLO_FEED.rows.findIndex((x) => x.dedupe_key === r.dedupe_key) === i) });
 const KT_URL = "https://killingtonight.com/api/v1/cities/new-york";
 const PARKS_URL = "https://data.cityofnewyork.us/resource/w3wp-dpdi.json";
+const VOLO_URL = "https://www.volosports.com/hapi/v1/graphql";
 
 function req(apikey) {
   const headers = {};
@@ -69,7 +74,7 @@ function shifted(page, days, tag, cursor, hasMore) {
   return p;
 }
 
-// Stub fetch. opts.luma / opts.kt / opts.parks: (url, n) => Response for the nth call to that feed (0-based).
+// Stub fetch. opts.luma / opts.kt / opts.parks / opts.volo: (url, n) => Response for the nth call to that feed (0-based).
 // lastSeen: the last_seen_at the throttle read finds, or null for an empty table.
 function makeFetch(opts) {
   opts = opts || {};
@@ -77,6 +82,7 @@ function makeFetch(opts) {
   let lumaN = 0;
   let ktN = 0;
   let parksN = 0;
+  let voloN = 0;
   const fn = async function (url, init) {
     init = init || {};
     const call = { url: String(url), method: init.method || "GET", headers: init.headers || {}, body: init.body, signal: init.signal };
@@ -95,6 +101,11 @@ function makeFetch(opts) {
       const n = parksN++;
       if (opts.parks) return opts.parks(call.url, n);
       return jsonResponse(200, PARKS);
+    }
+    if (call.url === VOLO_URL) {
+      const n = voloN++;
+      if (opts.volo) return opts.volo(call.url, n, call);
+      return jsonResponse(200, VOLO);
     }
     if (call.url === ENV.SUPABASE_URL + "/auth/v1/settings") {
       if (opts.gateway) return opts.gateway(call);
@@ -118,10 +129,12 @@ function makeFetch(opts) {
   fn.luma = () => calls.filter((c) => c.url.startsWith("https://api.lu.ma/"));
   fn.kt = () => calls.filter((c) => c.url === KT_URL);
   fn.parks = () => calls.filter((c) => c.url.startsWith(PARKS_URL));
+  fn.volo = () => calls.filter((c) => c.url === VOLO_URL);
   // The database writes of one source (luma unless named): an upsert by the source in its rows, a delete by source=eq.<source>.
-  fn.upserts = (source) => calls.filter((c) => c.method === "POST" && JSON.parse(c.body)[0].source === (source || "luma"));
-  fn.deletes = (source) => calls.filter((c) => c.method === "DELETE" && new URL(c.url).searchParams.get("source") === "eq." + (source || "luma"));
-  fn.writes = () => calls.filter((c) => c.method === "POST" || c.method === "DELETE");
+  const isDb = (c) => c.url.startsWith(ENV.SUPABASE_URL + "/rest/v1/local_events");
+  fn.upserts = (source) => calls.filter((c) => isDb(c) && c.method === "POST" && JSON.parse(c.body)[0].source === (source || "luma"));
+  fn.deletes = (source) => calls.filter((c) => isDb(c) && c.method === "DELETE" && new URL(c.url).searchParams.get("source") === "eq." + (source || "luma"));
+  fn.writes = () => calls.filter((c) => isDb(c) && (c.method === "POST" || c.method === "DELETE"));
   fn.gateway = () => calls.filter((c) => c.url.endsWith("/auth/v1/settings"));
   fn.reads = () => calls.filter((c) => c.method === "GET" && c.url.includes("select=last_seen_at"));
   fn.dedupeReads = (source) => calls.filter((c) => c.method === "GET" && c.url.includes("dedupe_key=in.") && new URL(c.url).searchParams.get("source") === "neq." + (source || "luma"));
@@ -645,12 +658,12 @@ function assertWritten(r, source, expected) {
   assert.equal(u.searchParams.get("source_id"), "not.in.(" + expected.rows.map((x) => '"' + x.source_id + '"').join(",") + ")");
 }
 
-test("all three sources run and the body names every source", async () => {
+test("all four sources run and the body names every source", async () => {
   const lastPage = Object.assign({}, PAGE, { has_more: false, next_cursor: null });
   const r = await run(SECRET, { fetchOpts: { luma: () => jsonResponse(200, lastPage) } });
   assert.equal(r.status, 200);
   assert.deepEqual(Object.keys(r.body), ["sources", "duration_ms"]);
-  assert.deepEqual(Object.keys(r.body.sources), ["luma", "killingtonight", "nycparks", "seatgeek"]);
+  assert.deepEqual(Object.keys(r.body.sources), ["luma", "killingtonight", "nycparks", "volo", "seatgeek"]);
   assert.deepEqual(r.body.sources.seatgeek, { skipped: "SEATGEEK_CLIENT_ID not set" });
 
   const kt = r.body.sources.killingtonight;
@@ -807,4 +820,73 @@ test("two Killing Tonight shows with one dedupe_key keep one row", async () => {
   assert.equal(new Set(rows.map((x) => x.dedupe_key)).size, rows.length);
   assert.equal(r.body.sources.killingtonight.kept, KT_KEPT.kept);
   assert.equal(r.body.sources.killingtonight.duplicates, 1);
+});
+
+/* ---------- Volo ---------- */
+
+test("Volo is the fourth source: counts match the rules, rows are written, the body names it before seatgeek", async () => {
+  const r = await run(SECRET);
+  assert.equal(r.status, 200);
+  assert.deepEqual(Object.keys(r.body.sources), ["luma", "killingtonight", "nycparks", "volo", "seatgeek"]);
+  const volo = r.body.sources.volo;
+  assert.deepEqual(Object.keys(volo).sort(), SOURCE_KEYS);
+  assert.equal(volo.error, null);
+  assert.equal(volo.fetched, VOLO.data.discover_daily.length);
+  assert.equal(volo.kept, VOLO_KEPT.rows.length);
+  assert.equal(volo.duplicates, VOLO_FEED.kept - VOLO_KEPT.rows.length);
+  assert.ok(volo.kept > 0);
+  assert.deepEqual(volo.dropped, VOLO_FEED.dropped);
+  assert.equal(volo.past_horizon, VOLO_FEED.past_horizon);
+  assert.equal(volo.in_box_next_14d, VOLO_KEPT.rows.length);
+  assertWritten(r, "volo", VOLO_KEPT);
+  assertNoKeys(r);
+});
+
+test("Volo is asked with one key-free POST of the Discover query and the 14-day window", async () => {
+  const r = await run(SECRET);
+  const calls = r.fetch.volo();
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].method, "POST");
+  assert.equal(calls[0].headers["content-type"], "application/json");
+  assert.equal(calls[0].headers.apikey, undefined);
+  assert.equal(calls[0].headers.Authorization, undefined);
+  const body = JSON.parse(calls[0].body);
+  assert.match(body.query, /discover_daily\(where: \$where/);
+  assert.deepEqual(body.variables, { where: {
+    organization_id: { _eq: "ff4d79f6-bba5-45dc-8532-46b8cf05f6e2" },
+    event_start_date: { _gte: NOW.toISOString(), _lt: new Date(NOW.getTime() + 14 * DAY).toISOString() }
+  } });
+});
+
+test("Volo failing leaves the other three sources' counts intact and sets sources.volo.error", async () => {
+  const baseline = await run(SECRET);
+  for (const bad of [
+    () => jsonResponse(500, { oops: 1 }),
+    () => { throw new TypeError("network down"); },
+    () => jsonResponse(200, { errors: [{ message: "field 'discover_daily' not found" }] }),
+    () => jsonResponse(200, { data: { discover_daily: "nope" } })
+  ]) {
+    const r = await run(SECRET, { fetchOpts: { volo: bad } });
+    assert.equal(r.status, 502);
+    assert.ok(r.body.sources.volo.error);
+    assert.equal(r.body.sources.volo.kept, 0);
+    ["luma", "killingtonight", "nycparks"].forEach((name) => {
+      assert.equal(r.body.sources[name].error, null);
+      assert.equal(r.body.sources[name].kept, baseline.body.sources[name].kept);
+      assert.deepEqual(r.body.sources[name].dropped, baseline.body.sources[name].dropped);
+    });
+    assertOnly24hDeleteOf(r, "volo");
+    assertWritten(r, "killingtonight", KT_KEPT);
+    assertWritten(r, "nycparks", PARKS_KEPT);
+    assertNoKeys(r);
+  }
+  const gql = await run(SECRET, { fetchOpts: { volo: () => jsonResponse(200, { errors: [{ message: "field 'discover_daily' not found" }] }) } });
+  assert.match(gql.body.sources.volo.error, /field 'discover_daily' not found/);
+});
+
+test("the other sources failing does not stop Volo", async () => {
+  const r = await run(SECRET, { fetchOpts: { kt: () => jsonResponse(500, {}), parks: () => jsonResponse(500, {}) } });
+  assert.equal(r.status, 502);
+  assert.equal(r.body.sources.volo.error, null);
+  assertWritten(r, "volo", VOLO_KEPT);
 });

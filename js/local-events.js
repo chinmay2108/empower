@@ -1,5 +1,5 @@
 /* ==========================================================================
-   local-events.js: turn public event feeds (Luma, Killing Tonight, NYC Parks)
+   local-events.js: turn public event feeds (Luma, Killing Tonight, NYC Parks, Volo)
    into local_events rows
 
    Pure functions, no network, no DOM, no clock ("now" is passed in). The
@@ -7,13 +7,15 @@
    runs it in Node on a real captured page). Standard JavaScript only, so it
    also loads in the Edge runtime behind a `globalThis.window = globalThis` shim.
 
-   The keep rule, all three feeds: in person in New York, starting in the next
+   The keep rule, all four feeds: in person in New York, starting in the next
    14 days, free or $40 or less, not sold out. Luma has sold-out and
    registration signals. Killing Tonight lists no availability, so a show is kept
    only when its lowest listed price can be read; a show with no price is dropped,
    never assumed cheap. NYC Parks lists no price, so an event is free unless its
    title or description mentions a fee, admission, tickets, a cost or a $ amount.
-   Nothing is filtered by category.
+   Volo (pickup games, drop-ins, leagues' classes and events) lists price in
+   cents and open spots: a row with no spots left, or no readable price, is
+   dropped. Nothing is filtered by category.
    ========================================================================== */
 
 var Empower = typeof window !== "undefined" ? (window.Empower = window.Empower || {}) : {};
@@ -374,6 +376,129 @@ Empower.localEvents = (function () {
     return tally(events, now, parksVerdict, parksEventToRow, { online: 0, out_of_area: 0, no_start: 0, past: 0, fee_mentioned: 0 });
   }
 
+  /* ---------- Volo ---------- */
+
+  var VOLO_BASE = "https://www.volosports.com/";
+
+  // The program (league) an item belongs to: its own league, else the league of its game.
+  function voloProgram(item) {
+    return item.league || (item.game && item.game.leagueByLeague) || null;
+  }
+
+  // A game (a drop-in on a program) is an item with no league of its own.
+  function voloIsGame(item) {
+    return !item.league && !!item.game;
+  }
+
+  function voloVenue(item) {
+    var p = item.league || {};
+    var g = item.game || {};
+    return p.venueByVenue || g.venueByVenue || {};
+  }
+
+  // Price in cents, non-member, before fees: the drop-in price for a game, the current phase's price otherwise; null when absent.
+  function voloPriceCents(item) {
+    var p = voloProgram(item) || {};
+    var c = voloIsGame(item) ? p.discover_dropin_non_member_price_cents : p.discover_current_phase_non_member_price_cents;
+    return typeof c === "number" && isFinite(c) && c >= 0 ? Math.round(c) : null;
+  }
+
+  // Open spots; null when the feed gives none.
+  function voloSpots(item) {
+    var n = voloIsGame(item)
+      ? (item.game_drop_in_capacity || {}).total_available_spots
+      : ((item.league.registrationByRegistration) || {}).available_spots;
+    return typeof n === "number" && isFinite(n) ? n : null;
+  }
+
+  // "10:30" or "9:00" as "HH:MM"; null for anything else.
+  function voloClock(text) {
+    var m = typeof text === "string" ? /^(\d{1,2}):(\d\d)(?::\d\d)?$/.exec(text.trim()) : null;
+    return m ? (m[1].length === 1 ? "0" : "") + m[1] + ":" + m[2] : null;
+  }
+
+  // Start and end as UTC ISO strings. event_start_date is sometimes local midnight with the real time only in the time strings, so the day is event_start_date's New York day and the time is the string, read as New York time. The end is never before the start.
+  function voloTimes(item) {
+    var ms = Date.parse(item.event_start_date);
+    var start = clockOn(ms, item.event_start_time_str);
+    if (!start) return { start: null, end: null };
+    var end = clockOn(ms, item.event_end_time_str);
+    return { start: start, end: end && end > start ? end : (end ? start : null) };
+  }
+
+  function clockOn(ms, clock) {
+    var hhmm = voloClock(clock);
+    return isNaN(ms) || !hhmm ? null : nyLocalToIso(nyLocalString(ms).slice(0, 10) + "T" + hhmm);
+  }
+
+  /*
+   * voloVerdict(item, now): { keep: true } or { keep: false, reason }, reason
+   * the first failing test of out_of_area (the address is not in NY, or the
+   * coordinates are outside the New York box: Jersey City is out), no_start,
+   * past, past_horizon, full (no spots left, or no spots figure), over_cap
+   * (more than $40; no readable price is over_cap too, never assumed cheap).
+   */
+  function voloVerdict(item, now) {
+    var v = voloVenue(item);
+    if (!/, NY /.test(String(v.formatted_address || "")) || !inNycBox(v.latitude, v.longitude)) return { keep: false, reason: "out_of_area" };
+    var t = voloTimes(item);
+    if (!t.start) return { keep: false, reason: "no_start" };
+    var when = windowReason(t.start, now);
+    if (when) return { keep: false, reason: when };
+    var spots = voloSpots(item);
+    if (spots === null || spots <= 0) return { keep: false, reason: "full" };
+    var cents = voloPriceCents(item);
+    if (cents === null || cents > PRICE_CAP_CENTS) return { keep: false, reason: "over_cap" };
+    return { keep: true };
+  }
+
+  // One kept item as a local_events row, linked to its page on volosports.com (a program, or a single game).
+  function voloItemToRow(item, now) {
+    var p = voloProgram(item);
+    var v = voloVenue(item);
+    var t = voloTimes(item);
+    var cents = voloPriceCents(item);
+    return {
+      source: "volo",
+      source_id: String(item._id),
+      title: p.display_name,
+      venue: v.shorthand_name || "",
+      address: v.formatted_address || "",
+      url: VOLO_BASE + (voloIsGame(item) ? "game/" + item.game_id : "d/" + item.league_id),
+      availability: "open",
+      starts_at: t.start,
+      ends_at: t.end,
+      lat: typeof v.latitude === "number" ? v.latitude : null,
+      lng: typeof v.longitude === "number" ? v.longitude : null,
+      min_price_cents: cents,
+      is_free: cents === 0,
+      dedupe_key: dedupeKey(v.shorthand_name || "", t.start, p.display_name),
+      last_seen_at: new Date(now).toISOString()
+    };
+  }
+
+  // A changed answer is a failure with a message, never zero events.
+  function checkVoloBody(body) {
+    if (body && Array.isArray(body.errors) && body.errors.length) {
+      throw new Error("Volo answered errors: " + body.errors.map(function (e) { return e && e.message ? e.message : "unknown"; }).join("; ") + ". The feed shape changed. Check the feed by hand.");
+    }
+    var items = body && body.data && body.data.discover_daily;
+    if (!Array.isArray(items)) throw new Error("Volo's answer has no data.discover_daily list: the feed shape changed. Check the feed by hand.");
+    if (items.length === 0) throw new Error("Volo answered with no events: the feed shape changed or the window is empty. Check the feed by hand.");
+    items.forEach(function (it, i) {
+      if (!it || typeof it !== "object" || !it._id) throw new Error("Volo item " + i + " is missing _id: the feed shape changed. Check the feed by hand.");
+      var p = voloProgram(it);
+      if (!p || !p.display_name) throw new Error("Volo item " + i + " has no program name: the feed shape changed. Check the feed by hand.");
+      if (!it.league && !it.game_id) throw new Error("Volo item " + i + " has no league or game id: the feed shape changed. Check the feed by hand.");
+    });
+    return items;
+  }
+
+  function voloFeedToRows(body, now) {
+    var items = checkVoloBody(body);
+    return tally(items, now, voloVerdict, voloItemToRow, { out_of_area: 0, no_start: 0, past: 0, full: 0, over_cap: 0 });
+  }
+
   return {
     checkLumaPage: checkLumaPage,
     lumaVerdict: lumaVerdict,
@@ -385,6 +510,9 @@ Empower.localEvents = (function () {
     parksVerdict: parksVerdict,
     parksEventToRow: parksEventToRow,
     parksFeedToRows: parksFeedToRows,
+    voloVerdict: voloVerdict,
+    voloItemToRow: voloItemToRow,
+    voloFeedToRows: voloFeedToRows,
     parksWindow: parksWindow,
     nyLocalToIso: nyLocalToIso,
     normaliseText: normaliseText,

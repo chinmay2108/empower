@@ -179,7 +179,7 @@ Empower.factSheet = (function () {
     return "from $" + (r.min_price_cents % 100 ? dollars.toFixed(2) : dollars);
   }
 
-  var SOURCE_ORDER = ["luma", "killingtonight", "nycparks", "seatgeek"]; // who wins a near-duplicate, and who goes first each turn
+  var SOURCE_ORDER = ["luma", "killingtonight", "nycparks", "volo", "seatgeek"]; // who wins a near-duplicate, and who goes first each turn
   var NEAR_MS = 30 * 60000;     // two listings this close in start time may be one event
   var NEAR_OVERLAP = 0.5;       // shared / union of title words at which they are
   var STOP = ("what this that week weekend tonight today tomorrow events event going there anything something near with free cheap " +

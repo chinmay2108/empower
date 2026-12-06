@@ -471,3 +471,143 @@ test("parksWindow gives the New York wall-clock window for the Socrata query: no
   assert.deepEqual(le.parksWindow(NOW2), { from: "2026-12-06T17:00:00", to: "2026-12-20T17:00:00" });
   assert.deepEqual(le.parksWindow(new Date("2027-07-01T03:30:00Z")), { from: "2027-06-30T23:30:00", to: "2027-07-14T23:30:00" });
 });
+
+/* ---------- Volo (pickup games, drop-ins, classes) ---------- */
+
+const VOLO = require("./fixtures/volo-sample.json");
+const VOLO_ITEMS = VOLO.data.discover_daily;
+const voloById = (prefix) => VOLO_ITEMS.find((i) => i._id.startsWith(prefix));
+const clone = (x) => JSON.parse(JSON.stringify(x));
+
+test("Volo: the Jersey City rows are out_of_area, though their coordinates sit inside the box", () => {
+  const jc = VOLO_ITEMS.filter((i) => /Jersey City/.test((i.league || i.game).venueByVenue.formatted_address));
+  assert.equal(jc.length, 2);
+  jc.forEach((i) => {
+    const v = (i.league || i.game).venueByVenue;
+    assert.ok(le.inNycBox(v.latitude, v.longitude), "the coordinates alone would keep it");
+    assert.deepEqual(le.voloVerdict(i, NOW), { keep: false, reason: "out_of_area" });
+  });
+});
+
+test("Volo: coordinates outside the New York box are out_of_area even with a NY address", () => {
+  const item = clone(voloById("7154e959"));
+  item.league.venueByVenue.latitude = 41.5;
+  assert.deepEqual(le.voloVerdict(item, NOW), { keep: false, reason: "out_of_area" });
+});
+
+test("Volo: the $75 tournament is over_cap and starts at 10:00 New York time, not at local midnight", () => {
+  const t = voloById("3339ff1a");
+  assert.equal(t.event_start_date, "2026-12-13T05:00:00+00:00");
+  assert.deepEqual(le.voloVerdict(t, NOW), { keep: false, reason: "over_cap" });
+  const row = le.voloItemToRow(t, NOW);
+  assert.equal(row.starts_at, "2026-12-13T15:00:00.000Z");
+  assert.equal(row.ends_at, "2026-12-13T21:30:00.000Z");
+  assert.equal(row.min_price_cents, 7500);
+});
+
+test("Volo: a pickup starts at its date plus the time string, and links to /d/<league_id>", () => {
+  const p = voloById("7154e959");
+  assert.deepEqual(le.voloVerdict(p, NOW), { keep: true });
+  const row = le.voloItemToRow(p, NOW);
+  assert.equal(row.source, "volo");
+  assert.equal(row.source_id, p._id);
+  assert.equal(row.title, p.league.display_name);
+  assert.equal(row.venue, p.league.venueByVenue.shorthand_name);
+  assert.equal(row.address, p.league.venueByVenue.formatted_address);
+  assert.equal(row.lat, p.league.venueByVenue.latitude);
+  assert.equal(row.lng, p.league.venueByVenue.longitude);
+  assert.equal(row.url, "https://www.volosports.com/d/" + p.league_id);
+  assert.equal(row.starts_at, "2026-12-06T15:30:00.000Z");
+  assert.equal(row.ends_at, "2026-12-06T17:30:00.000Z");
+  assert.equal(row.availability, "open");
+  assert.equal(row.min_price_cents, 1500);
+  assert.equal(row.is_free, false);
+  assert.equal(row.dedupe_key, le.dedupeKey(row.venue, row.starts_at, row.title));
+  assert.equal(row.last_seen_at, NOW.toISOString());
+});
+
+test("Volo: an evening event takes its New York date from event_start_date", () => {
+  const row = le.voloItemToRow(voloById("a818745b"), NOW);
+  assert.equal(row.starts_at, "2026-12-09T00:00:00.000Z");
+});
+
+test("Volo: a game row links to /game/<game_id> and takes its price from the drop-in field", () => {
+  const g = voloById("57637cbc");
+  assert.equal(g.league, null);
+  assert.deepEqual(le.voloVerdict(g, NOW), { keep: true });
+  const row = le.voloItemToRow(g, NOW);
+  assert.equal(row.url, "https://www.volosports.com/game/" + g.game_id);
+  assert.equal(row.min_price_cents, g.game.leagueByLeague.discover_dropin_non_member_price_cents);
+  assert.equal(row.title, g.game.leagueByLeague.display_name);
+  assert.equal(row.venue, g.game.venueByVenue.shorthand_name);
+  const dear = clone(g);
+  dear.game.leagueByLeague.discover_dropin_non_member_price_cents = 4001;
+  assert.deepEqual(le.voloVerdict(dear, NOW), { keep: false, reason: "over_cap" });
+});
+
+test("Volo: no spots left, or no spots figure, is full", () => {
+  [voloById("7154e959"), voloById("57637cbc")].forEach((item) => {
+    const none = clone(item);
+    if (none.league) none.league.registrationByRegistration.available_spots = 0;
+    else none.game_drop_in_capacity.total_available_spots = 0;
+    assert.deepEqual(le.voloVerdict(none, NOW), { keep: false, reason: "full" });
+    const missing = clone(item);
+    if (missing.league) missing.league.registrationByRegistration = null;
+    else missing.game_drop_in_capacity = null;
+    assert.deepEqual(le.voloVerdict(missing, NOW), { keep: false, reason: "full" });
+  });
+});
+
+test("Volo: a $0 row is free, and $40 is kept while $40.01 is over_cap", () => {
+  const f = voloById("7b803fd3");
+  assert.deepEqual(le.voloVerdict(f, NOW), { keep: true });
+  const row = le.voloItemToRow(f, NOW);
+  assert.equal(row.is_free, true);
+  assert.equal(row.min_price_cents, 0);
+  const edge = clone(voloById("7154e959"));
+  edge.league.discover_current_phase_non_member_price_cents = 4000;
+  assert.deepEqual(le.voloVerdict(edge, NOW), { keep: true });
+  edge.league.discover_current_phase_non_member_price_cents = 4001;
+  assert.deepEqual(le.voloVerdict(edge, NOW), { keep: false, reason: "over_cap" });
+  edge.league.discover_current_phase_non_member_price_cents = null;
+  assert.deepEqual(le.voloVerdict(edge, NOW), { keep: false, reason: "over_cap" });
+});
+
+test("Volo: no readable start time is no_start; before now is past; 14 days or more out is past_horizon", () => {
+  const base = voloById("7154e959");
+  const noTime = clone(base);
+  noTime.event_start_time_str = null;
+  assert.deepEqual(le.voloVerdict(noTime, NOW), { keep: false, reason: "no_start" });
+  assert.deepEqual(le.voloVerdict(base, new Date("2026-12-06T16:00:00Z")), { keep: false, reason: "past" });
+  assert.deepEqual(le.voloVerdict(base, new Date("2026-11-22T15:30:00Z")), { keep: false, reason: "past_horizon" });
+  const endBeforeStart = clone(base);
+  endBeforeStart.event_end_time_str = "09:00";
+  assert.equal(le.voloItemToRow(endBeforeStart, NOW).ends_at, "2026-12-06T15:30:00.000Z");
+});
+
+test("Volo: the fixture's counts add up", () => {
+  const out = le.voloFeedToRows(VOLO, NOW);
+  const d = out.dropped;
+  assert.equal(out.fetched, 20);
+  assert.equal(out.kept, out.rows.length);
+  assert.equal(out.fetched, out.kept + out.past_horizon + d.out_of_area + d.no_start + d.past + d.full + d.over_cap);
+  assert.deepEqual(Object.keys(d).sort(), ["full", "no_start", "out_of_area", "over_cap", "past"]);
+  assert.deepEqual(d, { out_of_area: 2, no_start: 0, past: 0, full: 0, over_cap: 1 });
+  assert.equal(out.kept, 17);
+  out.rows.forEach((r) => {
+    assert.equal(r.source, "volo");
+    assert.ok(le.inNycBox(r.lat, r.lng));
+    assert.ok(r.min_price_cents <= 4000);
+  });
+  assert.equal(new Set(out.rows.map((r) => r.source_id)).size, out.rows.length);
+});
+
+test("voloFeedToRows refuses a changed answer instead of returning zero rows", () => {
+  assert.throws(() => le.voloFeedToRows({ errors: [{ message: "field 'x' not found" }] }, NOW), /field 'x' not found/);
+  assert.throws(() => le.voloFeedToRows({ errors: [{ message: "boom" }], data: VOLO.data }, NOW), /boom/);
+  assert.throws(() => le.voloFeedToRows({ data: {} }, NOW), /discover_daily/);
+  assert.throws(() => le.voloFeedToRows({ data: { discover_daily: null } }, NOW), /discover_daily/);
+  assert.throws(() => le.voloFeedToRows(null, NOW), /discover_daily/);
+  assert.throws(() => le.voloFeedToRows({ data: { discover_daily: [] } }, NOW), /no events/);
+  assert.throws(() => le.voloFeedToRows({ data: { discover_daily: [{ event_start_date: "2026-12-06T15:30:00Z" }] } }, NOW), /_id/);
+});

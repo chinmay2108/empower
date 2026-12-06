@@ -310,6 +310,14 @@ test("picking: 50 sooner Parks rows do not crowd out comedy and Luma; at most 40
   assert.deepEqual(parks, Array.from({ length: 30 }, (_, i) => "nycparks:p" + (i + 1)));
 });
 
+test("picking: Volo takes a turn after NYC Parks, and loses a near-duplicate to an earlier source", () => {
+  const rows = [lrow("seatgeek", "s1", "Arena show", 5), lrow("volo", "v1", "Sunday - Volleyball - Lower East Side", 6), lrow("nycparks", "p1", "Park walk", 7), lrow("volo", "v2", "Sunday - Pickleball - Upper West Side", 8)];
+  const { kinds } = localOnly(rows);
+  assert.deepEqual(ids(kinds.local), ["nycparks:p1", "volo:v1", "seatgeek:s1", "volo:v2"]);
+  const dup = [lrow("luma", "l1", "Sunday Volleyball Lower East Side", 6), lrow("volo", "v1", "Sunday - Volleyball - Lower East Side", 6.1)];
+  assert.deepEqual(ids(localOnly(dup).kinds.local), ["luma:l1"]);
+});
+
 test("picking: a question's words put matching events first, soonest first, even a day-6 show behind 50 sooner ones", () => {
   const rows = crowd().concat([
     lrow("killingtonight", "late", "Late Comedian Hour", 24 * 6),
