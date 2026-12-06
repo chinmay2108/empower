@@ -248,12 +248,10 @@ test("counts match the id map, and progressGroups matches the app's progress rul
   assert.deepEqual(Object.keys(counts).sort(), ["friends", "local", "past", "progressGroups", "signedUp", "suggested"]);
 });
 
-test("local events appear only under OTHER LOCAL EVENTS: upcoming within the week, soonest first, one line each", () => {
+test("local events appear only under OTHER LOCAL EVENTS: upcoming within the week, one line each, one per source per turn", () => {
   const { text, kinds } = build(rickSnap());
-  assert.deepEqual(ids(kinds.local), LOCAL_SHOWN.slice().sort((a, b) => {
-    const at = (id) => LOCAL.find((r) => r.source + ":" + r.source_id === id).starts_at;
-    return at(a) < at(b) ? -1 : 1;
-  }));
+  // luma first (its soonest), then seatgeek's, then luma's second.
+  assert.deepEqual(ids(kinds.local), ["luma:evt-soon", "seatgeek:777", "luma:evt-inject"]);
   kinds.local.forEach((e) => {
     const row = LOCAL.find((r) => r.source + ":" + r.source_id === e.id);
     assert.equal(e.starts_at, row.starts_at);
@@ -279,4 +277,84 @@ test("build is pure: same input, same output, and the input is left untouched", 
   assert.deepEqual(a, b);
   assert.deepEqual(snap, before);
   assert.deepEqual(LOCAL, localBefore);
+});
+
+/* ---------- picking: the question, the mix, near-duplicates ---------- */
+
+const lrow = (source, id, title, hours, over) => Object.assign({
+  source, source_id: id, title, starts_at: ahead(hours), ends_at: null, venue: "Some venue", address: "",
+  url: "https://example.org/" + id, is_free: true, min_price_cents: 0, availability: "open", dedupe_key: id, last_seen_at: ago(1)
+}, over || {});
+const localOnly = (rows, question) => factSheet.build({ snap: copy(sampleUser("rick", NOW)), groups: GROUPS, population: POPULATION,
+  localEvents: rows, now: NOW, lastSeenAt: ago(1), question });
+const sourceOf = (id) => id.split(":")[0];
+
+function crowd() {
+  const rows = [];
+  for (let i = 1; i <= 50; i++) rows.push(lrow("nycparks", "p" + i, "Park walk number " + i, i));
+  for (let i = 1; i <= 5; i++) rows.push(lrow("killingtonight", "k" + i, "Stand up showcase " + i, 100 + i, { venue: "Comedy Cellar" }));
+  for (let i = 1; i <= 5; i++) rows.push(lrow("luma", "l" + i, "Founders meetup " + i, 110 + i));
+  return rows;
+}
+
+test("picking: 50 sooner Parks rows do not crowd out comedy and Luma; at most 40 lines, one per source per turn", () => {
+  const { kinds, counts } = localOnly(crowd());
+  const sources = new Set(ids(kinds.local).map(sourceOf));
+  assert.deepEqual([...sources].sort(), ["killingtonight", "luma", "nycparks"]);
+  assert.equal(kinds.local.length, 40);
+  assert.equal(counts.local, 40);
+  assert.deepEqual(ids(kinds.local).slice(0, 4), ["luma:l1", "killingtonight:k1", "nycparks:p1", "luma:l2"]);
+  // 5 + 5 from the small sources, the rest Parks, soonest first within a source.
+  const parks = ids(kinds.local).filter((id) => sourceOf(id) === "nycparks");
+  assert.equal(parks.length, 30);
+  assert.deepEqual(parks, Array.from({ length: 30 }, (_, i) => "nycparks:p" + (i + 1)));
+});
+
+test("picking: a question's words put matching events first, soonest first, even a day-6 show behind 50 sooner ones", () => {
+  const rows = crowd().concat([
+    lrow("killingtonight", "late", "Late Comedian Hour", 24 * 6),
+    lrow("seatgeek", "sg", "Jazz and comedy brunch", 24 * 7)
+  ]);
+  const { kinds } = localOnly(rows, "any comedy shows this weekend?");
+  // killingtonight rows 1-5 match on the venue "Comedy Cellar", then the two titles; soonest first overall.
+  assert.deepEqual(ids(kinds.local).slice(0, 7), ["killingtonight:k1", "killingtonight:k2", "killingtonight:k3", "killingtonight:k4", "killingtonight:k5", "killingtonight:late", "seatgeek:sg"]);
+  assert.equal(kinds.local.length, 40);
+  // After the matches, the mix.
+  assert.equal(ids(kinds.local)[7], "luma:l1");
+});
+
+test("picking: the match is on the first 5 letters (comedy~comedian), skips stop words, and needs a 4-letter word", () => {
+  const rows = [lrow("nycparks", "a", "Comedian night", 50), lrow("nycparks", "b", "Quiet walk", 2), lrow("luma", "c", "This weekend tonight", 60), lrow("luma", "d", "Yoga flow", 70)];
+  assert.equal(ids(localOnly(rows, "comedy?").kinds.local)[0], "nycparks:a");
+  assert.equal(ids(localOnly(rows, "yoga").kinds.local)[0], "luma:d");
+  // Only stop words: no match, so the plain mix (luma first).
+  assert.deepEqual(ids(localOnly(rows, "What is on this weekend tonight?").kinds.local), ["luma:c", "nycparks:b", "luma:d", "nycparks:a"]);
+  assert.deepEqual(ids(localOnly(rows).kinds.local), ids(localOnly(rows, "").kinds.local));
+});
+
+test("picking: the same event from two sources 10 minutes apart is listed once, the Luma one", () => {
+  const rows = [
+    lrow("nycparks", "pd", "Figure Drawing Night - Holiday", 20 + 10 / 60),
+    lrow("luma", "ld", "Holiday Figure Drawing Night", 20)
+  ];
+  const { kinds, text } = localOnly(rows);
+  assert.deepEqual(ids(kinds.local), ["luma:ld"]);
+  assert.ok(!text.includes("nycparks:pd"));
+  // Killing Tonight beats Parks and loses to Luma; SeatGeek is last.
+  const more = rows.concat([lrow("seatgeek", "sd", "Holiday figure drawing night!", 20.2), lrow("killingtonight", "kd", "Figure drawing night holiday", 20.1)]);
+  assert.deepEqual(ids(localOnly(more).kinds.local), ["luma:ld"]);
+  assert.deepEqual(ids(localOnly(more.slice(0, 1).concat(more.slice(2))).kinds.local).sort(), ["killingtonight:kd"]);
+});
+
+test("picking: near-duplicate needs different sources, a start within 30 minutes and word overlap of 0.5; otherwise both stay", () => {
+  const base = lrow("luma", "a", "Holiday Figure Drawing Night", 20);
+  // Different titles at the same time.
+  assert.equal(localOnly([base, lrow("nycparks", "b", "Open Mic Poetry Slam", 20)]).kinds.local.length, 2);
+  // Same title, 31 minutes apart.
+  assert.equal(localOnly([base, lrow("nycparks", "c", "Holiday Figure Drawing Night", 20 + 31 / 60)]).kinds.local.length, 2);
+  // Same title, same source: not a near-duplicate (the sync handles exact ones).
+  assert.equal(localOnly([base, lrow("luma", "d", "Holiday Figure Drawing Night", 20.1)]).kinds.local.length, 2);
+  // Overlap 2 of 7 words is under 0.5; 3 of 4 is over.
+  assert.equal(localOnly([base, lrow("nycparks", "e", "Figure Drawing Class Kids Welcome", 20)]).kinds.local.length, 2);
+  assert.equal(localOnly([base, lrow("nycparks", "f", "Figure Drawing Night", 20)]).kinds.local.length, 1);
 });

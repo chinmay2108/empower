@@ -308,6 +308,25 @@ test("local_events is read page by page, and the newest last_seen_at on any page
   assert.match(sheet, /\nLocal events last refreshed: Sat, Dec 5, 2:30 PM\.$/);
 });
 
+test("the user's question reaches the fact sheet: a matching local event behind 45 sooner ones is listed first, and is not listed with no match", async () => {
+  const row = (id, title, hours) => ({ source: "nycparks", source_id: id, title, starts_at: new Date(NOW.getTime() + hours * 3600000).toISOString(),
+    ends_at: null, venue: "A park", url: "https://example.org/" + id, is_free: true, min_price_cents: 0, last_seen_at: "2026-12-05T10:00:00+00:00" });
+  const rows = [];
+  for (let i = 1; i <= 45; i++) rows.push(row("p" + i, "Park walk " + i, i));
+  rows.push(row("late", "Comedy in the park", 120));
+  const ask = async (text) => {
+    const r = await call({ request: post({ text, history: [] }), fetchOpts: { localRows: rows } });
+    const sheet = JSON.parse(modelCalls(r)[0].body).messages[1].content;
+    return sheet.split("\n").filter((l) => l.startsWith("- nycparks:")).map((l) => l.split(" · ")[0]);
+  };
+  const asked = await ask("any comedy shows this weekend?");
+  assert.equal(asked[0], "- nycparks:late");
+  assert.equal(asked.length, 40);
+  const other = await ask("hello there friend");
+  assert.ok(!other.includes("- nycparks:late"));
+  assert.equal(other[0], "- nycparks:p1");
+});
+
 test("a database read that fails (an error status, a body that is not a list, or a fetch that throws quoting the token): 502, and no model call", async () => {
   const failures = [
     { records: () => json(500, { message: "boom" }) },

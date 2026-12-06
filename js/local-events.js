@@ -214,14 +214,21 @@ Empower.localEvents = (function () {
     });
   }
 
+  // Killing Tonight venue cities kept: the five boroughs and the Queens neighbourhoods a venue lists as its city.
+  var NYC_CITIES = ["new york", "manhattan", "brooklyn", "queens", "bronx", "the bronx", "staten island",
+    "long island city", "astoria", "flushing", "jamaica", "forest hills", "ridgewood", "sunnyside", "jackson heights",
+    "woodside", "elmhurst", "corona", "bayside", "far rockaway", "rockaway beach", "howard beach"];
+
   /*
    * ktVerdict(show, now): { keep: true } or { keep: false, reason }, reason the
-   * first failing test of out_of_area (venue region is not NY), no_start (no
+   * first failing test of out_of_area (venue city is not in New York City: see
+   * NYC_CITIES; West Nyack, NY is Rockland County), no_start (no
    * time of day), past, past_horizon, no_price (the lowest price cannot be
    * read: never assumed cheap), over_cap (more than $40).
    */
   function ktVerdict(show, now) {
-    if ((show.venue || {}).region !== "NY") return { keep: false, reason: "out_of_area" };
+    var v = show.venue || {};
+    if (v.region !== "NY" || NYC_CITIES.indexOf(String(v.city || "").trim().toLowerCase()) === -1) return { keep: false, reason: "out_of_area" };
     var iso = nyLocalToIso(show.start_local);
     if (!iso) return { keep: false, reason: "no_start" };
     var when = windowReason(iso, now);
