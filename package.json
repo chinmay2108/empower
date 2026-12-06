@@ -5,7 +5,8 @@
   "scripts": {
     "test": "node --test tests/*.test.js",
     "test:browser": "node --test tests/browser/*.test.js",
-    "test:live": "node --test tests/live/*.test.js"
+    "test:live": "node --test tests/live/*.test.js",
+    "nova:check": "node tests/live/nova-check.js"
   },
   "devDependencies": {
     "playwright": "1.63.0"
