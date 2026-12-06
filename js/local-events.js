@@ -1,13 +1,19 @@
 /* ==========================================================================
-   local-events.js: turn a public Luma feed page into local_events rows
+   local-events.js: turn public event feeds (Luma, Killing Tonight, NYC Parks)
+   into local_events rows
 
    Pure functions, no network, no DOM, no clock ("now" is passed in). The
    sync function fetches the page and imports this file (tests/local-events.test.js
    runs it in Node on a real captured page). Standard JavaScript only, so it
    also loads in the Edge runtime behind a `globalThis.window = globalThis` shim.
 
-   The keep rule: open on both sold-out signals, registration open, free or
-   a ticket of $40 or less, in person.
+   The keep rule, all three feeds: in person in New York, starting in the next
+   14 days, free or $40 or less, not sold out. Luma has sold-out and
+   registration signals. Killing Tonight lists no availability, so a show is kept
+   only when its lowest listed price can be read; a show with no price is dropped,
+   never assumed cheap. NYC Parks lists no price, so an event is free unless its
+   title or description mentions a fee, admission, tickets, a cost or a $ amount.
+   Nothing is filtered by category.
    ========================================================================== */
 
 var Empower = typeof window !== "undefined" ? (window.Empower = window.Empower || {}) : {};
@@ -17,6 +23,8 @@ Empower.localEvents = (function () {
   var LUMA_BASE = "https://lu.ma/";
   var NYC_BOX = { latMin: 40.49, latMax: 40.92, lngMin: -74.27, lngMax: -73.68 };
   var BUCKET_MS = 15 * 60 * 1000;
+  var HORIZON_MS = 14 * 24 * 60 * 60 * 1000;
+  var NY_TIME_ZONE = "America/New_York";
 
   /* ---------- Text and time ---------- */
 
@@ -122,11 +130,256 @@ Empower.localEvents = (function () {
     return { rows: rows, fetched: page.entries.length, kept: rows.length, dropped: dropped, missingCoords: missingCoords };
   }
 
+  /* ---------- New York wall-clock time ---------- */
+
+  var nyFormat = null;
+
+  // The New York wall-clock parts of an instant, as text: { year, month, day, hour, minute, second }.
+  function nyParts(ms) {
+    if (!nyFormat) {
+      nyFormat = new Intl.DateTimeFormat("en-US", {
+        timeZone: NY_TIME_ZONE, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit",
+        hour: "2-digit", minute: "2-digit", second: "2-digit"
+      });
+    }
+    var o = {};
+    nyFormat.formatToParts(new Date(ms)).forEach(function (p) { o[p.type] = p.value; });
+    if (o.hour === "24") o.hour = "00";
+    return o;
+  }
+
+  // New York's offset from UTC at an instant, in ms (negative: -5 h in winter, -4 h in summer).
+  function nyOffsetMs(ms) {
+    var p = nyParts(ms);
+    return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second) - Math.floor(ms / 1000) * 1000;
+  }
+
+  // "2026-12-06T13:30" or "2026-12-06T13:30:00.000", read as New York wall-clock time, as a UTC ISO string; null for anything else.
+  function nyLocalToIso(local) {
+    var m = typeof local === "string" ? /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)(?::(\d\d)(?:\.\d+)?)?$/.exec(local) : null;
+    if (!m) return null;
+    var guess = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0));
+    if (isNaN(guess)) return null;
+    var first = nyOffsetMs(guess);
+    var t = guess - first;
+    var second = nyOffsetMs(t);
+    if (second !== first) t = guess - second;
+    return new Date(t).toISOString();
+  }
+
+  function nyLocalString(ms) {
+    var p = nyParts(ms);
+    return p.year + "-" + p.month + "-" + p.day + "T" + p.hour + ":" + p.minute + ":" + p.second;
+  }
+
+  // The window the sync asks NYC Parks for, as New York wall-clock text: now to now + 14 days.
+  function parksWindow(now) {
+    return { from: nyLocalString(now.getTime()), to: nyLocalString(now.getTime() + HORIZON_MS) };
+  }
+
+  // "past", "past_horizon" or null for a start time against the 14-day window.
+  function windowReason(startsAtIso, now) {
+    var ms = Date.parse(startsAtIso);
+    if (ms < now.getTime()) return "past";
+    if (ms >= now.getTime() + HORIZON_MS) return "past_horizon";
+    return null;
+  }
+
+  /* ---------- Killing Tonight ---------- */
+
+  // The lowest price the show lists, in whole cents; null when none can be read (no price, no number, not US dollars).
+  function ktLowestCents(price) {
+    if (!price || typeof price !== "object") return null;
+    if (price.currency && String(price.currency).toUpperCase() !== "USD") return null;
+    var nums = [price.min, price.max].filter(function (n) { return typeof n === "number" && isFinite(n) && n >= 0; });
+    if (!nums.length) return null;
+    return Math.round(Math.min.apply(null, nums) * 100);
+  }
+
+  // A changed feed is a failure with a message, never zero events.
+  function checkKtFeed(feed) {
+    if (!feed || !Array.isArray(feed.shows) || feed.shows.length === 0) {
+      throw new Error("Killing Tonight has no shows: the feed shape changed or the feed is empty. Check the feed by hand.");
+    }
+    feed.shows.forEach(function (s, i) {
+      if (!s || typeof s !== "object" || !s.id || !s.name || !s.url) {
+        throw new Error("Killing Tonight show " + i + " is missing id, name or url: the feed shape changed. Check the feed by hand.");
+      }
+      if (typeof s.start_local !== "string") {
+        throw new Error("Killing Tonight show " + i + " is missing start_local: the feed shape changed. Check the feed by hand.");
+      }
+      if (!s.venue || typeof s.venue !== "object") {
+        throw new Error("Killing Tonight show " + i + " is missing venue: the feed shape changed. Check the feed by hand.");
+      }
+    });
+  }
+
+  /*
+   * ktVerdict(show, now): { keep: true } or { keep: false, reason }, reason the
+   * first failing test of out_of_area (venue region is not NY), no_start (no
+   * time of day), past, past_horizon, no_price (the lowest price cannot be
+   * read: never assumed cheap), over_cap (more than $40).
+   */
+  function ktVerdict(show, now) {
+    if ((show.venue || {}).region !== "NY") return { keep: false, reason: "out_of_area" };
+    var iso = nyLocalToIso(show.start_local);
+    if (!iso) return { keep: false, reason: "no_start" };
+    var when = windowReason(iso, now);
+    if (when) return { keep: false, reason: when };
+    var cents = ktLowestCents(show.price);
+    if (cents === null) return { keep: false, reason: "no_price" };
+    if (cents > PRICE_CAP_CENTS) return { keep: false, reason: "over_cap" };
+    return { keep: true };
+  }
+
+  // One kept show as a local_events row. The row's url is the show's Killing Tonight page, which its developer page asks for.
+  function ktShowToRow(show, now) {
+    var v = show.venue || {};
+    var startsAt = nyLocalToIso(show.start_local);
+    var cents = ktLowestCents(show.price);
+    return {
+      source: "killingtonight",
+      source_id: show.id,
+      title: show.name,
+      venue: v.name || "",
+      address: [v.address, v.city, v.region].filter(Boolean).join(", "),
+      url: show.url,
+      availability: "unknown",
+      starts_at: startsAt,
+      ends_at: null,
+      lat: null,
+      lng: null,
+      min_price_cents: cents,
+      is_free: cents === 0,
+      dedupe_key: dedupeKey(v.name || "", startsAt, show.name),
+      last_seen_at: new Date(now).toISOString()
+    };
+  }
+
+  // Runs every item through a verdict: keeps the passing ones as rows, counts the rest by reason. past_horizon is counted apart, as for Luma.
+  function tally(items, now, verdict, toRow, dropped) {
+    var rows = [];
+    var pastHorizon = 0;
+    items.forEach(function (item) {
+      var v = verdict(item, now);
+      if (v.keep) { rows.push(toRow(item, now)); return; }
+      if (v.reason === "past_horizon") pastHorizon += 1; else dropped[v.reason] += 1;
+    });
+    return { rows: rows, fetched: items.length, kept: rows.length, dropped: dropped, past_horizon: pastHorizon };
+  }
+
+  // A whole feed: check it, keep what passes, count what was dropped and why.
+  function ktFeedToRows(feed, now) {
+    checkKtFeed(feed);
+    return tally(feed.shows, now, ktVerdict, ktShowToRow, { out_of_area: 0, no_start: 0, past: 0, no_price: 0, over_cap: 0 });
+  }
+
+  /* ---------- NYC Parks public events ---------- */
+
+  var ENTITIES = { nbsp: " ", amp: "&", quot: "\"", apos: "'", lt: "<", gt: ">" };
+  var FEE_WORDS = /\b(?:admission|tickets?|fees?|costs?|prices?|pricing)\b|\$\s?\d/i;
+  var SAYS_FREE = [
+    /\badmission\s*(?:is|:|-)?\s*free\b/gi,
+    /\bfree\s+admission\b/gi,
+    /\b(?:no|zero|without)\s+(?:cost|fee|charge|admission|tickets?)\b/gi
+  ];
+
+  // Entities as the feed writes them (&nbsp; &#8217; &amp;) turned into the characters.
+  function decodeEntities(s) {
+    return String(s == null ? "" : s)
+      .replace(/&#x([0-9a-f]+);/gi, function (m, h) { return String.fromCodePoint(parseInt(h, 16)); })
+      .replace(/&#(\d+);/g, function (m, d) { return String.fromCodePoint(+d); })
+      .replace(/&([a-z]+);/gi, function (m, n) { return Object.prototype.hasOwnProperty.call(ENTITIES, n.toLowerCase()) ? ENTITIES[n.toLowerCase()] : m; });
+  }
+
+  // "40.64, -74.10" as [lat, lng], or null.
+  function parseCoordinates(text) {
+    var m = typeof text === "string" ? /^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/.exec(text) : null;
+    return m ? [parseFloat(m[1]), parseFloat(m[2])] : null;
+  }
+
+  function mentionsFee(event) {
+    var text = decodeEntities(event.title) + " " + decodeEntities(event.description);
+    SAYS_FREE.forEach(function (re) { text = text.replace(re, " "); });
+    return FEE_WORDS.test(text);
+  }
+
+  // A changed feed is a failure with a message, never zero events.
+  function checkParksFeed(events) {
+    if (!Array.isArray(events) || events.length === 0) {
+      throw new Error("NYC Parks answered with no events: the feed shape changed or the window is empty. Check the feed by hand.");
+    }
+    events.forEach(function (e, i) {
+      if (!e || typeof e !== "object" || !e.guid) throw new Error("NYC Parks event " + i + " is missing guid: the feed shape changed. Check the feed by hand.");
+      if (!e.title) throw new Error("NYC Parks event " + i + " is missing title: the feed shape changed. Check the feed by hand.");
+      if (!e.link || !e.link.url) throw new Error("NYC Parks event " + i + " is missing link.url: the feed shape changed. Check the feed by hand.");
+    });
+  }
+
+  /*
+   * parksVerdict(event, now): { keep: true } or { keep: false, reason }, reason
+   * the first failing test of online (virtual events), out_of_area (coordinates
+   * outside the New York box; none at all is kept), no_start, past,
+   * past_horizon, fee_mentioned. The data has no price field: an event is free
+   * unless its title or description mentions a fee, admission, tickets, a cost
+   * or a $ amount ("admission is free" and "no cost" do not count).
+   */
+  function parksVerdict(event, now) {
+    var where = decodeEntities(event.title) + " " + decodeEntities(event.location) + " " + decodeEntities(event.categories);
+    if (/\b(?:virtual|online)\b/i.test(where)) return { keep: false, reason: "online" };
+    var coord = parseCoordinates(event.coordinates);
+    if (coord && !inNycBox(coord[0], coord[1])) return { keep: false, reason: "out_of_area" };
+    var iso = nyLocalToIso(event.starttime);
+    if (!iso) return { keep: false, reason: "no_start" };
+    var when = windowReason(iso, now);
+    if (when) return { keep: false, reason: when };
+    if (mentionsFee(event)) return { keep: false, reason: "fee_mentioned" };
+    return { keep: true };
+  }
+
+  // One kept event as a local_events row: free, open, linked to its nycgovparks.org page.
+  function parksEventToRow(event, now) {
+    var coord = parseCoordinates(event.coordinates);
+    var title = decodeEntities(event.title);
+    var venue = decodeEntities(event.parknames || event.location);
+    var startsAt = nyLocalToIso(event.starttime);
+    return {
+      source: "nycparks",
+      source_id: String(event.guid),
+      title: title,
+      venue: venue,
+      address: decodeEntities(event.location || event.parknames),
+      url: event.link.url,
+      availability: "open",
+      starts_at: startsAt,
+      ends_at: nyLocalToIso(event.endtime),
+      lat: coord ? coord[0] : null,
+      lng: coord ? coord[1] : null,
+      min_price_cents: 0,
+      is_free: true,
+      dedupe_key: dedupeKey(venue, startsAt, title),
+      last_seen_at: new Date(now).toISOString()
+    };
+  }
+
+  function parksFeedToRows(events, now) {
+    checkParksFeed(events);
+    return tally(events, now, parksVerdict, parksEventToRow, { online: 0, out_of_area: 0, no_start: 0, past: 0, fee_mentioned: 0 });
+  }
+
   return {
     checkLumaPage: checkLumaPage,
     lumaVerdict: lumaVerdict,
     lumaEntryToRow: lumaEntryToRow,
     lumaPageToRows: lumaPageToRows,
+    ktVerdict: ktVerdict,
+    ktShowToRow: ktShowToRow,
+    ktFeedToRows: ktFeedToRows,
+    parksVerdict: parksVerdict,
+    parksEventToRow: parksEventToRow,
+    parksFeedToRows: parksFeedToRows,
+    parksWindow: parksWindow,
+    nyLocalToIso: nyLocalToIso,
     normaliseText: normaliseText,
     floorTo15: floorTo15,
     dedupeKey: dedupeKey,

@@ -192,3 +192,270 @@ test("every kept row from the captured page carries lat and lng, or the count th
   const inBox = out.rows.filter((r) => le.inNycBox(r.lat, r.lng)).length;
   assert.ok(inBox > 0, "some kept rows fall inside the New York box");
 });
+
+/* ---------- Killing Tonight and NYC Parks ----------
+   Real captures of both feeds (tests/fixtures/killing-tonight-sample.json,
+   nyc-parks-sample.json), 2026-12-06, trimmed to the fields the rules read.
+   The clock for these tests is 17:00 New York time on the capture day. */
+
+const KT = require("./fixtures/killing-tonight-sample.json");
+const PARKS = require("./fixtures/nyc-parks-sample.json");
+const NOW2 = new Date("2026-12-06T22:00:00Z");
+
+function ktShow(pred, over) {
+  const s = JSON.parse(JSON.stringify(KT.shows.find(pred)));
+  return Object.assign(s, over || {});
+}
+const ktInWindow = (s) => s.start_local.length === 16 && s.start_local >= "2026-12-07" && s.start_local < "2026-12-20" && s.venue.region === "NY";
+const ktPriced = (s) => ktInWindow(s) && s.price && s.price.min > 0 && s.price.min <= 40;
+function parksEvent(pred, over) {
+  const e = JSON.parse(JSON.stringify(PARKS.find(pred)));
+  return Object.assign(e, over || {});
+}
+const parksPlain = (e) =>
+  e.starttime && e.starttime >= "2026-12-07" && e.coordinates && !/virtual|online/i.test(e.categories || "") &&
+  !/admission|ticket|\$|fee|cost/i.test(e.title + " " + e.description);
+
+test("Killing Tonight: a priced show at $40 or under, in New York state, in the window, is kept", () => {
+  assert.deepEqual(le.ktVerdict(ktShow(ktPriced), NOW2), { keep: true });
+});
+
+test("Killing Tonight: a show with no price is no_price, never assumed cheap", () => {
+  const s = ktShow(ktInWindow, { price: null });
+  assert.deepEqual(le.ktVerdict(s, NOW2), { keep: false, reason: "no_price" });
+  assert.deepEqual(le.ktVerdict(ktShow(ktInWindow, { price: { min: null, max: null, currency: "USD" } }), NOW2), { keep: false, reason: "no_price" });
+  assert.deepEqual(le.ktVerdict(ktShow(ktInWindow, { price: { min: 20, max: null, currency: "EUR" } }), NOW2), { keep: false, reason: "no_price" });
+});
+
+test("Killing Tonight: the cap is on the lowest listed price: $40 kept, $40.01 over_cap, min $35 / max $60 kept", () => {
+  const at = (p) => le.ktVerdict(ktShow(ktInWindow, { price: p }), NOW2);
+  assert.deepEqual(at({ min: 40, max: null, currency: "USD" }), { keep: true });
+  assert.deepEqual(at({ min: 40.01, max: null, currency: "USD" }), { keep: false, reason: "over_cap" });
+  assert.deepEqual(at({ min: 35, max: 60, currency: "USD" }), { keep: true });
+  assert.deepEqual(at({ min: null, max: 30, currency: "USD" }), { keep: true });
+  assert.deepEqual(at({ min: 0, max: 0, currency: "USD" }), { keep: true });
+});
+
+test("Killing Tonight: a real show listed above $40 is over_cap", () => {
+  const s = ktShow((x) => ktInWindow(x) && x.price && x.price.min > 40);
+  assert.deepEqual(le.ktVerdict(s, NOW2), { keep: false, reason: "over_cap" });
+});
+
+test("Killing Tonight: a show outside New York state is out_of_area", () => {
+  const s = ktShow((x) => x.venue.region !== "NY" && x.start_local < "2026-12-20" && x.start_local >= "2026-12-07");
+  assert.notEqual(s.venue.region, "NY");
+  assert.deepEqual(le.ktVerdict(s, NOW2), { keep: false, reason: "out_of_area" });
+});
+
+test("Killing Tonight: a show that started before now is past, one 14 days out or later is past_horizon, a date with no time is no_start", () => {
+  const early = ktShow((x) => x.start_local < "2026-12-06T17:00" && x.start_local.length === 16);
+  assert.deepEqual(le.ktVerdict(early, NOW2), { keep: false, reason: "past" });
+  const far = ktShow((x) => x.start_local >= "2027-01-01");
+  assert.deepEqual(le.ktVerdict(far, NOW2), { keep: false, reason: "past_horizon" });
+  const dateOnly = ktShow((x) => x.start_local.length === 10);
+  assert.deepEqual(le.ktVerdict(dateOnly, NOW2), { keep: false, reason: "no_start" });
+  // exactly now + 14 days is past the horizon; one minute before it is not
+  const edge = (iso) => le.ktVerdict(ktShow(ktPriced, { start_local: iso }), NOW2);
+  assert.deepEqual(edge("2026-12-20T17:00"), { keep: false, reason: "past_horizon" });
+  assert.deepEqual(edge("2026-12-20T16:59"), { keep: true });
+  assert.deepEqual(edge("2026-12-06T17:00"), { keep: true });
+  assert.deepEqual(edge("2026-12-06T16:59"), { keep: false, reason: "past" });
+});
+
+test("Killing Tonight: no category filter, a figure-drawing salon at a priced slot is kept", () => {
+  // The live feed carried no non-comedy show on capture day, so the real show's name and venue are replaced.
+  const salon = ktShow(ktPriced, { name: "Figure Drawing Salon", venue: { name: "Studio 54 Arts", address: null, city: "Brooklyn", region: "NY" } });
+  assert.deepEqual(le.ktVerdict(salon, NOW2), { keep: true });
+  assert.equal(le.ktShowToRow(salon, NOW2).title, "Figure Drawing Salon");
+});
+
+test("Killing Tonight: the first failing test wins, in the order out_of_area, no_start, past, past_horizon, no_price, over_cap", () => {
+  const s = ktShow(ktPriced, { price: { min: 90, max: null, currency: "USD" }, start_local: "2026-12-01T20:00" });
+  s.venue.region = "NJ";
+  assert.equal(le.ktVerdict(s, NOW2).reason, "out_of_area");
+  s.venue.region = "NY";
+  assert.equal(le.ktVerdict(s, NOW2).reason, "past");
+  s.start_local = "2027-03-01T20:00";
+  assert.equal(le.ktVerdict(s, NOW2).reason, "past_horizon");
+  s.start_local = "2026-12-08T20:00";
+  assert.equal(le.ktVerdict(s, NOW2).reason, "over_cap");
+  s.price = null;
+  assert.equal(le.ktVerdict(s, NOW2).reason, "no_price");
+});
+
+test("Killing Tonight: the row carries the show's own page as url, source, price and is_free", () => {
+  const s = ktShow(ktPriced);
+  const row = le.ktShowToRow(s, NOW2);
+  assert.equal(row.source, "killingtonight");
+  assert.equal(row.source_id, s.id);
+  assert.equal(row.url, s.url);
+  assert.match(row.url, /^https:\/\/killingtonight\.com\//);
+  assert.equal(row.title, s.name);
+  assert.equal(row.venue, s.venue.name);
+  assert.equal(row.min_price_cents, Math.round(s.price.min * 100));
+  assert.equal(row.is_free, false);
+  assert.equal(row.availability, "unknown");
+  assert.equal(row.ends_at, null);
+  assert.equal(row.lat, null);
+  assert.equal(row.lng, null);
+  assert.equal(row.last_seen_at, "2026-12-06T22:00:00.000Z");
+  assert.equal(row.dedupe_key, le.dedupeKey(s.venue.name, row.starts_at, s.name));
+  const free = le.ktShowToRow(ktShow(ktPriced, { price: { min: 0, max: 0, currency: "USD" } }), NOW2);
+  assert.equal(free.min_price_cents, 0);
+  assert.equal(free.is_free, true);
+  assert.equal(le.ktShowToRow(ktShow(ktPriced, { price: { min: 37.15, max: 37.15, currency: "USD" } }), NOW2).min_price_cents, 3715);
+});
+
+test("Killing Tonight: start_local is New York wall-clock time, in winter and in summer", () => {
+  const at = (iso) => le.ktShowToRow(ktShow(ktPriced, { start_local: iso }), NOW2).starts_at;
+  assert.equal(at("2026-12-07T19:00"), "2026-12-08T00:00:00.000Z");
+  assert.equal(at("2027-07-01T20:00"), "2027-07-02T00:00:00.000Z");
+});
+
+test("nyLocalToIso reads New York wall-clock text across the spring and autumn changes; null for anything else", () => {
+  assert.equal(le.nyLocalToIso("2026-03-08T01:30:00.000"), "2026-03-08T06:30:00.000Z");
+  assert.equal(le.nyLocalToIso("2026-03-08T03:30"), "2026-03-08T07:30:00.000Z");
+  assert.equal(le.nyLocalToIso("2026-11-01T00:30"), "2026-11-01T04:30:00.000Z");
+  assert.equal(le.nyLocalToIso("2026-11-01T03:30"), "2026-11-01T08:30:00.000Z");
+  assert.equal(le.nyLocalToIso("2026-12-18"), null);
+  assert.equal(le.nyLocalToIso(undefined), null);
+  assert.equal(le.nyLocalToIso("soon"), null);
+});
+
+test("Killing Tonight: the fixture's counts add up and every kept row is capped, in New York state, in the window", () => {
+  const out = le.ktFeedToRows(KT, NOW2);
+  const d = out.dropped;
+  assert.equal(out.fetched, KT.shows.length);
+  assert.equal(out.kept, out.rows.length);
+  assert.equal(out.fetched, out.kept + out.past_horizon + d.out_of_area + d.no_start + d.past + d.no_price + d.over_cap);
+  assert.ok(out.kept > 0 && d.no_price > 0 && d.over_cap > 0 && d.out_of_area > 0 && d.past > 0 && d.no_start > 0 && out.past_horizon > 0);
+  assert.deepEqual(Object.keys(d).sort(), ["no_price", "no_start", "out_of_area", "over_cap", "past"]);
+  out.rows.forEach((r) => {
+    assert.equal(r.source, "killingtonight");
+    assert.ok(r.min_price_cents >= 0 && r.min_price_cents <= 4000);
+    assert.ok(new Date(r.starts_at) >= NOW2 && new Date(r.starts_at) < new Date(NOW2.getTime() + 14 * 86400000));
+  });
+  assert.equal(new Set(out.rows.map((r) => r.source_id)).size, out.rows.length);
+});
+
+test("ktFeedToRows refuses a changed feed instead of returning zero rows", () => {
+  assert.throws(() => le.ktFeedToRows({ shows: [] }, NOW2), /no shows/);
+  assert.throws(() => le.ktFeedToRows({}, NOW2), /no shows/);
+  assert.throws(() => le.ktFeedToRows(null, NOW2), /no shows/);
+  const noVenue = JSON.parse(JSON.stringify(KT));
+  delete noVenue.shows[3].venue;
+  assert.throws(() => le.ktFeedToRows(noVenue, NOW2), /venue/);
+  const noStart = JSON.parse(JSON.stringify(KT));
+  delete noStart.shows[3].start_local;
+  assert.throws(() => le.ktFeedToRows(noStart, NOW2), /start_local/);
+});
+
+test("NYC Parks: a plain free event is kept, as a free event", () => {
+  const e = parksEvent(parksPlain);
+  assert.deepEqual(le.parksVerdict(e, NOW2), { keep: true });
+  const row = le.parksEventToRow(e, NOW2);
+  assert.equal(row.source, "nycparks");
+  assert.equal(row.source_id, e.guid);
+  assert.equal(row.url, e.link.url);
+  assert.equal(row.is_free, true);
+  assert.equal(row.min_price_cents, 0);
+  assert.equal(row.availability, "open");
+  assert.equal(row.title, e.title);
+  assert.equal(row.starts_at, le.nyLocalToIso(e.starttime));
+  assert.equal(row.ends_at, le.nyLocalToIso(e.endtime));
+  assert.equal(typeof row.lat, "number");
+  assert.equal(typeof row.lng, "number");
+  assert.ok(le.inNycBox(row.lat, row.lng));
+  assert.equal(row.dedupe_key, le.dedupeKey(row.venue, row.starts_at, row.title));
+  assert.equal(row.last_seen_at, "2026-12-06T22:00:00.000Z");
+});
+
+test("NYC Parks: 'admission' in the description is fee_mentioned", () => {
+  const e = parksEvent((x) => /admission/i.test(x.description) && x.starttime && x.starttime >= "2026-12-06T18:00");
+  assert.deepEqual(le.parksVerdict(e, NOW2), { keep: false, reason: "fee_mentioned" });
+});
+
+test("NYC Parks: each fee word, a $ amount and the title count; explicit free admission does not", () => {
+  const v = (over) => le.parksVerdict(parksEvent(parksPlain, over), NOW2);
+  ["Tickets are $12", "A small fee applies", "Cost: see the desk", "General admission", "Price of entry", "Suggested donation $3"].forEach((d) => {
+    assert.equal(v({ description: d }).reason, "fee_mentioned", d);
+  });
+  assert.equal(v({ title: "Ticketed Holiday Show" }).reason, undefined, "a word that only contains 'ticket' is not the word");
+  assert.equal(v({ title: "Tickets Needed Workshop" }).reason, "fee_mentioned");
+  assert.equal(v({ description: "Come as you are. Admission: Free&nbsp;All welcome." }).keep, true);
+  assert.equal(v({ description: "Free admission for everyone." }).keep, true);
+  assert.equal(v({ description: "No cost to join, no fee." }).keep, true);
+  assert.equal(v({ description: "Admission:&nbsp;General Admission: $10.00" }).reason, "fee_mentioned");
+});
+
+test("NYC Parks: a virtual event is online; an event with no start time is no_start", () => {
+  const virtual = parksEvent((x) => /virtual\/online/i.test(x.categories) && x.starttime);
+  assert.deepEqual(le.parksVerdict(virtual, NOW2), { keep: false, reason: "online" });
+  const noStart = parksEvent((x) => !x.starttime);
+  assert.deepEqual(le.parksVerdict(noStart, NOW2), { keep: false, reason: "no_start" });
+});
+
+test("NYC Parks: coordinates outside the New York box are out_of_area; no coordinates is kept with null lat and lng", () => {
+  assert.deepEqual(le.parksVerdict(parksEvent(parksPlain, { coordinates: "39.95, -75.16" }), NOW2), { keep: false, reason: "out_of_area" });
+  const none = parksEvent((x) => !x.coordinates && x.starttime && !/admission|\$|ticket|fee|cost/i.test(x.title + x.description), { starttime: "2026-12-08T10:00:00.000" });
+  assert.equal(none.coordinates, undefined);
+  assert.deepEqual(le.parksVerdict(none, NOW2), { keep: true });
+  const row = le.parksEventToRow(none, NOW2);
+  assert.equal(row.lat, null);
+  assert.equal(row.lng, null);
+});
+
+test("NYC Parks: a past event is past, one 14 days out or later is past_horizon", () => {
+  const past = parksEvent((x) => x.starttime && x.starttime < "2026-12-06T17:00");
+  assert.deepEqual(le.parksVerdict(past, NOW2), { keep: false, reason: "past" });
+  assert.deepEqual(le.parksVerdict(parksEvent(parksPlain, { starttime: "2026-12-20T17:00:00.000" }), NOW2), { keep: false, reason: "past_horizon" });
+  assert.deepEqual(le.parksVerdict(parksEvent(parksPlain, { starttime: "2026-12-20T16:59:00.000" }), NOW2), { keep: true });
+});
+
+test("NYC Parks: the first failing test wins, in the order online, out_of_area, no_start, past, past_horizon, fee_mentioned", () => {
+  const e = parksEvent(parksPlain, { categories: "Fitness | Virtual/Online Events", coordinates: "39.95, -75.16", starttime: "2026-12-01T10:00:00.000", description: "Admission $5" });
+  assert.equal(le.parksVerdict(e, NOW2).reason, "online");
+  e.categories = "Fitness";
+  assert.equal(le.parksVerdict(e, NOW2).reason, "out_of_area");
+  e.coordinates = "40.7, -74.0";
+  assert.equal(le.parksVerdict(e, NOW2).reason, "past");
+  e.starttime = "2027-02-01T10:00:00.000";
+  assert.equal(le.parksVerdict(e, NOW2).reason, "past_horizon");
+  e.starttime = "2026-12-08T10:00:00.000";
+  assert.equal(le.parksVerdict(e, NOW2).reason, "fee_mentioned");
+});
+
+test("NYC Parks: HTML entities in a title are read as text, in the row and in its dedupe key", () => {
+  const row = le.parksEventToRow(parksEvent(parksPlain, { title: "Scholar&#8217;s Garden &amp; Tour" }), NOW2);
+  assert.equal(row.title, "Scholar’s Garden & Tour");
+  assert.match(row.dedupe_key, /scholar s garden tour$/);
+});
+
+test("NYC Parks: the fixture's counts add up and every kept row is free, in the box or without coordinates", () => {
+  const out = le.parksFeedToRows(PARKS, NOW2);
+  const d = out.dropped;
+  assert.equal(out.fetched, PARKS.length);
+  assert.equal(out.kept, out.rows.length);
+  assert.equal(out.fetched, out.kept + out.past_horizon + d.online + d.out_of_area + d.no_start + d.past + d.fee_mentioned);
+  assert.ok(out.kept > 0 && d.online > 0 && d.no_start > 0 && d.past > 0 && d.fee_mentioned > 0);
+  assert.deepEqual(Object.keys(d).sort(), ["fee_mentioned", "no_start", "online", "out_of_area", "past"]);
+  out.rows.forEach((r) => {
+    assert.equal(r.source, "nycparks");
+    assert.equal(r.is_free, true);
+    assert.equal(r.min_price_cents, 0);
+    assert.ok(r.lat === null || le.inNycBox(r.lat, r.lng));
+  });
+  assert.equal(new Set(out.rows.map((r) => r.source_id)).size, out.rows.length);
+});
+
+test("parksFeedToRows refuses a changed feed instead of returning zero rows", () => {
+  assert.throws(() => le.parksFeedToRows([], NOW2), /no events/);
+  assert.throws(() => le.parksFeedToRows({ error: true }, NOW2), /no events/);
+  assert.throws(() => le.parksFeedToRows([{ title: "x" }], NOW2), /guid/);
+  assert.throws(() => le.parksFeedToRows([Object.assign({}, PARKS[3], { link: undefined })], NOW2), /link/);
+});
+
+test("parksWindow gives the New York wall-clock window for the Socrata query: now to now + 14 days", () => {
+  assert.deepEqual(le.parksWindow(NOW2), { from: "2026-12-06T17:00:00", to: "2026-12-20T17:00:00" });
+  assert.deepEqual(le.parksWindow(new Date("2027-07-01T03:30:00Z")), { from: "2027-06-30T23:30:00", to: "2027-07-14T23:30:00" });
+});

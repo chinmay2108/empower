@@ -1,7 +1,8 @@
 /* sync-local-events.test.js: the sync-local-events Edge Function's logic
    (supabase/functions/sync-local-events/sync.js). The function's seam is
    handle(request, deps) with deps = {env, fetch, now}; here fetch is a stub
-   that serves the real captured Luma page (tests/fixtures/luma-nyc-page.json)
+   that serves the real captured Luma page (tests/fixtures/luma-nyc-page.json),
+   Killing Tonight feed and NYC Parks events (tests/fixtures/*-sample.json)
    and records every database call. No network, no keys.
 
    Status ruling, documented here: when a source fails the response is 502
@@ -17,6 +18,8 @@ require("../supabase/functions/sync-local-events/sync.js");
 const sync = global.window.Empower.syncLocalEvents;
 
 const PAGE = require("./fixtures/luma-nyc-page.json");
+const KT = require("./fixtures/killing-tonight-sample.json");
+const PARKS = require("./fixtures/nyc-parks-sample.json");
 const NOW = new Date("2026-12-05T12:00:00Z");
 const DAY = 24 * 60 * 60 * 1000;
 const HORIZON_MS = NOW.getTime() + 14 * DAY;
@@ -36,6 +39,10 @@ const ENV = {
 };
 
 const KEPT = le.lumaPageToRows(PAGE, NOW);
+const KT_KEPT = le.ktFeedToRows(KT, NOW);
+const PARKS_KEPT = le.parksFeedToRows(PARKS, NOW);
+const KT_URL = "https://killingtonight.com/api/v1/cities/new-york";
+const PARKS_URL = "https://data.cityofnewyork.us/resource/w3wp-dpdi.json";
 
 function req(apikey) {
   const headers = {};
@@ -62,12 +69,14 @@ function shifted(page, days, tag, cursor, hasMore) {
   return p;
 }
 
-// Stub fetch. lumaPages: (url, n) => Response for the nth Luma call (0-based).
+// Stub fetch. opts.luma / opts.kt / opts.parks: (url, n) => Response for the nth call to that feed (0-based).
 // lastSeen: the last_seen_at the throttle read finds, or null for an empty table.
 function makeFetch(opts) {
   opts = opts || {};
   const calls = [];
   let lumaN = 0;
+  let ktN = 0;
+  let parksN = 0;
   const fn = async function (url, init) {
     init = init || {};
     const call = { url: String(url), method: init.method || "GET", headers: init.headers || {}, body: init.body, signal: init.signal };
@@ -76,6 +85,16 @@ function makeFetch(opts) {
       const n = lumaN++;
       if (opts.luma) return opts.luma(call.url, n);
       return jsonResponse(200, PAGE);
+    }
+    if (call.url === KT_URL) {
+      const n = ktN++;
+      if (opts.kt) return opts.kt(call.url, n);
+      return jsonResponse(200, KT);
+    }
+    if (call.url.startsWith(PARKS_URL + "?")) {
+      const n = parksN++;
+      if (opts.parks) return opts.parks(call.url, n);
+      return jsonResponse(200, PARKS);
     }
     if (call.url === ENV.SUPABASE_URL + "/auth/v1/settings") {
       if (opts.gateway) return opts.gateway(call);
@@ -97,11 +116,15 @@ function makeFetch(opts) {
   };
   fn.calls = calls;
   fn.luma = () => calls.filter((c) => c.url.startsWith("https://api.lu.ma/"));
-  fn.upserts = () => calls.filter((c) => c.method === "POST");
-  fn.deletes = () => calls.filter((c) => c.method === "DELETE");
+  fn.kt = () => calls.filter((c) => c.url === KT_URL);
+  fn.parks = () => calls.filter((c) => c.url.startsWith(PARKS_URL));
+  // The database writes of one source (luma unless named): an upsert by the source in its rows, a delete by source=eq.<source>.
+  fn.upserts = (source) => calls.filter((c) => c.method === "POST" && JSON.parse(c.body)[0].source === (source || "luma"));
+  fn.deletes = (source) => calls.filter((c) => c.method === "DELETE" && new URL(c.url).searchParams.get("source") === "eq." + (source || "luma"));
+  fn.writes = () => calls.filter((c) => c.method === "POST" || c.method === "DELETE");
   fn.gateway = () => calls.filter((c) => c.url.endsWith("/auth/v1/settings"));
   fn.reads = () => calls.filter((c) => c.method === "GET" && c.url.includes("select=last_seen_at"));
-  fn.dedupeReads = () => calls.filter((c) => c.method === "GET" && c.url.includes("dedupe_key=in."));
+  fn.dedupeReads = (source) => calls.filter((c) => c.method === "GET" && c.url.includes("dedupe_key=in.") && new URL(c.url).searchParams.get("source") === "neq." + (source || "luma"));
   return fn;
 }
 
@@ -185,7 +208,7 @@ test("a public key with a fresh last_seen_at (10 minutes old): 429 throttled, no
     assert.equal(r.body.error, "throttled");
     assert.ok(r.body.next_step);
     assert.equal(r.fetch.luma().length, 0);
-    assert.equal(r.fetch.upserts().length + r.fetch.deletes().length, 0);
+    assert.equal(r.fetch.writes().length, 0);
     assertNoKeys(r);
   }
 });
@@ -349,7 +372,8 @@ test("the write uses the default secret key whichever secret key the caller sent
   const lastPage = Object.assign({}, PAGE, { has_more: false });
   const r = await run(SECRET_OTHER, { fetchOpts: { luma: () => jsonResponse(200, lastPage) } });
   assert.equal(r.status, 200);
-  r.fetch.upserts().concat(r.fetch.deletes()).forEach((c) => assert.equal(c.headers.apikey, SECRET));
+  assert.ok(r.fetch.writes().length >= 6, "all three sources wrote");
+  r.fetch.writes().forEach((c) => assert.equal(c.headers.apikey, SECRET));
 });
 
 test("the same body is logged with console.log", async () => {
@@ -592,4 +616,195 @@ test("no key value appears in any body or log line, on any route", async () => {
     run(SECRET, { env: { SUPABASE_URL: ENV.SUPABASE_URL, SUPABASE_ANON_KEY: ANON } })
   ];
   for (const r of await Promise.all(scenarios)) assertNoKeys(r);
+});
+
+/* ---------- Killing Tonight and NYC Parks: three sources, each on its own ---------- */
+
+const SOURCE_KEYS = ["dropped", "duplicates", "duration_ms", "error", "fetched", "in_box_next_14d", "kept", "past_horizon"];
+
+function assertOnly24hDeleteOf(r, source) {
+  assert.equal(r.fetch.upserts(source).length, 0, source + ": a failed source writes nothing");
+  const dels = r.fetch.deletes(source);
+  assert.equal(dels.length, 1);
+  const u = new URL(dels[0].url);
+  assert.equal(u.searchParams.get("source_id"), null, "a failed fetch never deletes by kept set");
+  assert.equal(u.searchParams.get("last_seen_at"), "lt." + new Date(NOW.getTime() - DAY).toISOString());
+}
+
+// Every kept row of a source reached the database, and the source's old rows not in the kept set were deleted, by that source only.
+function assertWritten(r, source, expected) {
+  const ups = r.fetch.upserts(source);
+  assert.equal(ups.length, 1, source + " upserts once");
+  assert.equal(ups[0].url, ENV.SUPABASE_URL + "/rest/v1/local_events?on_conflict=source,source_id");
+  assert.equal(ups[0].headers.apikey, SECRET);
+  assert.deepEqual(JSON.parse(ups[0].body), expected.rows);
+  const dels = r.fetch.deletes(source);
+  assert.equal(dels.length, 1);
+  const u = new URL(dels[0].url);
+  assert.equal(u.searchParams.get("source"), "eq." + source);
+  assert.equal(u.searchParams.get("source_id"), "not.in.(" + expected.rows.map((x) => '"' + x.source_id + '"').join(",") + ")");
+}
+
+test("all three sources run and the body names every source", async () => {
+  const lastPage = Object.assign({}, PAGE, { has_more: false, next_cursor: null });
+  const r = await run(SECRET, { fetchOpts: { luma: () => jsonResponse(200, lastPage) } });
+  assert.equal(r.status, 200);
+  assert.deepEqual(Object.keys(r.body), ["sources", "duration_ms"]);
+  assert.deepEqual(Object.keys(r.body.sources), ["luma", "killingtonight", "nycparks", "seatgeek"]);
+  assert.deepEqual(r.body.sources.seatgeek, { skipped: "SEATGEEK_CLIENT_ID not set" });
+
+  const kt = r.body.sources.killingtonight;
+  assert.deepEqual(Object.keys(kt).sort(), SOURCE_KEYS);
+  assert.equal(kt.error, null);
+  assert.equal(kt.fetched, KT.shows.length);
+  assert.equal(kt.kept, KT_KEPT.kept);
+  assert.ok(kt.kept > 0);
+  assert.deepEqual(kt.dropped, KT_KEPT.dropped);
+  assert.equal(kt.past_horizon, KT_KEPT.past_horizon);
+  assert.equal(kt.in_box_next_14d, 0, "Killing Tonight rows carry no coordinates");
+
+  const parks = r.body.sources.nycparks;
+  assert.deepEqual(Object.keys(parks).sort(), SOURCE_KEYS);
+  assert.equal(parks.error, null);
+  assert.equal(parks.fetched, PARKS.length);
+  assert.equal(parks.kept, PARKS_KEPT.kept);
+  assert.deepEqual(parks.dropped, PARKS_KEPT.dropped);
+  assert.equal(parks.in_box_next_14d, PARKS_KEPT.rows.filter((x) => le.inNycBox(x.lat, x.lng)).length);
+  assert.equal(r.body.sources.luma.kept, 37);
+  assertNoKeys(r);
+});
+
+test("each source writes its own kept rows and deletes only its own old rows", async () => {
+  const r = await run(SECRET);
+  assert.equal(r.status, 200);
+  assertWritten(r, "luma", KEPT);
+  assertWritten(r, "killingtonight", KT_KEPT);
+  assertWritten(r, "nycparks", PARKS_KEPT);
+  r.fetch.writes().forEach((c) => assert.ok(c.method === "POST" || new URL(c.url).searchParams.get("source").startsWith("eq.")));
+});
+
+test("Killing Tonight is read from its New York feed in one call, with no key", async () => {
+  const r = await run(SECRET);
+  const calls = r.fetch.kt();
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, "https://killingtonight.com/api/v1/cities/new-york");
+  assert.equal(calls[0].headers.apikey, undefined);
+  assert.equal(calls[0].headers.Authorization, undefined);
+});
+
+test("NYC Parks is asked only for the window: a $where on starttime, an order and a $limit", async () => {
+  const r = await run(SECRET);
+  const calls = r.fetch.parks();
+  assert.equal(calls.length, 1);
+  const u = new URL(calls[0].url);
+  assert.equal(u.origin + u.pathname, "https://data.cityofnewyork.us/resource/w3wp-dpdi.json");
+  const win = le.parksWindow(NOW);
+  assert.equal(u.searchParams.get("$where"), "starttime >= '" + win.from + "' AND starttime < '" + win.to + "'");
+  assert.equal(win.from, "2026-12-05T07:00:00");
+  assert.equal(win.to, "2026-12-19T07:00:00");
+  assert.equal(u.searchParams.get("$order"), "starttime");
+  assert.match(u.searchParams.get("$limit"), /^[1-9][0-9]{2,4}$/);
+  assert.equal(calls[0].headers.apikey, undefined);
+  assert.equal(calls[0].headers.Authorization, undefined);
+});
+
+test("Killing Tonight failing is reported there and the other two sources are still written", async () => {
+  const r = await run(SECRET, { fetchOpts: { kt: () => jsonResponse(500, { oops: 1 }) } });
+  assert.equal(r.status, 502);
+  assert.match(r.body.sources.killingtonight.error, /Killing Tonight.*500/);
+  assert.equal(r.body.sources.killingtonight.kept, 0);
+  assert.equal(r.body.sources.luma.error, null);
+  assert.equal(r.body.sources.nycparks.error, null);
+  assert.equal(r.body.sources.luma.kept, 37);
+  assert.equal(r.body.sources.nycparks.kept, PARKS_KEPT.kept);
+  assertOnly24hDeleteOf(r, "killingtonight");
+  assertWritten(r, "luma", KEPT);
+  assertWritten(r, "nycparks", PARKS_KEPT);
+  assertNoKeys(r);
+});
+
+test("NYC Parks failing is reported there and the other two sources are still written", async () => {
+  const r = await run(SECRET, { fetchOpts: { parks: () => { throw new TypeError("network down"); } } });
+  assert.equal(r.status, 502);
+  assert.match(r.body.sources.nycparks.error, /NYC Parks.*network down/);
+  assert.equal(r.body.sources.luma.error, null);
+  assert.equal(r.body.sources.killingtonight.error, null);
+  assertOnly24hDeleteOf(r, "nycparks");
+  assertWritten(r, "luma", KEPT);
+  assertWritten(r, "killingtonight", KT_KEPT);
+});
+
+test("Luma failing no longer stops the other two sources", async () => {
+  const r = await run(SECRET, { fetchOpts: { luma: () => jsonResponse(503, {}) } });
+  assert.equal(r.status, 502);
+  assert.match(r.body.sources.luma.error, /503/);
+  assert.equal(r.body.sources.killingtonight.error, null);
+  assert.equal(r.body.sources.nycparks.error, null);
+  assertOnly24hDeleteOf(r, "luma");
+  assertWritten(r, "killingtonight", KT_KEPT);
+  assertWritten(r, "nycparks", PARKS_KEPT);
+});
+
+test("a changed Killing Tonight or Parks feed is a source failure, never zero events", async () => {
+  for (const bad of [{ shows: [] }, { nope: true }, { shows: [{ id: "x" }] }]) {
+    const r = await run(SECRET, { fetchOpts: { kt: () => jsonResponse(200, bad) } });
+    assert.equal(r.status, 502);
+    assert.ok(r.body.sources.killingtonight.error);
+    assertOnly24hDeleteOf(r, "killingtonight");
+  }
+  for (const bad of [[], { error: true }, [{ title: "x" }]]) {
+    const r = await run(SECRET, { fetchOpts: { parks: () => jsonResponse(200, bad) } });
+    assert.equal(r.status, 502);
+    assert.ok(r.body.sources.nycparks.error);
+    assertOnly24hDeleteOf(r, "nycparks");
+  }
+  const notJson = await run(SECRET, { fetchOpts: { kt: () => new Response("<html>", { status: 200 }) } });
+  assert.match(notJson.body.sources.killingtonight.error, /not JSON/);
+});
+
+test("a feed that answers but keeps nothing is a failure, not a wipe (Killing Tonight with no prices)", async () => {
+  const noPrices = JSON.parse(JSON.stringify(KT));
+  noPrices.shows.forEach((s) => { s.price = null; });
+  const r = await run(SECRET, { fetchOpts: { kt: () => jsonResponse(200, noPrices) } });
+  assert.equal(r.status, 502);
+  assert.match(r.body.sources.killingtonight.error, /kept no events/);
+  assertOnly24hDeleteOf(r, "killingtonight");
+});
+
+test("Parks hitting its limit is a failure: the window is cut short", async () => {
+  const r = await run(SECRET, { fetchOpts: { parks: (url) => jsonResponse(200, new Array(Number(new URL(url).searchParams.get("$limit"))).fill(PARKS[3])) } });
+  assert.equal(r.status, 502);
+  assert.match(r.body.sources.nycparks.error, /limit/);
+});
+
+test("a Killing Tonight or Parks row whose dedupe_key another source owns is dropped and counted; the first source to own a key keeps it", async () => {
+  const ktOther = KT_KEPT.rows[2];
+  const parksOther = PARKS_KEPT.rows[1];
+  const r = await run(SECRET, { fetchOpts: { otherKeys: [ktOther.dedupe_key, parksOther.dedupe_key] } });
+  assert.equal(r.status, 200);
+  const ktReads = r.fetch.dedupeReads("killingtonight");
+  assert.equal(ktReads.length, 1);
+  assert.equal(new URL(ktReads[0].url).searchParams.get("source"), "neq.killingtonight");
+  assert.equal(new URL(r.fetch.dedupeReads("nycparks")[0].url).searchParams.get("source"), "neq.nycparks");
+  const ktRows = JSON.parse(r.fetch.upserts("killingtonight")[0].body);
+  assert.ok(!ktRows.some((x) => x.dedupe_key === ktOther.dedupe_key));
+  assert.equal(r.body.sources.killingtonight.kept, KT_KEPT.kept - 1);
+  assert.equal(r.body.sources.killingtonight.duplicates, 1);
+  const parksRows = JSON.parse(r.fetch.upserts("nycparks")[0].body);
+  assert.ok(!parksRows.some((x) => x.dedupe_key === parksOther.dedupe_key));
+  assert.equal(r.body.sources.nycparks.duplicates, 1);
+  const ids = new URL(r.fetch.deletes("killingtonight")[0].url).searchParams.get("source_id");
+  assert.ok(!ids.includes(ktOther.source_id), "the dropped show's old row is pruned");
+});
+
+test("two Killing Tonight shows with one dedupe_key keep one row", async () => {
+  const twin = JSON.parse(JSON.stringify(KT_KEPT.rows.length ? KT.shows.find((s) => s.id === KT_KEPT.rows[0].source_id) : null));
+  twin.id = "twin-of-" + twin.id;
+  const feed = JSON.parse(JSON.stringify(KT));
+  feed.shows.push(twin);
+  const r = await run(SECRET, { fetchOpts: { kt: () => jsonResponse(200, feed) } });
+  const rows = JSON.parse(r.fetch.upserts("killingtonight")[0].body);
+  assert.equal(new Set(rows.map((x) => x.dedupe_key)).size, rows.length);
+  assert.equal(r.body.sources.killingtonight.kept, KT_KEPT.kept);
+  assert.equal(r.body.sources.killingtonight.duplicates, 1);
 });

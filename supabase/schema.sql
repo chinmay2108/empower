@@ -65,7 +65,7 @@ create index if not exists activity_user_at on public.activity_log (user_id, at 
 --     Freshness of a source is max(last_seen_at) for that source.
 -- --------------------------------------------------------------------------
 create table if not exists public.local_events (
-  source          text not null,                 -- "luma", "seatgeek"
+  source          text not null,                 -- "luma", "killingtonight", "nycparks" ("seatgeek" is planned)
   source_id       text not null,                 -- the source's own id for the event
   title           text not null,
   starts_at       timestamptz not null,

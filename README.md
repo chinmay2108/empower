@@ -31,6 +31,8 @@ Then open http://localhost:8000.
 
 HTML, CSS, and plain JavaScript, as the course requires (no frameworks). Data is saved in the browser's localStorage for now. A Python backend comes later, when features need shared data between users (matching, chat).
 
+Local events outside the app, which Nova can mention, come from three public feeds: Luma, Killing Tonight and NYC Parks public events. The sync function keeps the in-person ones in New York in the next 14 days that are free or $40 and under (details in [docs/backend.md](docs/backend.md)).
+
 ## How the code is organized
 
 | Layer | Where | Job |
