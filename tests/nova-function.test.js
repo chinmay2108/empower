@@ -321,7 +321,7 @@ test("the user's question reaches the fact sheet: a matching local event behind 
     const sheet = JSON.parse(modelCalls(r)[0].body).messages[1].content;
     return sheet.split("\n").filter((l) => l.startsWith("- nycparks:")).map((l) => l.split(" · ")[0]);
   };
-  const asked = await ask("any comedy shows this weekend?");
+  const asked = await ask("any comedy shows this week?");   // "this weekend" also sets a window now, and Thursday is outside it
   assert.equal(asked[0], "- nycparks:late");
   assert.equal(asked.length, 40);
   const other = await ask("hello there friend");
@@ -370,6 +370,16 @@ test("skills: plan-with-friend adds the friend's shared interests to the local-e
   };
   assert.equal(await firstLocal("I want to see " + friend.firstName + " \u2014 what should we go to together?"), "- nycparks:late");
   assert.equal(await firstLocal("hello there friend"), "- nycparks:p1");
+});
+
+test("skills: a question with a time word puts the asked window on the sheet's local heading; one without leaves the heading as it was", async () => {
+  const headOf = async (text) => {
+    const r = await call({ request: post({ text, history: [] }) });
+    return JSON.parse(modelCalls(r)[0].body).messages[1].content.split("\n").find((l) => l.startsWith("OTHER LOCAL EVENTS"));
+  };
+  assert.equal(await headOf("Tell me a joke"), "OTHER LOCAL EVENTS (not in the app)");
+  assert.equal(await headOf("Find me something fun and cheap to do this weekend."),
+    "OTHER LOCAL EVENTS (not in the app) (asked about this weekend: Sat, Dec 5, 3:00 PM to Mon, Dec 7, 12:00 AM)");
 });
 
 test("a database read that fails (an error status, a body that is not a list, or a fetch that throws quoting the token): 502, and no model call", async () => {

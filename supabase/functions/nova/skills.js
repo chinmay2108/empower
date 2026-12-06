@@ -1,19 +1,29 @@
 /* ==========================================================================
    skills.js: Nova's skills, three playbooks a question can pick
 
-   Empower.novaSkills = { SKILLS, route(text, friends) }.
+   Empower.novaSkills = { SKILLS, route(text, friends, now), timeWindow(text, now) }.
    A skill is a playbook: how to shape the reply to one kind of question, so a
    demo question always comes out the same, well-shaped way. route() reads the
    question with plain rules (no model call, no added time) and returns the
    one playbook to append to the rules for that call, or null. No match means
    no skill, and the messages are exactly what they were before skills.
 
-   route(text, friends) -> { id, name, playbook, terms } | null
+   route(text, friends, now) -> { id, name, playbook, terms, window } | null
      text     what the user typed
      friends  [{ id, firstName, sharedInterests }], the sheet's friends
               (Empower.factSheet.build(...).friends)
      terms    extra words for picking local events: the named friend's shared
               interests for plan-with-friend, [] for the others
+     window   timeWindow(text, now), or null
+
+   timeWindow(text, now) -> { from, to, label } | null, for every question,
+   skill or not: the time the user asked about, in New York time (the local
+   getters and constructor of Date, which ny-date.js makes New York's in the
+   function). from and to are ISO times. Words: tonight (now to 4 AM; to 4 AM
+   today if it is before 4 AM), today (now to midnight), tomorrow (that whole
+   day), weekend / this weekend (from now through Sunday midnight if now is
+   Friday 5 PM or later through Sunday, else next Friday 5 PM to Sunday
+   midnight). No such word: null.
 
    When several skills match the order is the order of SKILLS: plan-with-friend,
    then whats-coming-up, then find-something. A trigger is a whole word or
@@ -36,6 +46,7 @@ Empower.novaSkills = (function () {
         "2. Give exactly 2 options, each on its own line:",
         "   (a) one session that fits both of you: from SIGNED UP (with its [[event:ID]] marker) or from SUGGESTED THIS WEEK (in words, no marker), at its day, time and place;",
         "   (b) one event from OTHER LOCAL EVENTS that matches a shared interest, in words: title, day, time, place, price and link, as the sheet writes them. If none matches a shared interest, say so instead of picking another.",
+        "   When the OTHER LOCAL EVENTS heading says (asked about ...), the user named a time: pick only events inside that window. If fewer fit, say how many, and offer the nearest ones after it, each labelled with its day.",
         "3. End with one ready-to-send invite line in quotation marks, written as the user speaking to the friend."
       ].join("\n")
     },
@@ -59,6 +70,7 @@ Empower.novaSkills = (function () {
       playbook: [
         "The user wants something to do. Answer in this order:",
         "1. Exactly 3 picks that fit what they asked, from OTHER LOCAL EVENTS (or from SUGGESTED THIS WEEK if those fit better). Choose free and cheap ones before dearer ones, and list them in the sheet's order. One line each: title · day time · place · price · link, as the sheet writes them (a suggested pick has no price or link: title · day time · place). If fewer than 3 fit, give those and say so.",
+        "   When the OTHER LOCAL EVENTS heading says (asked about ...), the user named a time: pick only events inside that window. If fewer fit, say how many, and offer the nearest ones after it, each labelled with its day.",
         "2. One line saying where the listings come from (public event listings) and when they were last refreshed, from the last line of the sheet.",
         "End with: Want more like these?"
       ].join("\n")
@@ -93,17 +105,46 @@ Empower.novaSkills = (function () {
     return skill.triggers.some(function (t) { return has(squashed, t); }) ? { terms: [] } : null;
   }
 
-  function route(text, friends) {
+  var FRIDAY = 5, SUNDAY = 0, SATURDAY = 6;
+
+  /* New York local midnight-based times: new Date(y, m, d, h) is that wall time. */
+  function at(now, addDays, hour) {
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate() + addDays, hour);
+  }
+
+  function timeWindow(text, now) {
+    if (typeof text !== "string" || !(now instanceof Date) || isNaN(now.getTime())) return null;
+    var sq = squash(text);
+    var from = now, to, label;
+    if (has(sq, "weekend")) {
+      var dow = now.getDay();
+      var live = dow === SATURDAY || dow === SUNDAY || (dow === FRIDAY && now.getHours() >= 17);
+      if (!live) from = at(now, (FRIDAY - dow + 7) % 7, 17);
+      to = at(now, dow === SUNDAY ? 1 : (7 - dow + 1) % 7 || 7, 0);   // the coming Monday 00:00
+      label = "this weekend";
+    } else if (has(sq, "tomorrow")) {
+      from = at(now, 1, 0); to = at(now, 2, 0); label = "tomorrow";
+    } else if (has(sq, "tonight")) {
+      to = at(now, now.getHours() < 4 ? 0 : 1, 4); label = "tonight";
+    } else if (has(sq, "today")) {
+      to = at(now, 1, 0); label = "today";
+    } else {
+      return null;
+    }
+    return { from: from.toISOString(), to: to.toISOString(), label: label };
+  }
+
+  function route(text, friends, now) {
     if (typeof text !== "string" || text.trim() === "") return null;
     var squashed = squash(text);
     for (var i = 0; i < SKILLS.length; i++) {
       var hit = matched(SKILLS[i], squashed, friends);
-      if (hit) return { id: SKILLS[i].id, name: SKILLS[i].name, playbook: SKILLS[i].playbook, terms: hit.terms };
+      if (hit) return { id: SKILLS[i].id, name: SKILLS[i].name, playbook: SKILLS[i].playbook, terms: hit.terms, window: timeWindow(text, now) };
     }
     return null;
   }
 
-  return { SKILLS: SKILLS, route: route };
+  return { SKILLS: SKILLS, route: route, timeWindow: timeWindow };
 })();
 
 if (typeof module !== "undefined") { module.exports = Empower.novaSkills; }

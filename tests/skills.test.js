@@ -4,6 +4,8 @@
    "Tell me a joke" are pinned here: the ones that must stay as they are, and
    the one ("What's on this week?") that is a whats-coming-up phrase by design. */
 
+process.env.TZ = "America/New_York";   // windows are New York time (the function gets it from ny-date.js)
+
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
@@ -115,4 +117,54 @@ test("playbooks hold the shape the brief asks for", () => {
   assert.match(book("plan-with-friend"), /never invent/i);
   assert.match(book("find-something"), /exactly 3/i);
   assert.ok(book("find-something").includes("Want more like these?"));
+});
+
+/* ---------- time windows ---------- */
+
+const at = (iso) => new Date(iso).getTime();
+const win = (text, nowIso) => {
+  const w = skills.timeWindow(text, new Date(nowIso));
+  return w && { from: at(w.from), to: at(w.to), label: w.label };
+};
+
+test("timeWindow: this weekend asked on Sunday 6:15 PM runs from now to Sunday midnight", () => {
+  const w = win("Find me something fun and cheap to do this weekend.", "2026-12-06T18:15:00-05:00");
+  assert.deepEqual(w, { from: at("2026-12-06T18:15:00-05:00"), to: at("2026-12-07T00:00:00-05:00"), label: "this weekend" });
+});
+
+test("timeWindow: this weekend asked on Friday 5 PM or Saturday starts now; before Friday 5 PM it starts next Friday 5 PM", () => {
+  assert.equal(win("this weekend?", "2026-12-04T17:00:00-05:00").from, at("2026-12-04T17:00:00-05:00"));
+  assert.equal(win("weekend plans", "2026-12-05T10:00:00-05:00").from, at("2026-12-05T10:00:00-05:00"));
+  const wed = win("What could Aaron and I do this weekend?", "2026-12-09T12:00:00-05:00");
+  assert.deepEqual(wed, { from: at("2026-12-11T17:00:00-05:00"), to: at("2026-12-14T00:00:00-05:00"), label: "this weekend" });
+  assert.equal(win("this weekend", "2026-12-11T16:59:00-05:00").from, at("2026-12-11T17:00:00-05:00"));
+});
+
+test("timeWindow: tonight runs to 4 AM, today to midnight, tomorrow is the whole next day; no time word is no window", () => {
+  assert.deepEqual(win("I'm bored, what should I do tonight?", "2026-12-05T23:30:00-05:00"),
+    { from: at("2026-12-05T23:30:00-05:00"), to: at("2026-12-06T04:00:00-05:00"), label: "tonight" });
+  assert.deepEqual(win("anything today?", "2026-12-05T09:00:00-05:00"),
+    { from: at("2026-12-05T09:00:00-05:00"), to: at("2026-12-06T00:00:00-05:00"), label: "today" });
+  assert.deepEqual(win("what about tomorrow", "2026-12-05T09:00:00-05:00"),
+    { from: at("2026-12-06T00:00:00-05:00"), to: at("2026-12-07T00:00:00-05:00"), label: "tomorrow" });
+  assert.equal(skills.timeWindow("Tell me a joke", new Date("2026-12-05T09:00:00-05:00")), null);
+  assert.equal(skills.timeWindow("What's coming up this week?", new Date("2026-12-05T09:00:00-05:00")), null);
+  assert.equal(skills.timeWindow(undefined, new Date("2026-12-05T09:00:00-05:00")), null);
+});
+
+test("route: carries the window, for a skill or not (null when no skill)", () => {
+  const now = new Date("2026-12-06T18:15:00-05:00");
+  const r = skills.route("Find me something fun and cheap to do this weekend.", FRIENDS, now);
+  assert.equal(r.window.label, "this weekend");
+  assert.equal(skills.route("What's coming up for me this week?", FRIENDS, now).window, null);
+  assert.equal(skills.route("Tell me a joke", FRIENDS, now), null);
+});
+
+test("playbooks: find-something and plan-with-friend say to pick only inside an asked window and offer the nearest after it, labelled", () => {
+  ["find-something", "plan-with-friend"].forEach((sid) => {
+    const p = skills.SKILLS.find((s) => s.id === sid).playbook;
+    assert.match(p, /asked about/);
+    assert.match(p, /only events inside/i);
+    assert.match(p, /nearest/i);
+  });
 });

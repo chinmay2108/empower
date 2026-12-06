@@ -415,3 +415,48 @@ test("extraTerms: words of the terms pick local events like question words, so a
   assert.equal(first({ extraTerms: undefined }), "nycparks:p1");
   assert.equal(build(rickSnap(), { localEvents: rows, extraTerms: ["board games"] }).kinds.local.length, 40);
 });
+
+/* ---------- plurals and the asked window ---------- */
+
+const firstLocalFor = (rows, question, extra) => ids(factSheet.build(Object.assign({ snap: copy(sampleUser("rick", NOW)), groups: GROUPS, population: POPULATION,
+  localEvents: rows, now: NOW, lastSeenAt: ago(1), question }, extra)).kinds.local)[0];
+
+test("plurals: games matches Board Game Social, classes matches Dance Class, extra terms too; glass stays glass", () => {
+  const filler = [lrow("luma", "p1", "Park walk", 1)];
+  assert.equal(firstLocalFor(filler.concat(lrow("nycparks", "g", "Board Game Social", 30)), "any games this week?"), "nycparks:g");
+  assert.equal(firstLocalFor(filler.concat(lrow("nycparks", "c", "Dance Class", 30)), "any classes?"), "nycparks:c");
+  assert.equal(firstLocalFor(filler.concat(lrow("nycparks", "x", "Glass Blowing", 30)), "glass"), "nycparks:x");
+  assert.equal(firstLocalFor(filler.concat(lrow("nycparks", "y", "Glasgow Night", 30)), "glass"), "luma:p1");   // glass must not become glas
+  assert.equal(firstLocalFor(filler.concat(lrow("nycparks", "b", "Board Game Social", 30)), "x", { extraTerms: ["board games"] }), "nycparks:b");
+});
+
+const WEEKEND = { from: NOW.toISOString(), to: new Date(NOW.getTime() + 9 * HOUR).toISOString(), label: "this weekend" };   // Sat 3 PM to Sun 12 AM
+
+test("window: events starting inside it come first (matching before the mix), then the rest as today", () => {
+  const rows = [lrow("luma", "mon1", "Monday talk", 20), lrow("luma", "mon2", "Another Monday talk", 21),
+    lrow("killingtonight", "sat", "Saturday comedy", 5), lrow("nycparks", "sunwalk", "Sunday park walk", 8)];
+  const none = factSheet.build({ snap: copy(sampleUser("rick", NOW)), groups: GROUPS, population: POPULATION, localEvents: rows, now: NOW, lastSeenAt: ago(1) });
+  assert.equal(ids(none.kinds.local)[0], "luma:mon1");
+  const w = factSheet.build({ snap: copy(sampleUser("rick", NOW)), groups: GROUPS, population: POPULATION, localEvents: rows, now: NOW, lastSeenAt: ago(1), window: WEEKEND });
+  assert.deepEqual(ids(w.kinds.local), ["killingtonight:sat", "nycparks:sunwalk", "luma:mon1", "luma:mon2"]);
+  const m = factSheet.build({ snap: copy(sampleUser("rick", NOW)), groups: GROUPS, population: POPULATION, localEvents: rows, now: NOW, lastSeenAt: ago(1),
+    window: WEEKEND, question: "any walk?" });
+  assert.deepEqual(ids(m.kinds.local), ["nycparks:sunwalk", "killingtonight:sat", "luma:mon1", "luma:mon2"]);
+});
+
+test("window: the local heading line names the asked window; with no window the heading is exactly as before", () => {
+  const rows = [lrow("luma", "a", "Event a", 5)];
+  const base = { snap: copy(sampleUser("rick", NOW)), groups: GROUPS, population: POPULATION, localEvents: rows, now: NOW, lastSeenAt: ago(1) };
+  const lines = (x) => factSheet.build(Object.assign({}, base, x)).text.split("\n");
+  assert.ok(lines({}).includes("OTHER LOCAL EVENTS (not in the app)"));
+  assert.ok(lines({ window: null }).includes("OTHER LOCAL EVENTS (not in the app)"));
+  const head = lines({ window: WEEKEND }).find((l) => l.startsWith("OTHER LOCAL EVENTS (not in the app)"));
+  assert.match(head, /^OTHER LOCAL EVENTS \(not in the app\) \(asked about this weekend: Sat, Dec 5, 3:00 PM to Sun, Dec 6, 12:00 AM\)$/);
+  assert.equal(factSheet.build(Object.assign({}, base)).text, factSheet.build(Object.assign({}, base, { window: undefined })).text);
+});
+
+test("started events: one that began 3 hours ago and ends in 1 hour is not listed; one that ends 2 or more hours from now is; no end means not listed once started", () => {
+  const rows = [lrow("luma", "ending", "Ending soon", -3, { ends_at: ahead(1) }), lrow("luma", "long", "Long exhibit", -30, { ends_at: ahead(48) }),
+    lrow("luma", "noend", "Started no end", -1), lrow("luma", "ok", "Starts later", 3)];
+  assert.deepEqual(ids(localOnly(rows).kinds.local).sort(), ["luma:long", "luma:ok"]);
+});
