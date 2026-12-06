@@ -19,7 +19,7 @@ import "./prompt.js";
 import "./model-adapter.js";
 import "./handler.js";
 
-const NAMES = ["SUPABASE_URL", "GAETWAY_AUTHORIZATION", "OPENROUTER_API_KEY"];
+const NAMES = ["SUPABASE_URL", "OPENROUTER_API_KEY"];
 
 function log(event, details) { console.log(JSON.stringify({ event, details })); }
 

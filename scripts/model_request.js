@@ -2,7 +2,7 @@
 /* model_request.js: prints the JSON request body the Nova harness would send
    to a model provider, and nothing else.
 
-     node scripts/model_request.js <gaetway|openrouter> [question]
+     node scripts/model_request.js <deepseek|openrouter> [question]
 
    The body is { model, messages, stream: true, max_tokens }, with the real
    system prompt and the real fact sheet for the sample user Rick at
@@ -25,8 +25,8 @@ const NOW = new Date("2026-12-05T15:00:00-05:00");
 const DEFAULT_QUESTION = "What's coming up for me this week?";
 
 const provider = process.argv[2];
-if (provider !== "gaetway" && provider !== "openrouter") {
-  process.stderr.write("usage: node scripts/model_request.js <gaetway|openrouter> [question]\n");
+if (provider !== "deepseek" && provider !== "openrouter") {
+  process.stderr.write("usage: node scripts/model_request.js <deepseek|openrouter> [question]\n");
   process.exit(2);
 }
 

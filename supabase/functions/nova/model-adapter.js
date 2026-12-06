@@ -8,27 +8,27 @@
    order:
      { kind: "thinking", text }   reasoning_content / reasoning deltas
      { kind: "text", text }       content deltas
-     { kind: "done", provider: "gaetway" | "openrouter", model, finish }
+     { kind: "done", provider: "deepseek" | "openrouter", model, finish }
    finish is the stream's finish_reason ("stop", "length", ...), null when it
-   gave none, "other" when it is not a plain lowercase word.
+   gave none, "other" when it is not a plain lowercase word. When the backup
+   answered because the primary failed, done also carries primary_failed: a short
+   fixed phrase for what the primary did ("status 429", "connection error", "no
+   first token within 20 s", "its model thought but wrote no reply"), never a
+   server's text. Otherwise the field is absent.
 
-   The Gaetway is tried first (GAETWAY_AUTHORIZATION). It is retried ONCE on
-   OpenRouter (OPENROUTER_API_KEY) when the fetch throws, the Gaetway answers
-   5xx, or no first delta arrives within FIRST_TOKEN_MS. A reply that finishes
-   with thinking and no text is not a reply: the Gaetway's done is held back,
-   one thinking line (BACKUP_LINE) says why the wait goes on, and OpenRouter is
-   asked the same way. Otherwise nothing is retried once a delta has been
-   yielded. A 401 from the Gaetway is not retried: the identity was rotated.
-   There is no canned reply: every failure is a NovaModelError
-   { code, message, next_step }:
-     gaetway_unauthorized    a 401 from the Gaetway
-     gaetway_not_configured  no GAETWAY_AUTHORIZATION and no OpenRouter key
-     backup_not_configured   a retry is needed and OPENROUTER_API_KEY is missing
-     no_reply                the last model asked finished with only thinking
-                             (the Gaetway's with no backup set, or OpenRouter's)
-     upstream_failed         both providers failed (statuses in the message), a
-                             Gaetway 4xx other than 401, or a break after the
-                             first delta
+   Both models are on OpenRouter, one url and one key (OPENROUTER_API_KEY): the
+   primary is DeepSeek V4 Flash, the backup Qwen 3.7 Flash. The backup is asked
+   ONCE when the primary fails before its first delta: the fetch throws, any
+   non-2xx status (400, 401, 403, 429, 5xx), or no first delta within
+   FIRST_TOKEN_MS. A reply that finishes with thinking and no text is not a reply:
+   the primary's done is held back, one thinking line (BACKUP_LINE) says why the
+   wait goes on, and the backup is asked the same way. Otherwise nothing is
+   retried once a delta has been yielded. There is no canned reply: every failure
+   is a NovaModelError { code, message, next_step }:
+     not_configured          OPENROUTER_API_KEY is not set
+     no_reply                both models finished with only thinking
+     upstream_failed         both models failed (what each did is in the message),
+                             or a break after the first delta
      bad_stream              unparseable or unfinished SSE
    Keys go only in request headers. Nothing a server or a thrown error says is
    copied into a message, so no key can reach an error, a log or an event.
@@ -37,17 +37,15 @@
 var Empower = typeof window !== "undefined" ? (window.Empower = window.Empower || {}) : {};
 
 Empower.novaModel = (function () {
-  var GAETWAY_URL = "https://gaetway-mcp-production.up.railway.app/v1/chat/completions";
-  var GAETWAY_MODEL = "Ornith-1.5-9B-MLX-4bit";
   var OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
-  var OPENROUTER_MODEL = "qwen/qwen3.7-flash";
-  var MAX_TOKENS = 2000;        // the Gaetway's model reasons first; 80 tokens were all spent on reasoning
-  var FIRST_TOKEN_MS = 20000;   // the Gaetway's own upstream timeout
-  var AGENT = "empower-nova-harness";
+  var DEEPSEEK_MODEL = "deepseek/deepseek-v4-flash";
+  var OPENROUTER_MODEL = "qwen/qwen3.7-flash";   // the backup
+  var MAX_TOKENS = 2000;
+  var FIRST_TOKEN_MS = 20000;   // no first delta by then: ask the backup
   var BACKUP_LINE = "\nAsking the backup model.\n";   // its own line in the thinking the user is watching
 
   var PROVIDERS = {
-    gaetway: { url: GAETWAY_URL, model: GAETWAY_MODEL, label: "The Gaetway", secret: "GAETWAY_AUTHORIZATION" },
+    deepseek: { url: OPENROUTER_URL, model: DEEPSEEK_MODEL, label: "DeepSeek on OpenRouter", secret: "OPENROUTER_API_KEY" },
     openrouter: { url: OPENROUTER_URL, model: OPENROUTER_MODEL, label: "OpenRouter", secret: "OPENROUTER_API_KEY" }
   };
 
@@ -87,19 +85,16 @@ Empower.novaModel = (function () {
 
   function requestBody(provider, messages) {
     var p = PROVIDERS[provider];
-    if (!p) throw new Error("novaModel.requestBody: provider must be \"gaetway\" or \"openrouter\".");
-    var body = { model: p.model, messages: messages, stream: true, max_tokens: MAX_TOKENS };
-    // Both models spend most of the budget on reasoning without this. Gaetway probe 2026-12-04: 0 content, finish "length";
-    // with it, a short thinking stream and a full reply. OpenRouter probe 2026-12-05 (qwen/qwen3.7-flash): 3441 reasoning
-    // chars and 10.7 s for a one-line answer; with it, 0 reasoning and 1.2 s. The harness's fixed thinking lines still lead.
-    body.reasoning = { enabled: false };
-    return body;
+    if (!p) throw new Error("novaModel.requestBody: provider must be \"deepseek\" or \"openrouter\".");
+    // Both models spend most of the budget on reasoning without this. OpenRouter probe 2026-12-05 (qwen/qwen3.7-flash):
+    // 3441 reasoning chars and 10.7 s for a one-line answer; with it, 0 reasoning and 1.2 s. DeepSeek probe 2026-12-06
+    // (deepseek/deepseek-v4-flash, the five T1.14 questions x2): 10/10 replies in 0.7-7.1 s, 0 thinking. The harness's
+    // fixed thinking lines still lead.
+    return { model: p.model, messages: messages, stream: true, max_tokens: MAX_TOKENS, reasoning: { enabled: false } };
   }
 
-  function headers(provider, key) {
-    var h = { "Authorization": "Bearer " + key, "Content-Type": "application/json", "Accept": "text/event-stream" };
-    if (provider === "gaetway") h["X-Gaetway-Agent"] = AGENT;
-    return h;
+  function headers(key) {
+    return { "Authorization": "Bearer " + key, "Content-Type": "application/json", "Accept": "text/event-stream" };
   }
 
   function badStream(provider, what) {
@@ -147,23 +142,14 @@ Empower.novaModel = (function () {
     try {
       var response;
       try {
-        var init = { method: "POST", headers: headers(provider, deps.env[p.secret]), body: JSON.stringify(requestBody(provider, messages)) };
+        var init = { method: "POST", headers: headers(deps.env[p.secret]), body: JSON.stringify(requestBody(provider, messages)) };
         if (controller) init.signal = controller.signal;
         response = await within(Promise.resolve().then(function () { return deps.fetch(p.url, init); }));
       } catch (e) {
         if (e instanceof Miss) throw e;
         throw new Miss(null, "connection error");   // what fetch said is never repeated: it can quote a header
       }
-      if (response.status === 401 && provider === "gaetway") {
-        throw new NovaModelError("gaetway_unauthorized", "The Gaetway refused the harness key (401): the identity was rotated or the key is wrong.",
-          "Set the function secret GAETWAY_AUTHORIZATION again with the harness identity's current key, then retry.");
-      }
-      if (response.status >= 500) throw new Miss(response.status);
-      if (response.status < 200 || response.status > 299 || !response.body) {
-        if (provider === "openrouter") throw new Miss(response.status || null, "no body");
-        throw new NovaModelError("upstream_failed", "The Gaetway answered status " + response.status + ". It was not retried: only a connection error, a 5xx or no first token is.",
-          "Check the request body and the harness identity's grant.");
-      }
+      if (response.status < 200 || response.status > 299 || !response.body) throw new Miss(response.status || null, "no body");
 
       reader = response.body.getReader();
       var decoder = new TextDecoder();
@@ -222,56 +208,47 @@ Empower.novaModel = (function () {
     }
   }
 
-  /* No model wrote a reply. last: the Empty of the last model asked; first: how
-     the Gaetway went before OpenRouter was asked, or null when it was not. */
+  /* Neither model wrote a reply. last: the Empty of the backup; first: how the primary went. */
   function noReply(last, first) {
-    var message = !first ? last.said() + ". The OpenRouter backup is not configured, so no other model was asked."
-      : first instanceof Empty ? "Neither model wrote a reply. " + first.said() + "; " + last.said() + "."
-      : last.said() + ". The Gaetway was not available (" + first.describe() + ").";
+    var message = first instanceof Empty ? "Neither model wrote a reply. " + first.said() + "; " + last.said() + "."
+      : last.said() + ". The primary model was not available (" + first.describe() + ").";
     return new NovaModelError("no_reply", message, "Ask again, or ask a shorter question.");
   }
 
   async function* stream(request, deps) {
     checkCall(request, deps);
     var messages = request.messages;
-    var hasBackup = present(deps.env.OPENROUTER_API_KEY);
-
-    var first;   // how the Gaetway failed
-    if (!present(deps.env.GAETWAY_AUTHORIZATION)) {
-      if (!hasBackup) {
-        throw new NovaModelError("gaetway_not_configured", "GAETWAY_AUTHORIZATION is not set, and neither is OPENROUTER_API_KEY, so there is no model to call.",
-          "Set the function secret GAETWAY_AUTHORIZATION (and OPENROUTER_API_KEY for the backup), then retry.");
-      }
-      first = new Miss(null, "not configured");
-    } else {
-      try {
-        yield* attempt("gaetway", messages, deps);
-        return;
-      } catch (e) {
-        if (!(e instanceof Miss)) throw e;
-        first = e;
-      }
+    if (!present(deps.env.OPENROUTER_API_KEY)) {
+      throw new NovaModelError("not_configured", "OPENROUTER_API_KEY is not set, so there is no model to call.",
+        "Set the function secret OPENROUTER_API_KEY, then retry.");
     }
 
-    if (!hasBackup) {
-      if (first instanceof Empty) throw noReply(first, null);
-      throw new NovaModelError("backup_not_configured", "The Gaetway failed (" + first.describe() + ") and the OpenRouter backup is not configured, so nothing was retried.",
-        "Set the function secret OPENROUTER_API_KEY so a Gaetway failure can fall back to OpenRouter, and check the Gaetway.");
+    var first;   // how the primary failed
+    try {
+      yield* attempt("deepseek", messages, deps);
+      return;
+    } catch (e) {
+      if (!(e instanceof Miss)) throw e;
+      first = e;
     }
+    var primaryFailed = first.describe();
+
     if (first instanceof Empty) yield { kind: "thinking", text: BACKUP_LINE };
     try {
-      yield* attempt("openrouter", messages, deps);
+      for await (var event of attempt("openrouter", messages, deps)) {
+        if (event.kind === "done") event = { kind: "done", provider: event.provider, model: event.model, finish: event.finish, primary_failed: primaryFailed };
+        yield event;
+      }
     } catch (e) {
       if (!(e instanceof Miss)) throw e;
       if (e instanceof Empty) throw noReply(e, first);
-      throw new NovaModelError("upstream_failed", "Both model providers failed. Gaetway: " + first.describe() + ". OpenRouter: " + e.describe() + ".",
-        "Try again in a minute. If it keeps failing, check the Gaetway and the OpenRouter key's credit.");
+      throw new NovaModelError("upstream_failed", "Both models failed. " + PROVIDERS.deepseek.label + ": " + first.describe() + ". " + PROVIDERS.openrouter.label + ": " + e.describe() + ".",
+        "Try again in a minute. If it keeps failing, check the OpenRouter key's credit.");
     }
   }
 
   return {
-    GAETWAY_URL: GAETWAY_URL, GAETWAY_MODEL: GAETWAY_MODEL,
-    OPENROUTER_URL: OPENROUTER_URL, OPENROUTER_MODEL: OPENROUTER_MODEL,
+    OPENROUTER_URL: OPENROUTER_URL, DEEPSEEK_MODEL: DEEPSEEK_MODEL, OPENROUTER_MODEL: OPENROUTER_MODEL,
     MAX_TOKENS: MAX_TOKENS, FIRST_TOKEN_MS: FIRST_TOKEN_MS, BACKUP_LINE: BACKUP_LINE,
     NovaModelError: NovaModelError, requestBody: requestBody, stream: stream
   };

@@ -6,8 +6,8 @@
    setTimeout, clearTimeout }. Here fetch is a stub that serves small inline
    SSE strings, and setTimeout is a fake the test fires by hand, so the
    20-second first-token wait costs nothing. No network, no real keys: fake
-   keys are built at runtime from parts. Two real recorded Gaetway streams are
-   replayed: a good reply (tests/fixtures/model-stream-gaetway.txt) and one that
+   keys are built at runtime from parts. Two real recorded streams are
+   replayed as the primary's response: a good reply (tests/fixtures/model-stream-deepseek.txt) and one that
    spent its whole budget thinking and wrote no text, finish_reason "length"
    (tests/fixtures/model-stream-gaetway-length-empty.txt). */
 
@@ -22,14 +22,16 @@ require("../supabase/functions/nova/model-adapter.js");
 const model = global.window.Empower.novaModel;
 
 const ROOT = path.join(__dirname, "..");
-const FIXTURE = path.join(__dirname, "fixtures", "model-stream-gaetway.txt");
+const FIXTURE = path.join(__dirname, "fixtures", "model-stream-deepseek.txt");
 const LENGTH_EMPTY = fs.readFileSync(path.join(__dirname, "fixtures", "model-stream-gaetway-length-empty.txt"), "utf8");
 
 // Fake key values, built at runtime so no key-shaped literal sits in this file.
-const GK = "gae" + "tway-" + "k".repeat(30);
 const OK = "sk" + "-or-v1-" + "o".repeat(40);
-const KEYS = [GK, OK];
-const BOTH = { GAETWAY_AUTHORIZATION: GK, OPENROUTER_API_KEY: OK };
+const KEYS = [OK];
+const BOTH = { OPENROUTER_API_KEY: OK };
+const DEEPSEEK = "deepseek/deepseek-v4-flash";
+/* Both providers share one url and one key, so a call is told apart by its model. */
+const models = (deps) => deps.calls.map((c) => c.body.model);
 const MESSAGES = [
   { role: "system", content: "rules" },
   { role: "user", content: "FACT SHEET\nFacts about Rick" },
@@ -117,50 +119,54 @@ const assertModelError = (error, code) => {
 
 /* ---------- constants and request ---------- */
 
-test("the constants: both endpoints, both models, a token budget big enough for reasoning, 20 s first-token wait", () => {
-  assert.equal(model.GAETWAY_URL, "https://gaetway-mcp-production.up.railway.app/v1/chat/completions");
-  assert.equal(model.GAETWAY_MODEL, "Ornith-1.5-9B-MLX-4bit");
+test("the constants: one endpoint, the DeepSeek primary and the Qwen 3.7 Flash backup, a token budget big enough for reasoning, 20 s first-token wait", () => {
   assert.equal(model.OPENROUTER_URL, "https://openrouter.ai/api/v1/chat/completions");
-  assert.equal(typeof model.OPENROUTER_MODEL, "string");
-  assert.ok(model.OPENROUTER_MODEL.length > 0 && model.OPENROUTER_MODEL !== model.GAETWAY_MODEL);
+  assert.equal(model.DEEPSEEK_MODEL, DEEPSEEK);
+  assert.equal(model.OPENROUTER_MODEL, "qwen/qwen3.7-flash");
   assert.ok(model.MAX_TOKENS >= 1500);
   assert.equal(model.FIRST_TOKEN_MS, 20000);
+  assert.equal(model.QWEN_URL, undefined, "Qwen Cloud is gone");
+  assert.equal(model.GAETWAY_URL, undefined, "the Gaetway is gone");
 });
 
-test("both bodies carry reasoning { enabled: false }", () => {
-  assert.deepEqual(model.requestBody("gaetway", MESSAGES).reasoning, { enabled: false });
-  assert.deepEqual(model.requestBody("openrouter", MESSAGES).reasoning, { enabled: false });
+test("both bodies carry reasoning { enabled: false } and no enable_thinking", () => {
+  for (const provider of ["deepseek", "openrouter"]) {
+    const b = model.requestBody(provider, MESSAGES);
+    assert.deepEqual(b.reasoning, { enabled: false }, provider);
+    assert.ok(!("enable_thinking" in b), provider);
+  }
 });
 
 test("requestBody: the model of the provider, the messages, stream true, max_tokens", () => {
-  assert.deepEqual(model.requestBody("gaetway", MESSAGES), { model: model.GAETWAY_MODEL, messages: MESSAGES, stream: true, max_tokens: model.MAX_TOKENS, reasoning: { enabled: false } });
-  assert.deepEqual(model.requestBody("openrouter", MESSAGES), { model: model.OPENROUTER_MODEL, messages: MESSAGES, stream: true, max_tokens: model.MAX_TOKENS, reasoning: { enabled: false } });
-  assert.throws(() => model.requestBody("nobody", MESSAGES), /provider/);
+  assert.deepEqual(model.requestBody("deepseek", MESSAGES), { model: DEEPSEEK, messages: MESSAGES, stream: true, max_tokens: model.MAX_TOKENS, reasoning: { enabled: false } });
+  assert.deepEqual(model.requestBody("openrouter", MESSAGES), { model: "qwen/qwen3.7-flash", messages: MESSAGES, stream: true, max_tokens: model.MAX_TOKENS, reasoning: { enabled: false } });
+  assert.throws(() => model.requestBody("qwen", MESSAGES), /provider/);
+  assert.throws(() => model.requestBody("gaetway", MESSAGES), /provider/);
 });
 
-test("the Gaetway call: POST to the Gaetway url with the bearer key and the harness identity, body is the request body", async () => {
+test("the primary call: POST to OpenRouter with the bearer key and model deepseek/deepseek-v4-flash, no Gaetway header", async () => {
   const deps = makeDeps(BOTH, [ok()]);
   await run(deps);
   assert.equal(deps.calls.length, 1);
   const { url, init, body } = deps.calls[0];
-  assert.equal(url, model.GAETWAY_URL);
+  assert.equal(url, "https://openrouter.ai/api/v1/chat/completions");
   assert.equal(init.method, "POST");
-  assert.equal(init.headers.Authorization, "Bearer " + GK);
-  assert.equal(init.headers["X-Gaetway-Agent"], "empower-nova-harness");
+  assert.equal(init.headers.Authorization, "Bearer " + OK);
+  assert.equal(init.headers["X-Gaetway-Agent"], undefined);
   assert.equal(init.headers["Content-Type"], "application/json");
-  assert.deepEqual(body, model.requestBody("gaetway", MESSAGES));
+  assert.deepEqual(body, model.requestBody("deepseek", MESSAGES));
 });
 
 /* ---------- streaming ---------- */
 
-test("streams thinking from reasoning_content and text from content, then done naming the Gaetway", async () => {
+test("streams thinking from reasoning_content and text from content, then done naming deepseek", async () => {
   const deps = makeDeps(BOTH, [ok()]);
   const { events, error } = await run(deps);
   assert.equal(error, null);
   assert.deepEqual(events, [
     { kind: "thinking", text: "Looking at " }, { kind: "thinking", text: "your week. " },
     { kind: "text", text: "You have " }, { kind: "text", text: "game night." },
-    { kind: "done", provider: "gaetway", model: model.GAETWAY_MODEL, finish: "stop" }
+    { kind: "done", provider: "deepseek", model: DEEPSEEK, finish: "stop" }
   ]);
   assert.equal(deps.calls.length, 1);
 });
@@ -205,25 +211,30 @@ test("the first-token timer is set for 20 s and cleared once the first delta arr
 
 const GOOD_OR = sse(chunk({ content: "From the backup." }, { finish_reason: "stop" }), DONE);
 
-test("a thrown Gaetway fetch retries once on OpenRouter, with the OpenRouter key and model, and done names openrouter", async () => {
-  const deps = makeDeps(BOTH, [() => { throw new Error("connect ECONNREFUSED " + GK); }, ok(GOOD_OR)]);
+test("a thrown primary fetch retries once on the backup model, with the OpenRouter key and model, and done names openrouter and why", async () => {
+  const deps = makeDeps(BOTH, [() => { throw new Error("connect ECONNREFUSED " + OK); }, ok(GOOD_OR)]);
   const { events, error } = await run(deps);
   assert.equal(error, null);
-  assert.deepEqual(deps.calls.map((c) => c.url), [model.GAETWAY_URL, model.OPENROUTER_URL]);
+  assert.deepEqual(models(deps), [DEEPSEEK, model.OPENROUTER_MODEL]);
   assert.equal(deps.calls[1].init.headers.Authorization, "Bearer " + OK);
-  assert.equal(deps.calls[1].init.headers["X-Gaetway-Agent"], undefined);
   assert.deepEqual(deps.calls[1].body, model.requestBody("openrouter", MESSAGES));
-  assert.deepEqual(events, [{ kind: "text", text: "From the backup." }, { kind: "done", provider: "openrouter", model: model.OPENROUTER_MODEL, finish: "stop" }]);
+    assert.deepEqual(events, [{ kind: "text", text: "From the backup." },
+    { kind: "done", provider: "openrouter", model: model.OPENROUTER_MODEL, finish: "stop", primary_failed: "connection error" }]);
   assertNoKeys(events);
 });
 
-test("a 503 from the Gaetway retries once on OpenRouter (any 5xx does)", async () => {
-  for (const status of [500, 502, 503, 504]) {
-    const deps = makeDeps(BOTH, [() => respond(status, "upstream down"), ok(GOOD_OR)]);
+test("any non-2xx or 5xx from the primary before a delta (400, 401, 403, 429, 5xx) goes to OpenRouter, and done says which status", async () => {
+  for (const status of [400, 401, 403, 429, 500, 502, 503, 504]) {
+    const deps = makeDeps(BOTH, [() => respond(status, "server text " + OK), ok(GOOD_OR)]);
     const { events, error } = await run(deps);
     assert.equal(error, null, String(status));
     assert.equal(deps.calls.length, 2, String(status));
-    assert.equal(events[events.length - 1].provider, "openrouter");
+    assert.equal(joined(events, "text"), "From the backup.", String(status));
+    assert.equal(events.filter((e) => e.kind === "done").length, 1, String(status));
+    const done = events[events.length - 1];
+    assert.equal(done.provider, "openrouter");
+    assert.equal(done.primary_failed, "status " + status);
+    assertNoKeys(events, String(status));
   }
 });
 
@@ -235,7 +246,9 @@ test("no first delta within the first-token wait retries on OpenRouter, for a st
     const { events, error } = await pending;
     assert.equal(error, null);
     assert.equal(deps.calls.length, 2);
-    assert.equal(events[events.length - 1].provider, "openrouter");
+    const done = events[events.length - 1];
+    assert.equal(done.provider, "openrouter");
+    assert.equal(done.primary_failed, "no first token within 20 s");
   }
 });
 
@@ -266,76 +279,32 @@ test("a timer that fires after the first delta does nothing", async () => {
 
 /* ---------- typed errors ---------- */
 
-test("a 401 from the Gaetway is gaetway_unauthorized, is not retried, and says to set GAETWAY_AUTHORIZATION again", async () => {
-  const deps = makeDeps(BOTH, [() => respond(401, '{"error":"bad key ' + GK + '"}'), ok(GOOD_OR)]);
-  const { events, error } = await run(deps);
-  assert.deepEqual(events, []);
-  assertModelError(error, "gaetway_unauthorized");
-  assert.match(error.next_step, /GAETWAY_AUTHORIZATION/);
-  assert.equal(deps.calls.length, 1);
-});
-
-test("another 4xx from the Gaetway is upstream_failed and is not retried", async () => {
-  const deps = makeDeps(BOTH, [() => respond(400, "bad request"), ok(GOOD_OR)]);
-  const { error } = await run(deps);
-  assertModelError(error, "upstream_failed");
-  assert.match(error.message, /400/);
-  assert.equal(deps.calls.length, 1);
-});
-
-test("a missing GAETWAY_AUTHORIZATION makes no Gaetway call and goes straight to OpenRouter when that is set", async () => {
-  for (const env of [{ OPENROUTER_API_KEY: OK }, { OPENROUTER_API_KEY: OK, GAETWAY_AUTHORIZATION: "" }]) {
-    const deps = makeDeps(env, [ok(GOOD_OR)]);
-    const { events, error } = await run(deps);
-    assert.equal(error, null);
-    assert.deepEqual(deps.calls.map((c) => c.url), [model.OPENROUTER_URL]);
-    assert.equal(events[events.length - 1].provider, "openrouter");
-  }
-});
-
-test("a missing GAETWAY_AUTHORIZATION with no OpenRouter key is gaetway_not_configured, with no call at all", async () => {
-  for (const env of [{}, { GAETWAY_AUTHORIZATION: "", OPENROUTER_API_KEY: "" }]) {
+test("no OPENROUTER_API_KEY is not_configured, with no call at all", async () => {
+  for (const env of [{}, { OPENROUTER_API_KEY: "" }]) {
     const deps = makeDeps(env, []);
     const { events, error } = await run(deps);
     assert.deepEqual(events, []);
-    assertModelError(error, "gaetway_not_configured");
-    assert.match(error.next_step, /GAETWAY_AUTHORIZATION/);
+    assertModelError(error, "not_configured");
+    assert.match(error.next_step, /OPENROUTER_API_KEY/);
     assert.equal(deps.calls.length, 0);
   }
 });
 
-test("a retry is needed and OPENROUTER_API_KEY is missing: backup_not_configured, naming the Gaetway failure", async () => {
-  const env = { GAETWAY_AUTHORIZATION: GK };
-  for (const route of [() => { throw new Error("down"); }, () => respond(503, "x")]) {
-    const deps = makeDeps(env, [route]);
-    const { error } = await run(deps);
-    assertModelError(error, "backup_not_configured");
-    assert.match(error.next_step, /OPENROUTER_API_KEY/);
-    assert.equal(deps.calls.length, 1);
-  }
-});
-
-test("the first-token wait with no backup key is backup_not_configured too", async () => {
-  const deps = makeDeps({ GAETWAY_AUTHORIZATION: GK }, [() => stalled("")]);
-  const pending = run(deps);
-  await fire(deps, 0);
-  assertModelError((await pending).error, "backup_not_configured");
-});
-
 test("both providers failing is upstream_failed with both statuses, once each, and no key", async () => {
-  const deps = makeDeps(BOTH, [() => respond(503, "down " + GK), () => respond(500, "down " + OK)]);
+  const deps = makeDeps(BOTH, [() => respond(503, "down " + OK), () => respond(500, "down " + OK)]);
   const { events, error } = await run(deps);
   assert.deepEqual(events, []);
   assertModelError(error, "upstream_failed");
   assert.match(error.message, /503/);
   assert.match(error.message, /500/);
-  assert.match(error.message, /gaetway/i);
+  assert.match(error.message, /deepseek/i);
   assert.match(error.message, /openrouter/i);
+  assert.ok(!/gaetway|qwen cloud/i.test(error.message));
   assert.equal(deps.calls.length, 2);
 });
 
-test("upstream_failed says what each side did when there is no status: a connection error, a timeout, not configured", async () => {
-  let deps = makeDeps(BOTH, [() => { throw new Error("x " + GK); }, () => { throw new Error("y " + OK); }]);
+test("upstream_failed says what each side did when there is no status: a connection error, a timeout, a 401", async () => {
+  let deps = makeDeps(BOTH, [() => { throw new Error("x " + OK); }, () => { throw new Error("y " + OK); }]);
   let { error } = await run(deps);
   assertModelError(error, "upstream_failed");
   assert.match(error.message, /connection/i);
@@ -348,10 +317,10 @@ test("upstream_failed says what each side did when there is no status: a connect
   assertModelError(error, "upstream_failed");
   assert.match(error.message, /first token|timed out|no reply/i);
 
-  deps = makeDeps({ OPENROUTER_API_KEY: OK }, [() => respond(401, "no")]);
+  deps = makeDeps(BOTH, [() => respond(429, "slow down"), () => respond(401, "no")]);
   error = (await run(deps)).error;
   assertModelError(error, "upstream_failed");
-  assert.match(error.message, /not configured/i);
+  assert.match(error.message, /429/);
   assert.match(error.message, /401/);
 });
 
@@ -384,16 +353,15 @@ test("a bad call is an Error, not a canned reply", async () => {
 
 test("no key appears in any error, any yielded event, or any thrown message, on any path", async () => {
   const paths = [
-    [BOTH, [() => respond(401, GK)]],
-    [BOTH, [() => { throw new Error(GK); }, () => { throw new Error(OK); }]],
-    [BOTH, [() => respond(503, GK), () => respond(500, OK)]],
+    [BOTH, [() => respond(401, OK)]],
+    [BOTH, [() => { throw new Error(OK); }, () => { throw new Error(OK); }]],
+    [BOTH, [() => respond(503, OK), () => respond(500, OK)]],
     [BOTH, [ok(GOOD)]],
-    [BOTH, [ok("data: " + GK + "\n\n")]],
-    [{ GAETWAY_AUTHORIZATION: GK }, [() => respond(503, GK)]],
-    [{ OPENROUTER_API_KEY: OK }, [() => respond(500, OK)]],
-    [BOTH, [ok(sse(chunk({ content: "Hi" }, { finish_reason: GK }), DONE))]],
-    [BOTH, [ok(sse(chunk({ reasoning_content: "hmm" }, { finish_reason: GK }), DONE)), ok(sse(chunk({ reasoning_content: "hm" }, { finish_reason: OK }), DONE))]],
-    [{ GAETWAY_AUTHORIZATION: GK }, [ok(sse(chunk({ reasoning_content: "hmm" }, { finish_reason: GK }), DONE))]]
+    [BOTH, [ok("data: " + OK + "\n\n")]],
+    [BOTH, [() => respond(500, OK), () => respond(503, OK)]],
+    [BOTH, [ok(sse(chunk({ content: "Hi" }, { finish_reason: OK }), DONE))]],
+    [BOTH, [ok(sse(chunk({ reasoning_content: "hmm" }, { finish_reason: OK }), DONE)), ok(sse(chunk({ reasoning_content: "hm" }, { finish_reason: OK }), DONE))]],
+    [BOTH, [ok(sse(chunk({ reasoning_content: "hmm" }, { finish_reason: OK }), DONE)), ok(sse(chunk({ content: "Hi" }, { finish_reason: "stop" }), DONE))]]
   ];
   for (const [env, routes] of paths) {
     const { events, error } = await run(makeDeps(env, routes));
@@ -404,18 +372,18 @@ test("no key appears in any error, any yielded event, or any thrown message, on 
 
 /* ---------- the recorded fixture ---------- */
 
-test("the recorded Gaetway stream: thinking, non-empty text, done naming the Gaetway", { skip: !fs.existsSync(FIXTURE) }, async () => {
+test("the real deepseek-v4-flash stream: text equals the fixture's content, no thinking, one done from deepseek without primary_failed, any chunk with no choices is harmless", async () => {
   const raw = fs.readFileSync(FIXTURE, "utf8");
+  const lines = raw.split("\n").filter((l) => l.startsWith("data: {")).map((l) => JSON.parse(l.slice(6)));
+  const expected = lines.map((o) => (o.choices[0] && o.choices[0].delta && o.choices[0].delta.content) || "").join("");
+  assert.ok(expected.trim().length > 0, "the fixture has text");
   const deps = makeDeps(BOTH, [ok(raw)]);
   const { events, error } = await run(deps);
   assert.equal(error, null);
-  assert.ok(events.some((e) => e.kind === "thinking"), "no thinking event");
-  assert.ok(joined(events, "text").trim().length > 0, "no text");
-  const done = events[events.length - 1];
-  assert.equal(done.kind, "done");
-  assert.equal(done.provider, "gaetway");
-  assert.equal(done.finish, "stop");
+  assert.equal(joined(events, "text"), expected);
+  assert.ok(!events.some((e) => e.kind === "thinking"), "reasoning disabled: no thinking in the real stream");
   assert.equal(events.filter((e) => e.kind === "done").length, 1);
+  assert.deepEqual(events[events.length - 1], { kind: "done", provider: "deepseek", model: DEEPSEEK, finish: "stop" });
   assert.equal(deps.calls.length, 1, "a reply with text is not retried");
 });
 
@@ -430,11 +398,11 @@ function thinkingDeltas(raw) {
 }
 const THINKING_ONLY_OR = sse(chunk({ reasoning: "Let me see. " }), chunk({ reasoning: "Hmm." }, { finish_reason: "length" }), DONE);
 
-test("the real length-empty Gaetway reply falls back to OpenRouter: its thinking, one backup line, OpenRouter's text, one done from openrouter", async () => {
+test("the real length-empty reply as the primary's falls back to the backup model: its thinking, one backup line, OpenRouter's text, one done from openrouter", async () => {
   const deps = makeDeps(BOTH, [ok(LENGTH_EMPTY), ok(GOOD_OR)]);
   const { events, error } = await run(deps);
   assert.equal(error, null);
-  assert.deepEqual(deps.calls.map((c) => c.url), [model.GAETWAY_URL, model.OPENROUTER_URL]);
+  assert.deepEqual(models(deps), [DEEPSEEK, model.OPENROUTER_MODEL]);
   assert.deepEqual(deps.calls[1].body, model.requestBody("openrouter", MESSAGES));
 
   const n = thinkingDeltas(LENGTH_EMPTY);
@@ -443,43 +411,26 @@ test("the real length-empty Gaetway reply falls back to OpenRouter: its thinking
   assert.match(events[n].text, /backup model/i, "the line before the backup's reply says why the wait goes on");
   assert.equal(events.filter((e) => /backup model/i.test(e.text || "")).length, 1);
   assert.equal(joined(events, "text"), "From the backup.");
-  assert.deepEqual(events[events.length - 1], { kind: "done", provider: "openrouter", model: model.OPENROUTER_MODEL, finish: "stop" });
-  assert.ok(!events.some((e) => e.kind === "done" && e.provider === "gaetway"), "the Gaetway's done never appears");
+  const done = events[events.length - 1];
+  assert.deepEqual({ ...done, primary_failed: undefined }, { kind: "done", provider: "openrouter", model: model.OPENROUTER_MODEL, finish: "stop", primary_failed: undefined });
+  assert.match(done.primary_failed, /thought/);
+  assert.match(done.primary_failed, /length/);
+  assert.ok(!events.some((e) => e.kind === "done" && e.provider === "deepseek"), "the primary's done never appears");
   assertNoKeys(events);
-});
-
-test("the length-empty Gaetway reply with no OpenRouter key: no_reply naming length, with a next step, after the thinking", async () => {
-  const deps = makeDeps({ GAETWAY_AUTHORIZATION: GK }, [ok(LENGTH_EMPTY)]);
-  const { events, error } = await run(deps);
-  assertModelError(error, "no_reply");
-  assert.match(error.message, /length/);
-  assert.match(error.message, /gaetway/i);
-  assert.ok(error.next_step.trim().length > 0);
-  assert.equal(events.length, thinkingDeltas(LENGTH_EMPTY));
-  assert.ok(events.every((e) => e.kind === "thinking"), "no text and no done");
-  assert.equal(deps.calls.length, 1);
 });
 
 test("OpenRouter also thinking-only: no_reply, naming both, after one call each and no done", async () => {
   const deps = makeDeps(BOTH, [ok(LENGTH_EMPTY), ok(THINKING_ONLY_OR)]);
   const { events, error } = await run(deps);
   assertModelError(error, "no_reply");
-  assert.match(error.message, /gaetway/i);
+  assert.match(error.message, /deepseek/i);
   assert.match(error.message, /openrouter/i);
   assert.match(error.message, /length/);
   assert.equal(deps.calls.length, 2);
   assert.ok(!events.some((e) => e.kind === "text" || e.kind === "done"));
 });
 
-test("OpenRouter alone (no Gaetway key) thinking-only: no_reply too", async () => {
-  const deps = makeDeps({ OPENROUTER_API_KEY: OK }, [ok(THINKING_ONLY_OR)]);
-  const { events, error } = await run(deps);
-  assertModelError(error, "no_reply");
-  assert.match(error.message, /openrouter/i);
-  assert.deepEqual(kinds(events), ["thinking", "thinking"], "no backup line: there was no fallback");
-});
-
-test("a thinking-only Gaetway reply whatever the finish reason (stop, or none at all) falls back too", async () => {
+test("a thinking-only primary reply whatever the finish reason (stop, or none at all) falls back too", async () => {
   for (const tail of [chunk({}, { finish_reason: "stop" }) + DONE, DONE]) {
     const deps = makeDeps(BOTH, [ok(chunk({ reasoning_content: "Thinking it over." }) + tail), ok(GOOD_OR)]);
     const { events, error } = await run(deps);
@@ -487,10 +438,11 @@ test("a thinking-only Gaetway reply whatever the finish reason (stop, or none at
     assert.equal(deps.calls.length, 2);
     assert.equal(joined(events, "text"), "From the backup.");
     assert.equal(events[events.length - 1].provider, "openrouter");
+    assert.match(events[events.length - 1].primary_failed, /thought/);
   }
 });
 
-test("a thinking-only Gaetway reply, then OpenRouter fails: upstream_failed naming what the Gaetway did and OpenRouter's status", async () => {
+test("a thinking-only primary reply, then the backup fails: upstream_failed naming what the primary did and OpenRouter's status", async () => {
   const deps = makeDeps(BOTH, [ok(LENGTH_EMPTY), () => respond(503, "down " + OK)]);
   const { events, error } = await run(deps);
   assertModelError(error, "upstream_failed");
@@ -503,10 +455,10 @@ test("a thinking-only Gaetway reply, then OpenRouter fails: upstream_failed nami
 
 test("done carries the finish reason: null when the stream gave none, and an unexpected value never as given", async () => {
   let { events } = await run(makeDeps(BOTH, [ok(chunk({ content: "Hi" }) + DONE)]));
-  assert.deepEqual(events[events.length - 1], { kind: "done", provider: "gaetway", model: model.GAETWAY_MODEL, finish: null });
+  assert.deepEqual(events[events.length - 1], { kind: "done", provider: "deepseek", model: DEEPSEEK, finish: null });
   ({ events } = await run(makeDeps(BOTH, [ok(chunk({ content: "Hi" }, { finish_reason: "length" }) + DONE)])));
   assert.equal(events[events.length - 1].finish, "length");
-  ({ events } = await run(makeDeps(BOTH, [ok(chunk({ content: "Hi" }, { finish_reason: "Stop: " + GK }) + DONE)])));
+  ({ events } = await run(makeDeps(BOTH, [ok(chunk({ content: "Hi" }, { finish_reason: "Stop: " + OK }) + DONE)])));
   assert.equal(events[events.length - 1].finish, "other");
 });
 
@@ -514,15 +466,15 @@ test("done carries the finish reason: null when the stream gave none, and an une
 
 const SCRIPT = path.join(ROOT, "scripts", "model_request.js");
 const requestFor = (args, tz) => JSON.parse(execFileSync(process.execPath, [SCRIPT, ...args], {
-  cwd: ROOT, encoding: "utf8", env: { ...process.env, TZ: tz || "UTC", GAETWAY_AUTHORIZATION: "", OPENROUTER_API_KEY: "" }
+  cwd: ROOT, encoding: "utf8", env: { ...process.env, TZ: tz || "UTC", OPENROUTER_API_KEY: "" }
 }));
 
-test("model_request.js gaetway prints only the request body: model, messages, stream true, max_tokens, and the sheet inside", () => {
-  const body = requestFor(["gaetway"]);
+test("model_request.js deepseek prints only the request body: model, messages, stream true, max_tokens, reasoning off, and the sheet inside", () => {
+  const body = requestFor(["deepseek"]);
   assert.deepEqual(Object.keys(body).sort(), ["max_tokens", "messages", "model", "reasoning", "stream"]);
   assert.deepEqual(body.reasoning, { enabled: false });
   assert.equal(body.stream, true);
-  assert.equal(body.model, model.GAETWAY_MODEL);
+  assert.equal(body.model, DEEPSEEK);
   assert.equal(body.max_tokens, model.MAX_TOKENS);
   assert.deepEqual(body.messages.map((m) => m.role), ["system", "user", "user"]);
   const sheet = body.messages[1].content;
@@ -540,15 +492,15 @@ test("model_request.js openrouter uses the OpenRouter model, and a question can 
 });
 
 test("model_request.js gives the same sheet in any machine time zone: it pins New York time itself", () => {
-  const utc = requestFor(["gaetway"], "UTC");
-  const tokyo = requestFor(["gaetway"], "Asia/Tokyo");
+  const utc = requestFor(["deepseek"], "UTC");
+  const tokyo = requestFor(["deepseek"], "Asia/Tokyo");
   assert.deepEqual(tokyo, utc);
   assert.match(utc.messages[1].content, /Thu, Dec 3, 7:00 PM/);
 });
 
 test("model_request.js with no or an unknown provider fails loudly, and reads no key and makes no network call", () => {
-  assert.throws(() => execFileSync(process.execPath, [SCRIPT], { cwd: ROOT, stdio: "pipe" }), /gaetway|openrouter/);
-  assert.throws(() => execFileSync(process.execPath, [SCRIPT, "nobody"], { cwd: ROOT, stdio: "pipe" }), /gaetway|openrouter/);
+  assert.throws(() => execFileSync(process.execPath, [SCRIPT], { cwd: ROOT, stdio: "pipe" }), /deepseek|openrouter/);
+  assert.throws(() => execFileSync(process.execPath, [SCRIPT, "nobody"], { cwd: ROOT, stdio: "pipe" }), /deepseek|openrouter/);
   const src = fs.readFileSync(SCRIPT, "utf8");
   assert.ok(!/fetch\s*\(|require\(["'](node:)?(https?|net)["']\)/.test(src), "the script must not touch the network");
   assert.ok(!/process\.env\.(?!TZ\b)/.test(src), "the script must not read any env value but TZ");
