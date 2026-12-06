@@ -216,7 +216,7 @@ Empower.novaHandler = (function () {
     var sheet, messages;
     try {
       sheet = Empower.factSheet.build({ snap: Empower.sync.fromRows(rows), groups: Empower.SEED_GROUPS, population: Empower.POPULATION,
-        localEvents: local, now: deps.now, lastSeenAt: newest(local) });
+        localEvents: local, now: deps.now, lastSeenAt: newest(local), question: body.text });
       messages = Empower.novaPrompt.buildMessages({ sheet: sheet.text, history: body.history, text: body.text });
     } catch (e) {
       deps.log("nova.sheet_failed", {});

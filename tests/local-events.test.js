@@ -247,6 +247,18 @@ test("Killing Tonight: a show outside New York state is out_of_area", () => {
   assert.deepEqual(le.ktVerdict(s, NOW2), { keep: false, reason: "out_of_area" });
 });
 
+test("Killing Tonight: a show in West Nyack, NY (Rockland County) is out_of_area; Brooklyn and Long Island City shows are kept", () => {
+  const s = ktShow((x) => ktPriced(x));
+  const at = (city) => { const x = JSON.parse(JSON.stringify(s)); x.venue.city = city; x.venue.region = "NY"; return le.ktVerdict(x, NOW2); };
+  assert.deepEqual(at("West Nyack"), { keep: false, reason: "out_of_area" });
+  assert.deepEqual(at("Brooklyn"), { keep: true });
+  assert.deepEqual(at("Long Island City"), { keep: true });
+  assert.deepEqual(at("  NEW YORK "), { keep: true });
+  ["Manhattan", "Queens", "Bronx", "The Bronx", "Staten Island", "Astoria", "Far Rockaway"].forEach((c) => assert.deepEqual(at(c), { keep: true }, c));
+  assert.deepEqual(at("Yonkers"), { keep: false, reason: "out_of_area" });
+  assert.deepEqual(at(null), { keep: false, reason: "out_of_area" });
+});
+
 test("Killing Tonight: a show that started before now is past, one 14 days out or later is past_horizon, a date with no time is no_start", () => {
   const early = ktShow((x) => x.start_local < "2026-12-06T17:00" && x.start_local.length === 16);
   assert.deepEqual(le.ktVerdict(early, NOW2), { keep: false, reason: "past" });

@@ -35,7 +35,7 @@ Empower.novaPrompt = (function () {
     "PAST EVENTS: sessions that already happened, newest first, with whether the user attended, missed or has not checked in, and how they rated it. Each line ends in [[event:ID]].",
     "SUGGESTED THIS WEEK: the picks the Events screen shows. Each line starts with its id in plain text (like g01@2026-12-10), not a marker. They have no card.",
     "SIGNED UP: sessions the user has committed to, soonest first, with when to leave. Each line ends in [[event:ID]].",
-    "OTHER LOCAL EVENTS (not in the app): events from public listings, soonest first, each with its id in plain text (like seatgeek:777), a link and a price. They are not in the app and have no card.",
+    "OTHER LOCAL EVENTS (not in the app): events from public listings: those matching the question come first, then a mix from each listing; each with its id in plain text (like seatgeek:777), a link and a price. They are not in the app and have no card.",
     "FRIENDS: people the user has met, each line ending in [[friend:ID]].",
     "PROGRESS: the show-up score and time at groups, with one line ending in [[progress]], then a line per group.",
     "A section with nothing in it reads \"- none\". Say so when it matters (\"you have nothing signed up yet\"); never fill an empty section.",

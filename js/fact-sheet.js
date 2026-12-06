@@ -2,7 +2,7 @@
    fact-sheet.js: the facts Nova answers from, for one user
 
    Empower.factSheet.build({ snap, groups, population, localEvents, now,
-   lastSeenAt }) turns one user's saved data and the kept local events into
+   lastSeenAt, question }) turns one user's saved data and the kept local events into
    a labelled fact sheet:
      text    the sheet the model reads, in six sections, then when the local
              events were last refreshed;
@@ -38,7 +38,7 @@ Empower.factSheet = (function () {
     progress: "PROGRESS"
   };
   var WEEK_DAYS = 8;            // the Events screen's horizon: upcomingSessions(groups, now, 8)
-  var LOCAL_MAX = 30;           // local events listed at most, soonest first
+  var LOCAL_MAX = 40;           // local events listed at most
   var STALE_MS = 24 * 3600000;  // older than this, the sheet says local events may be out of date
   var DAY_MS = 86400000;
   var ON = ["committed", "attended"]; // what rankPicks treats as going (logic.activeCommitments)
@@ -179,24 +179,95 @@ Empower.factSheet = (function () {
     return "from $" + (r.min_price_cents % 100 ? dollars.toFixed(2) : dollars);
   }
 
-  /* Kept local events that have not ended and start within the week,
-     soonest first, one per id, at most LOCAL_MAX. */
-  function localEvents(rows, now) {
+  var SOURCE_ORDER = ["luma", "killingtonight", "nycparks", "seatgeek"]; // who wins a near-duplicate, and who goes first each turn
+  var NEAR_MS = 30 * 60000;     // two listings this close in start time may be one event
+  var NEAR_OVERLAP = 0.5;       // shared / union of title words at which they are
+  var STOP = ("what this that week weekend tonight today tomorrow events event going there anything something near with free cheap " +
+    "good some things about have should show shows").split(" ");
+
+  function sourceRank(source) {
+    var i = SOURCE_ORDER.indexOf(source);
+    return i === -1 ? SOURCE_ORDER.length : i;
+  }
+  /* Lowercase words of letters and digits, 3 or more characters. */
+  function words(s) {
+    return String(s == null ? "" : s).toLowerCase().split(/[^a-z0-9]+/).filter(function (w) { return w.length >= 3; });
+  }
+  function wordSet(s) {
+    var set = {};
+    words(s).forEach(function (w) { set[w] = true; });
+    return set;
+  }
+  function overlap(a, b) {
+    var shared = 0, union = Object.keys(b).length;
+    Object.keys(a).forEach(function (w) { if (b[w]) shared++; else union++; });
+    return union ? shared / union : 0;
+  }
+  /* The question's words that can pick events: 4 or more letters, not a stop word. */
+  function questionWords(question) {
+    return String(question == null ? "" : question).toLowerCase().split(/[^a-z]+/).filter(function (w) {
+      return w.length >= 4 && STOP.indexOf(w) === -1;
+    });
+  }
+  /* A row matches when a word of its title or venue starts with the first
+     5 letters (or all of a shorter word) of any question word. */
+  function matches(x, qwords) {
+    return qwords.some(function (q) {
+      var stem = q.slice(0, 5);
+      return x.words.some(function (w) { return w.indexOf(stem) === 0; });
+    });
+  }
+
+  /* Kept local events that have not ended and start within the week, one
+     per id, near-duplicates from other listings dropped (the row from the
+     source first in SOURCE_ORDER stays). Those matching the question come
+     first, soonest first; then a mix, one per source per turn, soonest first
+     within each source, so one big listing cannot fill the sheet. At most
+     LOCAL_MAX. */
+  function localEvents(rows, now, question) {
     var t = now.getTime();
     var seen = {};
-    return rows.filter(function (r) {
+    var kept = rows.filter(function (r) {
       var start = ms(r.starts_at);
       var end = r.ends_at && !isNaN(ms(r.ends_at)) ? ms(r.ends_at) : start;
       return !isNaN(start) && end > t && start < t + WEEK_DAYS * DAY_MS;
     }).map(function (r) {
-      return { r: r, id: r.source + ":" + r.source_id };
+      return { r: r, id: r.source + ":" + r.source_id, start: ms(r.starts_at), set: wordSet(r.title),
+        words: words(r.title).concat(words(r.venue)) };
     }).sort(function (a, b) {
       return earlier(a.r.starts_at, a.id, b.r.starts_at, b.id);
     }).filter(function (x) {
       if (seen[x.id]) return false;
       seen[x.id] = true;
       return true;
-    }).slice(0, LOCAL_MAX).map(function (x) {
+    });
+
+    var winners = [];
+    kept.slice().sort(function (a, b) {
+      return sourceRank(a.r.source) - sourceRank(b.r.source) || earlier(a.r.starts_at, a.id, b.r.starts_at, b.id);
+    }).forEach(function (x) {
+      var dup = winners.some(function (w) {
+        return w.r.source !== x.r.source && Math.abs(w.start - x.start) <= NEAR_MS && overlap(w.set, x.set) >= NEAR_OVERLAP;
+      });
+      if (!dup) winners.push(x);
+    });
+    var live = {};
+    winners.forEach(function (x) { live[x.id] = true; });
+    kept = kept.filter(function (x) { return live[x.id]; });
+
+    var qwords = questionWords(question);
+    var first = qwords.length ? kept.filter(function (x) { return matches(x, qwords); }) : [];
+    var rest = kept.filter(function (x) { return first.indexOf(x) === -1; });
+    var bySource = {};
+    rest.forEach(function (x) { (bySource[x.r.source] = bySource[x.r.source] || []).push(x); });
+    var order = Object.keys(bySource).sort(function (a, b) { return sourceRank(a) - sourceRank(b) || (a < b ? -1 : 1); });
+    var mix = [];
+    for (var more = true; more;) {
+      more = false;
+      order.forEach(function (s) { if (bySource[s].length) { mix.push(bySource[s].shift()); more = true; } });
+    }
+
+    return first.concat(mix).slice(0, LOCAL_MAX).map(function (x) {
       var r = x.r;
       var parts = [x.id, when(r.starts_at), clean(r.title)];
       if (clean(r.venue)) parts.push(clean(r.venue));
@@ -258,7 +329,7 @@ Empower.factSheet = (function () {
   }
 
   /*
-   * build({ snap, groups, population, localEvents, now, lastSeenAt })
+   * build({ snap, groups, population, localEvents, now, lastSeenAt, question })
    * Returns { text, kinds: { past, suggested, signedUp, local, friends },
    * counts: { past, suggested, signedUp, local, friends, progressGroups } }.
    */
@@ -281,7 +352,7 @@ Empower.factSheet = (function () {
     var past = pastEvents(rules, snap, byGroup, now);
     var suggested = suggestedPicks(rules, snap, groups, population, now);
     var signedUp = signedUpEvents(snap, byGroup, byPerson, now);
-    var local = localEvents(list(x.localEvents), now);
+    var local = localEvents(list(x.localEvents), now, x.question);
     var friends = friendList(rules, snap, groups, byPerson, now);
     var progress = progressLines(rules, snap, groups, now);
 

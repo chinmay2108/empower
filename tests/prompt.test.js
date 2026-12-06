@@ -43,6 +43,11 @@ test("SYSTEM describes the sheet's real format: opening line, headings, none, pl
   assert.match(prompt.SYSTEM, /plain text/);
 });
 
+test("SYSTEM says the local events matching the question come first, then a mix from each listing (not soonest first)", () => {
+  assert.match(prompt.SYSTEM, /OTHER LOCAL EVENTS[^\n]*matching the question come first, then a mix from each listing/);
+  assert.ok(!/OTHER LOCAL EVENTS[^\n]*soonest first/.test(prompt.SYSTEM));
+});
+
 test("buildMessages: system, then the sheet in its own labelled message, then history as roles, then the text", () => {
   const m = prompt.buildMessages({ sheet: SHEET, history: HISTORY, text: "What's on this week?" });
   assert.deepEqual(m.map((x) => x.role), ["system", "user", "user", "assistant", "user"]);
