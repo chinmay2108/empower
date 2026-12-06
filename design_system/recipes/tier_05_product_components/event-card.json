@@ -48,6 +48,6 @@
     "__title": "heading",
     "__meta": "meta"
   },
-  "example": "<article class=\"event-card\"><a class=\"event-card__link\" href=\"#\"><div class=\"event-card__media\"><img class=\"event-art\" src=\"../img/trivia.jpg\" alt=\"\" draggable=\"false\"><span class=\"tag\">Going</span></div><h2 class=\"event-card__title\">Thursday Trivia at Alamo Drafthouse</h2><p class=\"event-card__meta\">Thu, Nov 26 · 7pm</p></a></article>",
+  "example": "<article class=\"event-card\"><a class=\"event-card__link\" href=\"#\"><div class=\"event-card__media\"><img class=\"event-art\" src=\"../img/trivia.jpg\" alt=\"\" draggable=\"false\"><span class=\"tag\">Going</span></div><h2 class=\"event-card__title\">Thursday Trivia at Farm.One</h2><p class=\"event-card__meta\">Thu, Nov 26 · 7pm</p></a></article>",
   "frame": "block"
 }

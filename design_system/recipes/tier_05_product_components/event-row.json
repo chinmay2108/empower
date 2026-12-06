@@ -49,6 +49,6 @@
     "__title": "subheading",
     "__meta": "meta"
   },
-  "example": "<a class=\"event-row\" href=\"#\"><img class=\"event-art\" src=\"../img/games.jpg\" alt=\"\" draggable=\"false\"><span class=\"event-row__body\"><span class=\"event-row__title\">Charlottesville Game Club</span><span class=\"event-row__meta\">Thu, Nov 26 · 5pm · The End Games</span></span></a>",
+  "example": "<a class=\"event-row\" href=\"#\"><img class=\"event-art\" src=\"../img/games.jpg\" alt=\"\" draggable=\"false\"><span class=\"event-row__body\"><span class=\"event-row__title\">Learn &amp; Play Board Games at Next Move Cafe</span><span class=\"event-row__meta\">Thu, Nov 26 · 7pm · Next Move Cafe</span></span></a>",
   "frame": "block"
 }
