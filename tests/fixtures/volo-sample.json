@@ -1,0 +1,518 @@
+{
+ "data": {
+  "discover_daily": [
+   {
+    "_id": "7154e959-bb1d-479b-9e7e-e6f5ed6b49ab",
+    "event_start_date": "2026-12-06T15:30:00+00:00",
+    "event_start_time_str": "10:30",
+    "event_end_time_str": "12:30",
+    "game_id": null,
+    "league_id": "7154e959-bb1d-479b-9e7e-e6f5ed6b49ab",
+    "game_drop_in_capacity": null,
+    "game": null,
+    "league": {
+     "_id": "7154e959-bb1d-479b-9e7e-e6f5ed6b49ab",
+     "display_name": "Sunday - Pickleball - Upper West Side",
+     "program_type": "PICKUP",
+     "discover_current_phase_non_member_price_cents": 1500,
+     "registrationByRegistration": {
+      "available_spots": 16
+     },
+     "venueByVenue": {
+      "shorthand_name": "MLK Jr. High School",
+      "formatted_address": "122 Amsterdam Ave, New York, NY 10023, USA",
+      "latitude": 40.77456189999999,
+      "longitude": -73.985282
+     }
+    }
+   },
+   {
+    "_id": "a89fe50d-06e2-4df2-b8aa-639fa65070dd",
+    "event_start_date": "2026-12-06T15:30:00+00:00",
+    "event_start_time_str": "10:30",
+    "event_end_time_str": "12:15",
+    "game_id": null,
+    "league_id": "a89fe50d-06e2-4df2-b8aa-639fa65070dd",
+    "game_drop_in_capacity": null,
+    "game": null,
+    "league": {
+     "_id": "a89fe50d-06e2-4df2-b8aa-639fa65070dd",
+     "display_name": "Sunday - Basketball - Upper West Side",
+     "program_type": "PICKUP",
+     "discover_current_phase_non_member_price_cents": 1500,
+     "registrationByRegistration": {
+      "available_spots": 16
+     },
+     "venueByVenue": {
+      "shorthand_name": "MLK Jr. High School",
+      "formatted_address": "122 Amsterdam Ave, New York, NY 10023, USA",
+      "latitude": 40.77456189999999,
+      "longitude": -73.985282
+     }
+    }
+   },
+   {
+    "_id": "a17af972-3e21-410f-8aaa-b12b6f664ee2",
+    "event_start_date": "2026-12-06T16:00:00+00:00",
+    "event_start_time_str": "11:00",
+    "event_end_time_str": "12:00",
+    "game_id": null,
+    "league_id": "a17af972-3e21-410f-8aaa-b12b6f664ee2",
+    "game_drop_in_capacity": null,
+    "game": null,
+    "league": {
+     "_id": "a17af972-3e21-410f-8aaa-b12b6f664ee2",
+     "display_name": "Sunday - Volleyball - Murray Hill & Gramercy",
+     "program_type": "PICKUP",
+     "discover_current_phase_non_member_price_cents": 1500,
+     "registrationByRegistration": {
+      "available_spots": 16
+     },
+     "venueByVenue": {
+      "shorthand_name": "Baruch College",
+      "formatted_address": "55 Lexington Ave, New York, NY 10010, USA",
+      "latitude": 40.7403892,
+      "longitude": -73.98322859999999
+     }
+    }
+   },
+   {
+    "_id": "055323f2-f037-4ae6-acc1-fa9b264fbbd0",
+    "event_start_date": "2026-12-06T17:00:00+00:00",
+    "event_start_time_str": "12:00",
+    "event_end_time_str": "14:15",
+    "game_id": null,
+    "league_id": "055323f2-f037-4ae6-acc1-fa9b264fbbd0",
+    "game_drop_in_capacity": null,
+    "game": null,
+    "league": {
+     "_id": "055323f2-f037-4ae6-acc1-fa9b264fbbd0",
+     "display_name": "Sunday - Soccer - Upper West Side",
+     "program_type": "PICKUP",
+     "discover_current_phase_non_member_price_cents": 1500,
+     "registrationByRegistration": {
+      "available_spots": 15
+     },
+     "venueByVenue": {
+      "shorthand_name": "MLK Jr. High School",
+      "formatted_address": "122 Amsterdam Ave, New York, NY 10023, USA",
+      "latitude": 40.77456189999999,
+      "longitude": -73.985282
+     }
+    }
+   },
+   {
+    "_id": "4c83cbe9-f43b-4b2f-9e7b-83ee65f94509",
+    "event_start_date": "2026-12-06T17:00:00+00:00",
+    "event_start_time_str": "12:00",
+    "event_end_time_str": "13:30",
+    "game_id": null,
+    "league_id": "4c83cbe9-f43b-4b2f-9e7b-83ee65f94509",
+    "game_drop_in_capacity": null,
+    "game": null,
+    "league": {
+     "_id": "4c83cbe9-f43b-4b2f-9e7b-83ee65f94509",
+     "display_name": "Sunday - Volleyball - Lower East Side",
+     "program_type": "PICKUP",
+     "discover_current_phase_non_member_price_cents": 1500,
+     "registrationByRegistration": {
+      "available_spots": 16
+     },
+     "venueByVenue": {
+      "shorthand_name": "St. Patrick's Youth Center",
+      "formatted_address": "268 Mulberry St, New York, NY 10012, USA",
+      "latitude": 40.7241332,
+      "longitude": -73.9950453
+     }
+    }
+   },
+   {
+    "_id": "57637cbc-b27e-4350-9ae7-2c9600f2dbfb",
+    "event_start_date": "2026-12-06T17:00:00+00:00",
+    "event_start_time_str": "12:00",
+    "event_end_time_str": "12:45",
+    "game_id": "57637cbc-b27e-4350-9ae7-2c9600f2dbfb",
+    "league_id": null,
+    "game_drop_in_capacity": {
+     "total_available_spots": 1
+    },
+    "game": {
+     "_id": "57637cbc-b27e-4350-9ae7-2c9600f2dbfb",
+     "start_time": "2026-12-06T17:00:00+00:00",
+     "end_time": "2026-12-06T17:45:00+00:00",
+     "venueByVenue": {
+      "shorthand_name": "St. Patrick's Youth Center",
+      "formatted_address": "268 Mulberry St, New York, NY 10012, USA",
+      "latitude": 40.7241332,
+      "longitude": -73.9950453
+     },
+     "leagueByLeague": {
+      "_id": "29052d90-4738-4e00-a846-ee9ac2b55f89",
+      "display_name": "Sunday - Volleyball - Lower East Side",
+      "program_type": "LEAGUE",
+      "discover_dropin_non_member_price_cents": 1500
+     }
+    },
+    "league": null
+   },
+   {
+    "_id": "9f1d52fa-f15e-42a8-8237-89c61d8e35d3",
+    "event_start_date": "2026-12-06T17:00:00+00:00",
+    "event_start_time_str": "12:00",
+    "event_end_time_str": "12:45",
+    "game_id": null,
+    "league_id": "9f1d52fa-f15e-42a8-8237-89c61d8e35d3",
+    "game_drop_in_capacity": null,
+    "game": null,
+    "league": {
+     "_id": "9f1d52fa-f15e-42a8-8237-89c61d8e35d3",
+     "display_name": "Sunday - Volleyball - West Village",
+     "program_type": "PICKUP",
+     "discover_current_phase_non_member_price_cents": 1500,
+     "registrationByRegistration": {
+      "available_spots": 22
+     },
+     "venueByVenue": {
+      "shorthand_name": "The Door",
+      "formatted_address": "58 Watts St, New York, NY 10013, USA",
+      "latitude": 40.7238696,
+      "longitude": -74.00543499999999
+     }
+    }
+   },
+   {
+    "_id": "c26b7fad-d23a-4c97-9072-49b77c968ba8",
+    "event_start_date": "2026-12-06T17:30:00+00:00",
+    "event_start_time_str": "12:30",
+    "event_end_time_str": "14:30",
+    "game_id": null,
+    "league_id": "c26b7fad-d23a-4c97-9072-49b77c968ba8",
+    "game_drop_in_capacity": null,
+    "game": null,
+    "league": {
+     "_id": "c26b7fad-d23a-4c97-9072-49b77c968ba8",
+     "display_name": "Sunday - Pickleball - Upper West Side",
+     "program_type": "PICKUP",
+     "discover_current_phase_non_member_price_cents": 1500,
+     "registrationByRegistration": {
+      "available_spots": 16
+     },
+     "venueByVenue": {
+      "shorthand_name": "MLK Jr. High School",
+      "formatted_address": "122 Amsterdam Ave, New York, NY 10023, USA",
+      "latitude": 40.77456189999999,
+      "longitude": -73.985282
+     }
+    }
+   },
+   {
+    "_id": "6461449c-3cca-49a1-b3dc-6f67ff63190b",
+    "event_start_date": "2026-12-06T17:45:00+00:00",
+    "event_start_time_str": "12:45",
+    "event_end_time_str": "13:30",
+    "game_id": "6461449c-3cca-49a1-b3dc-6f67ff63190b",
+    "league_id": null,
+    "game_drop_in_capacity": {
+     "total_available_spots": 1
+    },
+    "game": {
+     "_id": "6461449c-3cca-49a1-b3dc-6f67ff63190b",
+     "start_time": "2026-12-06T17:45:00+00:00",
+     "end_time": "2026-12-06T18:30:00+00:00",
+     "venueByVenue": {
+      "shorthand_name": "St. Patrick's Youth Center",
+      "formatted_address": "268 Mulberry St, New York, NY 10012, USA",
+      "latitude": 40.7241332,
+      "longitude": -73.9950453
+     },
+     "leagueByLeague": {
+      "_id": "29052d90-4738-4e00-a846-ee9ac2b55f89",
+      "display_name": "Sunday - Volleyball - Lower East Side",
+      "program_type": "LEAGUE",
+      "discover_dropin_non_member_price_cents": 1500
+     }
+    },
+    "league": null
+   },
+   {
+    "_id": "2b3b271e-0743-4f77-999b-0914f48e6624",
+    "event_start_date": "2026-12-06T18:45:00+00:00",
+    "event_start_time_str": "13:45",
+    "event_end_time_str": "14:45",
+    "game_id": "2b3b271e-0743-4f77-999b-0914f48e6624",
+    "league_id": null,
+    "game_drop_in_capacity": {
+     "total_available_spots": 1
+    },
+    "game": {
+     "_id": "2b3b271e-0743-4f77-999b-0914f48e6624",
+     "start_time": "2026-12-06T18:45:00+00:00",
+     "end_time": "2026-12-06T19:45:00+00:00",
+     "venueByVenue": {
+      "shorthand_name": "St. Patrick's Youth Center",
+      "formatted_address": "268 Mulberry St, New York, NY 10012, USA",
+      "latitude": 40.7241332,
+      "longitude": -73.9950453
+     },
+     "leagueByLeague": {
+      "_id": "d08beb80-5f92-461c-a46b-342017ba2949",
+      "display_name": "Sunday - Party Pickleball - Lower East Side",
+      "program_type": "LEAGUE",
+      "discover_dropin_non_member_price_cents": 1500
+     }
+    },
+    "league": null
+   },
+   {
+    "_id": "2af23c20-1fcb-45f6-9a29-7ec99c7eec1b",
+    "event_start_date": "2026-12-06T19:15:00+00:00",
+    "event_start_time_str": "14:15",
+    "event_end_time_str": "16:30",
+    "game_id": null,
+    "league_id": "2af23c20-1fcb-45f6-9a29-7ec99c7eec1b",
+    "game_drop_in_capacity": null,
+    "game": null,
+    "league": {
+     "_id": "2af23c20-1fcb-45f6-9a29-7ec99c7eec1b",
+     "display_name": "Sunday - Basketball - Upper West Side",
+     "program_type": "PICKUP",
+     "discover_current_phase_non_member_price_cents": 1500,
+     "registrationByRegistration": {
+      "available_spots": 16
+     },
+     "venueByVenue": {
+      "shorthand_name": "MLK Jr. High School",
+      "formatted_address": "122 Amsterdam Ave, New York, NY 10023, USA",
+      "latitude": 40.77456189999999,
+      "longitude": -73.985282
+     }
+    }
+   },
+   {
+    "_id": "984e274f-65b0-4049-8c34-8a79d9818e51",
+    "event_start_date": "2026-12-06T20:00:00+00:00",
+    "event_start_time_str": "15:00",
+    "event_end_time_str": "17:00",
+    "game_id": null,
+    "league_id": "984e274f-65b0-4049-8c34-8a79d9818e51",
+    "game_drop_in_capacity": null,
+    "game": null,
+    "league": {
+     "_id": "984e274f-65b0-4049-8c34-8a79d9818e51",
+     "display_name": "Sunday - Volleyball - Jersey City",
+     "program_type": "PICKUP",
+     "discover_current_phase_non_member_price_cents": 1500,
+     "registrationByRegistration": {
+      "available_spots": 18
+     },
+     "venueByVenue": {
+      "shorthand_name": "Boys and Girls Club Jersey City",
+      "formatted_address": "225 Morris Blvd, Jersey City, NJ 07302, USA",
+      "latitude": 40.7142407,
+      "longitude": -74.04396799999999
+     }
+    }
+   },
+   {
+    "_id": "8f381686-c535-4a64-ae5e-92305f8d3354",
+    "event_start_date": "2026-12-06T22:00:00+00:00",
+    "event_start_time_str": "17:00",
+    "event_end_time_str": "18:00",
+    "game_id": null,
+    "league_id": "8f381686-c535-4a64-ae5e-92305f8d3354",
+    "game_drop_in_capacity": null,
+    "game": null,
+    "league": {
+     "_id": "8f381686-c535-4a64-ae5e-92305f8d3354",
+     "display_name": "Sunday - Volleyball - Prospect Park",
+     "program_type": "PICKUP",
+     "discover_current_phase_non_member_price_cents": 1000,
+     "registrationByRegistration": {
+      "available_spots": 12
+     },
+     "venueByVenue": {
+      "shorthand_name": "John Jay High School",
+      "formatted_address": "237 7th Ave, Brooklyn, NY 11215, USA",
+      "latitude": 40.6693177,
+      "longitude": -73.97864109999999
+     }
+    }
+   },
+   {
+    "_id": "338d5d04-9781-4425-989a-b34f5abdb851",
+    "event_start_date": "2026-12-07T23:00:00+00:00",
+    "event_start_time_str": "18:00",
+    "event_end_time_str": "19:00",
+    "game_id": null,
+    "league_id": "338d5d04-9781-4425-989a-b34f5abdb851",
+    "game_drop_in_capacity": null,
+    "game": null,
+    "league": {
+     "_id": "338d5d04-9781-4425-989a-b34f5abdb851",
+     "display_name": "Monday - Volleyball - Williamsburg",
+     "program_type": "PICKUP",
+     "discover_current_phase_non_member_price_cents": 2000,
+     "registrationByRegistration": {
+      "available_spots": 16
+     },
+     "venueByVenue": {
+      "shorthand_name": "The Post BK - 100 Dobbin St",
+      "formatted_address": "100 Dobbin St, Brooklyn, NY 11222, USA",
+      "latitude": 40.7251474,
+      "longitude": -73.9544725
+     }
+    }
+   },
+   {
+    "_id": "7b803fd3-934f-41e9-9b3c-276dacc61e57",
+    "event_start_date": "2026-12-08T00:15:00+00:00",
+    "event_start_time_str": "19:15",
+    "event_end_time_str": "20:00",
+    "game_id": null,
+    "league_id": "7b803fd3-934f-41e9-9b3c-276dacc61e57",
+    "game_drop_in_capacity": null,
+    "game": null,
+    "league": {
+     "_id": "7b803fd3-934f-41e9-9b3c-276dacc61e57",
+     "display_name": "Monday - Volleyball - Midtown East",
+     "program_type": "PICKUP",
+     "discover_current_phase_non_member_price_cents": 0,
+     "registrationByRegistration": {
+      "available_spots": 16
+     },
+     "venueByVenue": {
+      "shorthand_name": "Art and Design",
+      "formatted_address": "245 E 56th St, New York, NY 10022, USA",
+      "latitude": 40.75904699999999,
+      "longitude": -73.96648060000001
+     }
+    }
+   },
+   {
+    "_id": "3e62fe17-e740-4803-8179-aa4c1d57c6fb",
+    "event_start_date": "2026-12-08T23:00:00+00:00",
+    "event_start_time_str": "18:00",
+    "event_end_time_str": "19:00",
+    "game_id": null,
+    "league_id": "3e62fe17-e740-4803-8179-aa4c1d57c6fb",
+    "game_drop_in_capacity": null,
+    "game": null,
+    "league": {
+     "_id": "3e62fe17-e740-4803-8179-aa4c1d57c6fb",
+     "display_name": "Tuesday - Volleyball - Williamsburg",
+     "program_type": "PICKUP",
+     "discover_current_phase_non_member_price_cents": 1500,
+     "registrationByRegistration": {
+      "available_spots": 16
+     },
+     "venueByVenue": {
+      "shorthand_name": "The Post BK - 100 Dobbin St",
+      "formatted_address": "100 Dobbin St, Brooklyn, NY 11222, USA",
+      "latitude": 40.7251474,
+      "longitude": -73.9544725
+     }
+    }
+   },
+   {
+    "_id": "a818745b-5298-4d47-8445-95a028b8a902",
+    "event_start_date": "2026-12-09T00:00:00+00:00",
+    "event_start_time_str": "19:00",
+    "event_end_time_str": "21:00",
+    "game_id": null,
+    "league_id": "a818745b-5298-4d47-8445-95a028b8a902",
+    "game_drop_in_capacity": null,
+    "game": null,
+    "league": {
+     "_id": "a818745b-5298-4d47-8445-95a028b8a902",
+     "display_name": "Tuesday 12/8 - Karaoke for the Kids - Jersey City",
+     "program_type": "EVENT",
+     "discover_current_phase_non_member_price_cents": 0,
+     "registrationByRegistration": {
+      "available_spots": 50
+     },
+     "venueByVenue": {
+      "shorthand_name": "Legends FC",
+      "formatted_address": "130 Newark Ave, Jersey City, NJ 07302, USA",
+      "latitude": 40.7202783,
+      "longitude": -74.0431771
+     }
+    }
+   },
+   {
+    "_id": "2a9544b0-7705-4dfd-81be-e357d579e495",
+    "event_start_date": "2026-12-11T00:00:00+00:00",
+    "event_start_time_str": "19:00",
+    "event_end_time_str": "22:00",
+    "game_id": null,
+    "league_id": "2a9544b0-7705-4dfd-81be-e357d579e495",
+    "game_drop_in_capacity": null,
+    "game": null,
+    "league": {
+     "_id": "2a9544b0-7705-4dfd-81be-e357d579e495",
+     "display_name": "Thursday - Cornhole Speed Dating - Upper East Side",
+     "program_type": "EVENT",
+     "discover_current_phase_non_member_price_cents": 1000,
+     "registrationByRegistration": {
+      "available_spots": 85
+     },
+     "venueByVenue": {
+      "shorthand_name": "Iggy's",
+      "formatted_address": "1452 2nd Ave, New York, NY 10021, USA",
+      "latitude": 40.7711654,
+      "longitude": -73.9563895
+     }
+    }
+   },
+   {
+    "_id": "3c31756d-294b-4f8d-8449-b77f5df0e025",
+    "event_start_date": "2026-12-11T22:00:00+00:00",
+    "event_start_time_str": "17:00",
+    "event_end_time_str": "18:00",
+    "game_id": null,
+    "league_id": "3c31756d-294b-4f8d-8449-b77f5df0e025",
+    "game_drop_in_capacity": null,
+    "game": null,
+    "league": {
+     "_id": "3c31756d-294b-4f8d-8449-b77f5df0e025",
+     "display_name": "Friday 12/11 - Adult Beginner Hip-Hop Class - Chelsea Piers",
+     "program_type": "CLASS",
+     "discover_current_phase_non_member_price_cents": 2000,
+     "registrationByRegistration": {
+      "available_spots": 35
+     },
+     "venueByVenue": {
+      "shorthand_name": "Chelsea Piers",
+      "formatted_address": "Chelsea Piers, New York, NY 10011, USA",
+      "latitude": 40.7473339,
+      "longitude": -74.0081797
+     }
+    }
+   },
+   {
+    "_id": "3339ff1a-9cb4-41cc-9b13-c0cd1755fc40",
+    "event_start_date": "2026-12-13T05:00:00+00:00",
+    "event_start_time_str": "10:00",
+    "event_end_time_str": "16:30",
+    "game_id": null,
+    "league_id": "3339ff1a-9cb4-41cc-9b13-c0cd1755fc40",
+    "game_drop_in_capacity": null,
+    "game": null,
+    "league": {
+     "_id": "3339ff1a-9cb4-41cc-9b13-c0cd1755fc40",
+     "display_name": "Sunday - Pickleball - Upper West Side",
+     "program_type": "TOURNAMENT",
+     "discover_current_phase_non_member_price_cents": 7500,
+     "registrationByRegistration": {
+      "available_spots": 20
+     },
+     "venueByVenue": {
+      "shorthand_name": "MLK Jr. High School",
+      "formatted_address": "122 Amsterdam Ave, New York, NY 10023, USA",
+      "latitude": 40.77456189999999,
+      "longitude": -73.985282
+     }
+    }
+   }
+  ]
+ }
+}
