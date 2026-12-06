@@ -45,7 +45,7 @@
     "__name": "subheading",
     "__meta": "meta"
   },
-  "example": "<a class=\"people-row\" href=\"#\"><img class=\"avatar avatar--photo\" src=\"../img/people/u016.jpg\" alt=\"\"><span class=\"people-row__body\"><span class=\"people-row__name\">Devon R.</span><span class=\"people-row__meta\">Met at Thursday Trivia at Alamo Drafthouse</span></span></a>",
+  "example": "<a class=\"people-row\" href=\"#\"><img class=\"avatar avatar--photo\" src=\"../img/people/u016.jpg\" alt=\"\"><span class=\"people-row__body\"><span class=\"people-row__name\">Devon R.</span><span class=\"people-row__meta\">Met at Thursday Trivia at Farm.One</span></span></a>",
   "frame": "block",
   "interaction": {
     "base": "surface"

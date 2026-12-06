@@ -1,6 +1,6 @@
 # How Empower works (plain English)
 
-A 5-minute read so anyone on the team can explain the app in class. The examples use "Rick": he likes trivia, board games and hiking, is free Tuesday and Thursday evenings and Saturday mornings, and his "this or that" answers were mixed on big vs small groups, so he starts at the Social step. The numbers come from running the real code.
+A 5-minute read so anyone on the team can explain the app in class. The examples use "Rick", the demo user in `js/demo.js`: he likes trivia, games, running and board games, is free Monday and Thursday evenings and Sunday afternoons, and his "this or that" answers start him at the Social step. The numbers come from running the real code.
 
 ## 1. How the weekly picks are chosen
 
@@ -17,13 +17,13 @@ Every group meets weekly, so the app first lists every session in the next 8 day
 | +1 | You're at Cozy and the group is small (10 or fewer) |
 | +2 | Your answers lean "doing something together" and it's an activity group, or lean "talking" and it's a talk group |
 
-**Rick's week** (likes trivia, games, running and board games; free Monday and Thursday evenings and Sunday afternoons; computed for the week of Nov 9, 2026):
+**Rick's week** (likes trivia, games, running and board games; free Monday and Thursday evenings and Sunday afternoons; computed from Monday Dec 7, 2026, 8am, with the New York groups in `data/groups.js`):
 
 | Session | Score | Main reasons |
 | --- | --- | --- |
-| Thursday Trivia at Alamo Drafthouse | 13 | Likes trivia, fits a free time, an activity to focus on, worth a first try |
-| Charlottesville Chess Club | 12 | Likes games, fits a free time, an activity to focus on, worth a first try |
-| Monday Game Night at Starr Hill | 11 | Likes games, fits a free time, doing something together |
+| Thursday Trivia at Farm.One | 14 | Likes trivia, an activity to focus on, doing something together, worth a first try, something new, fits a free time |
+| NYPL Monday Chess Club | 13 | Likes games, an activity to focus on, doing something together, worth a first try, something new, fits a free time |
+| Monday Board Games at Wild East Brewing | 12 | Likes games, doing something together, worth a first try, something new, fits a free time |
 
 Ties go to the earlier session. The line "You like trivia, and it fits a time you're free" is built from the same reasons, so the explanation always matches the score.
 
@@ -49,7 +49,7 @@ There are no real users yet, so `data/population.js` holds **500 invented people
 - next week's sessions have a stable "who's going",
 - and nothing has to be saved.
 
-**Thursday Trivia at Alamo Drafthouse, example:** over the last 8 weeks, 9 different Empower people came, 5 of them regulars, with about 5.5 per session. The groups are real (see `data/groups.js`); the people are synthetic.
+**Thursday Trivia at Farm.One, example (as of Dec 7, 2026):** over the last 8 weeks, 5 different Empower people came, all 5 of them regulars, with about 4.5 per session. The groups are real (see `data/groups.js`); the people are synthetic.
 
 Code: `attends`, `attendeesOf`, `groupStats` in `js/people.js`.
 

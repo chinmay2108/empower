@@ -35,6 +35,6 @@
     "__title": "heading",
     "__meta": "meta"
   },
-  "example": "<div class=\"card\"><p class=\"card__title\">Thursday Trivia at Alamo Drafthouse</p><p class=\"card__meta\">Thu, Nov 26 · 7pm · 5th Street Station</p></div>",
+  "example": "<div class=\"card\"><p class=\"card__title\">Thursday Trivia at Farm.One</p><p class=\"card__meta\">Thu, Nov 26 · 7pm · Prospect Heights</p></div>",
   "frame": "block"
 }

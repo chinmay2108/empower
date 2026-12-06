@@ -45,6 +45,6 @@
     "__title": "subheading",
     "__meta": "meta"
   },
-  "example": "<div class=\"confirm-row\"><img class=\"event-art\" src=\"../img/trivia.jpg\" alt=\"\" draggable=\"false\"><div class=\"confirm-row__body\"><p class=\"confirm-row__title\">Thursday Trivia at Alamo Drafthouse</p><p class=\"confirm-row__meta\">Thu, Nov 19 · 7pm</p><div class=\"confirm-row__actions\"><button type=\"button\" class=\"mini-btn mini-btn--dark\">Yes, I went</button><button type=\"button\" class=\"mini-btn\">I didn't make it</button></div></div></div>",
+  "example": "<div class=\"confirm-row\"><img class=\"event-art\" src=\"../img/trivia.jpg\" alt=\"\" draggable=\"false\"><div class=\"confirm-row__body\"><p class=\"confirm-row__title\">Thursday Trivia at Farm.One</p><p class=\"confirm-row__meta\">Thu, Nov 19 · 7pm</p><div class=\"confirm-row__actions\"><button type=\"button\" class=\"mini-btn mini-btn--dark\">Yes, I went</button><button type=\"button\" class=\"mini-btn\">I didn't make it</button></div></div></div>",
   "frame": "block"
 }

@@ -8,7 +8,7 @@ For young professionals new to a city who want a social life but don't follow th
 
 ## Persona
 
-**Rick the Relocator.** 27, moved to Charlottesville for work six months ago. Has gone to a few one-off events, enjoyed them, never saw anyone again. Often decides not to go an hour before an event.
+**Rick the Relocator.** 27, moved to New York for work six months ago. Has gone to a few one-off events, enjoyed them, never saw anyone again. Often decides not to go an hour before an event.
 
 ## Epic
 

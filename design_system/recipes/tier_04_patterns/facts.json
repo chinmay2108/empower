@@ -25,6 +25,6 @@
       "text-align": "right"
     }
   },
-  "example": "<ul class=\"facts\"><li><span>Next session</span><span>Thu, Nov 26 · 7pm to 9pm</span></li><li><span>Where</span><span>Alamo Drafthouse, 5th Street Station</span></li><li><span>Usually there</span><span>About 18 people</span></li></ul>",
+  "example": "<ul class=\"facts\"><li><span>Next session</span><span>Thu, Nov 26 · 7pm to 9pm</span></li><li><span>Where</span><span>Farm.One, Prospect Heights</span></li><li><span>Usually there</span><span>About 18 people</span></li></ul>",
   "frame": "block"
 }
