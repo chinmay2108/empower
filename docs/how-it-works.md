@@ -1,6 +1,6 @@
 # How Empower works (plain English)
 
-A 5-minute read so anyone on the team can explain the app in class. The examples use "Rick": he likes trivia, board games and hiking, is free Tuesday and Thursday evenings and Saturday mornings, and his "this or that" answers were mixed on big vs small groups, so he starts at the Social step. The numbers come from running the real code.
+A 5-minute read so anyone on the team can explain the app in class. The examples use "Rick", the demo user in `js/demo.js`: he likes trivia, games, running and board games, is free Monday and Thursday evenings and Sunday afternoons, and his "this or that" answers start him at the Social step. The numbers come from running the real code.
 
 ## 1. How the weekly picks are chosen
 
