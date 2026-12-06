@@ -5,6 +5,7 @@
    does not break them. Every expectation is computed from the data, so the
    file passes in any time zone. */
 
+process.env.TZ = "America/New_York";   // the sheet writes New York time (the nova function runs it under the ny-date shim); CI runs in UTC
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
