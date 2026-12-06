@@ -50,81 +50,9 @@ const QUESTIONS = {
   local: "What other local events are on this week that aren't in the app? List only those, by their exact titles."
 };
 
-/* ---------- Pure: the matcher ---------- */
+/* ---------- Pure: the matcher (tests/live/nova-live-lib.js) ---------- */
 
-const WORD = /[\p{L}\p{N}]/u;
-
-/* Where a folded title stands whole in folded text: [[start, end]]. An edge
-   that is a letter or digit must not touch another letter or digit. */
-function spansOf(hay, title) {
-  const out = [];
-  if (!title) return out;
-  for (let i = hay.indexOf(title); i !== -1; i = hay.indexOf(title, i + 1)) {
-    const end = i + title.length;
-    if (WORD.test(title[0]) && WORD.test(hay[i - 1] || "")) continue;
-    if (WORD.test(title[title.length - 1]) && WORD.test(hay[end] || "")) continue;
-    out.push([i, end]);
-  }
-  return out;
-}
-
-/* Each folded title of the four kinds, with every item that carries it. */
-function titleIndex(kinds) {
-  const index = new Map();
-  KINDS.forEach((kind) => (kinds[kind] || []).forEach((item) => {
-    const key = live.fold(item.title);
-    if (!key) return;
-    if (!index.has(key)) index.set(key, []);
-    index.get(key).push({ kind, id: item.id, title: item.title });
-  }));
-  return index;
-}
-
-/* The reply's named items by kind: { past, suggested, signedUp, local: [ids], unknownCards: [ids] }. */
-function matchNamed(text, cards, kinds) {
-  const named = { past: [], suggested: [], signedUp: [], local: [], unknownCards: [] };
-  const add = (list, id) => { if (list.indexOf(id) === -1) list.push(id); };
-  const hay = live.fold(text);
-  const index = titleIndex(kinds);
-  const taken = [];
-  Array.from(index.keys()).sort((x, y) => y.length - x.length || (x < y ? -1 : 1)).forEach((key) => {
-    const free = spansOf(hay, key).filter(([s, e]) => !taken.some(([ts, te]) => s < te && ts < e));
-    if (!free.length) return;
-    taken.push(...free);
-    index.get(key).forEach((x) => add(named[x.kind], x.id));
-  });
-  const kindOf = {};
-  KINDS.forEach((kind) => (kinds[kind] || []).forEach((item) => { kindOf[item.id] = kind; }));
-  (cards || []).filter((c) => c && c.kind === "event").forEach((c) => add(kindOf[c.commitmentId] ? named[kindOf[c.commitmentId]] : named.unknownCards, c.commitmentId));
-  return named;
-}
-
-/* What is wrong with a reply to the question about `asked`: [] or one line each. */
-function kindProblems(asked, named, kinds) {
-  const titles = (kind, ids) => Array.from(new Set(ids.map((id) => ((kinds[kind] || []).find((i) => i.id === id) || { title: id }).title))).join("; ");
-  const out = [];
-  if (!named[asked].length) out.push(LABEL[asked] + ": the reply named no item of this kind");
-  KINDS.filter((k) => k !== asked && named[k].length).forEach((k) => {
-    out.push(LABEL[asked] + ": the reply also named " + named[k].length + " item(s) from " + LABEL[k] + ": " + titles(k, named[k]));
-  });
-  if (named.unknownCards.length) out.push(LABEL[asked] + ": event card(s) for an id on none of the four kinds: " + named.unknownCards.join(", "));
-  return out;
-}
-
-/* Cross-kind pairs where one title sits inside the other: reported, matched longest first. */
-function containedTitles(kinds) {
-  const entries = [];
-  titleIndex(kinds).forEach((items, key) => items.forEach((x) => {
-    if (!entries.some((e) => e.key === key && e.kind === x.kind)) entries.push({ key, kind: x.kind, title: x.title });
-  }));
-  const out = [];
-  entries.forEach((inner) => entries.forEach((outer) => {
-    if (inner.kind !== outer.kind && inner.key.length < outer.key.length && spansOf(outer.key, inner.key).length) {
-      out.push({ inner: { kind: inner.kind, title: inner.title }, outer: { kind: outer.kind, title: outer.title } });
-    }
-  }));
-  return out;
-}
+const { matchNamed, kindProblems, containedTitles } = require("./nova-live-lib.js");
 
 /* The suggested kind against the Events screen's swipe cards. */
 function picksProblems(sheetIds, shownIds, namedIds) {

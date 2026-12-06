@@ -111,6 +111,18 @@ Nova answers in the app through the Edge Function in `supabase/functions/nova/` 
 - **Primary first, backup second.** Any primary failure before its first delta (a connection error, no first delta within 20 s, or any non-2xx status such as 401, 403 or 429) asks the backup model once. When the backup answered for that reason, `done` carries `primary_failed` (a short fixed phrase such as `status 429`) and the handler logs it in `nova.reply_done`. Nothing is retried after the first delta.
 - **No reply that is only thinking.** When the primary model finishes having written only thinking (`finish_reason` `length` or `stop`), `model-adapter.js` holds back its `done`, sends one thinking line, "Asking the backup model.", and asks the backup. If the backup also writes no text, the reply ends in one `error` (code `no_reply`, naming the finish reason, with a next step). As a second guard, the handler ends any reply with no text and no card in one `error` and logs `nova.empty_reply` with the provider, model and finish reason.
 
+## Check Nova yourself
+
+One command signs in as test user A, shows what Nova can see for A, asks the deployed function questions and grades the replies:
+
+```
+~/.claude/bin/mcp-run.sh 6160ec7f-725f-443e-9924-b51601464e97 SB_KEY -- node tests/live/nova-check.js [--ask "question"]... [--out <dir>]
+```
+
+(`npm run nova:check` is the same script, still run through `mcp-run.sh`.) It reads A's saved records and the kept local events with A's own token, the way the function does, and builds A's fact sheet now in New York time. It prints that, grouped by kind: past events, suggested this week, signed up, other local events, friends, and the counts. Then it asks the five event-kinds questions and "What's on this week?" (`--ask` replaces them with yours; a custom question lists what it named but judges nothing). For each question it prints the reply and its cards, then three lists: **Found** (named by exact title or card id, of a kind the question asked about, ✓), **Wrong kind** (named, but of a kind it did not ask about, ✗) and **Not named** (items of the asked kind the reply left out), plus the time to first text and the total time.
+
+The same report is written as `nova-check.html` (plain HTML, no script) into `--out`, by default `~/NovaCaelum_code/_captures/empower/<date>/`: the data Nova sees on the left, each question with its reply and three lists on the right. The path is printed at the end; `--out` inside the repo or the vault is refused. A non-200 or an `error` event is shown with its message and next step, and the other questions still run. The check only reads: it writes to no table, and prints no token or email. The offline tests are `node --test tests/live/nova-check.test.js`.
+
 ## What it doesn't do yet
 
 - **People you meet are still synthetic.** Real users don't see or message each other. Making that work means a shared profiles table, a directory, and matching rules over real users. That is a bigger, separate change.

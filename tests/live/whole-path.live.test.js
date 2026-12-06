@@ -47,18 +47,11 @@ const { signIn, asStoredSession, supabaseUrl, publishableKey } = require("./sess
 const { pageUrl, openWith } = require("../browser/helpers.js");
 const sync = require("../../js/sync.js");
 const logic = require("../../js/logic.js");
-const factSheet = require("../../js/fact-sheet.js");
-const novaHandler = require("../../supabase/functions/nova/handler.js");
-const GROUPS = require("../../data/groups.js");
-const POPULATION = require("../../data/population.js");
+const lib = require("./nova-live-lib.js");
 
 const KEY_ID = "6160ec7f-725f-443e-9924-b51601464e97";
 const WHOLE_PATH_QUESTION = "What's on this week?";
-const KINDS = ["past", "suggested", "signedUp", "local"];
-const LABEL = { past: "past events", suggested: "suggested this week", signedUp: "signed up", local: "other local events" };
-const LOCAL_COLUMNS = "source,source_id,title,starts_at,ends_at,venue,url,is_free,min_price_cents,last_seen_at"; // handler.js
-const PAGE = 1000;              // rows per database API request, as handler.js reads
-const MAX_PAGES = 10;
+const { KINDS, LABEL, readAll, readForSheet, sheetAt, fold } = lib;  // shared with nova-check.js
 const SYNC_MS = 30000;          // the page's first sync as A
 const REPLY_MS = 120000;        // one reply; the deployed function takes about 30 to 60 s
 const FINISHED = ["agent.reply_done", "agent.error", "agent.stopped"];
@@ -93,54 +86,12 @@ function requireSetup(file) {
 
 /* ---------- Reads, with the user's own token ---------- */
 
-async function readAll(session, table, query) {
-  let rows = [];
-  for (let page = 0; page < MAX_PAGES; page++) {
-    const url = supabaseUrl() + "/rest/v1/" + table + "?" + query + "&limit=" + PAGE + "&offset=" + page * PAGE;
-    const res = await fetch(url, { headers: { apikey: publishableKey(), Authorization: "Bearer " + session.accessToken } });
-    const list = res.ok ? await res.json().catch(() => null) : null;
-    if (!Array.isArray(list)) throw new Error("reading " + table + " as user A failed: HTTP " + res.status + ". Check the session and the table's read policy.");
-    rows = rows.concat(list);
-    if (list.length < PAGE) return rows;
-  }
-  throw new Error("reading " + table + ": more than " + PAGE * MAX_PAGES + " rows.");
-}
-
-/* What the nova function reads for A: the eight kinds, and every kept local event. */
-async function readForSheet(session) {
-  const [rows, local] = await Promise.all([
-    readAll(session, "records", "select=kind,id,body&user_id=eq." + encodeURIComponent(session.userId) +
-      "&kind=in.(" + novaHandler.KINDS.join(",") + ")&order=seq.asc"),
-    readAll(session, "local_events", "select=" + LOCAL_COLUMNS + "&order=source.asc,source_id.asc")
-  ]);
-  return { rows, local };
-}
-
 /* What the page's own sync reads (js/cloud.js pull), as the store keeps it. */
 async function pageData(session) {
   return sync.fromRows(await readAll(session, "records", "select=kind,id,body&order=seq.asc"));
 }
 
-function newestSeen(local) {
-  let best = null;
-  local.forEach((r) => { if (r.last_seen_at && (best === null || Date.parse(r.last_seen_at) > Date.parse(best))) best = r.last_seen_at; });
-  return best;
-}
-
-/* A's fact sheet at `now`, built as handler.js builds it. */
-function sheetAt(user, now) {
-  return factSheet.build({ snap: sync.fromRows(user.rows), groups: GROUPS, population: POPULATION,
-    localEvents: user.local, now, lastSeenAt: newestSeen(user.local) });
-}
-
 /* ---------- Pure checks ---------- */
-
-/* A title as the tests compare it: case, quote marks, dashes and spacing folded. */
-function fold(s) {
-  return String(s == null ? "" : s).normalize("NFKC")
-    .replace(/[‘’‛′]/g, "'").replace(/[“”‟″]/g, '"').replace(/[‐-―]/g, "-")
-    .replace(/\s+/g, " ").trim().toLowerCase();
-}
 
 function upcomingLocalProblem(localRows, now) {
   const upcoming = localRows.filter((r) => Date.parse(r.starts_at) > now.getTime()).length;
