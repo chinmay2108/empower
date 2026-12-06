@@ -16,9 +16,10 @@
    header only (Supabase: secret keys are not JWTs, never send them as Bearer).
    No key value is ever returned or logged.
 
-   Four sources, synced one after the other, each on its own: Luma, Killing
+   Five sources, synced one after the other, each on its own: Luma, Killing
    Tonight (comedy and whatever else its feed lists), NYC Parks public
-   events and Volo (pickup games, drop-ins, classes). Volo's feed is the
+   events, Volo (pickup games, drop-ins, classes) and MahjMahj (mahjong
+   events, timed by the Eventbrite API with the EVENTBRITE_PRIVATE_TOKEN secret). Volo's feed is the
    Discover page's own endpoint on volosports.com, not a published API: it
    needs no key, may change without notice, and a changed answer is a failure. A source that fails (non-200, changed shape, nothing kept, failed
    write) is an error under sources.<name>.error and a 502 for the run, never
@@ -39,6 +40,10 @@ Empower.syncLocalEvents = (function () {
   var KT_URL = "https://killingtonight.com/api/v1/cities/new-york";
   var PARKS_URL = "https://data.cityofnewyork.us/resource/w3wp-dpdi.json";
   var PARKS_LIMIT = 2000;
+  var MAHJ_URL = "https://mahjmahj.co/events/new-york";
+  var EB_API = "https://www.eventbriteapi.com/v3/events/";
+  var MAHJ_MAX_CALLS = 30;
+  var MAHJ_BATCH = 5;
   var VOLO_URL = "https://www.volosports.com/hapi/v1/graphql";
   var VOLO_ORG = "ff4d79f6-bba5-45dc-8532-46b8cf05f6e2";
   var VOLO_LIMIT = 500; // the query's own limit: an answer this long may be cut short
@@ -277,6 +282,36 @@ Empower.syncLocalEvents = (function () {
     return feedResult("Volo", Empower.localEvents.voloFeedToRows(body, now));
   }
 
+  // MahjMahj's New York page lists mahjong events with the wrong times, so each listing in the window is asked of the Eventbrite API (never its pages) for its real time, place, status and price. The token is the function's EVENTBRITE_PRIVATE_TOKEN; without it this source alone fails.
+  async function readMahjMahj(deps, now) {
+    var token = deps.env && deps.env.EVENTBRITE_PRIVATE_TOKEN;
+    if (!present(token)) throw new Error("MahjMahj is not configured: EVENTBRITE_PRIVATE_TOKEN is not set in the function's secrets.");
+    var L = Empower.localEvents;
+    var page;
+    try {
+      var res = await deps.fetch(MAHJ_URL, { headers: { accept: "text/html" } });
+      if (!res.ok) throw new Error("answered HTTP " + res.status);
+      page = await res.text();
+    } catch (e) { throw new Error("MahjMahj's page could not be read (" + e.message + "): the page is down or changed. Check the page by hand."); }
+    var listings = L.mahjParseEvents(page);
+    var asked = L.mahjListingsInWindow(listings, now);
+    if (asked.length > MAHJ_MAX_CALLS) throw new Error("MahjMahj has " + asked.length + " listings in the window, more than the " + MAHJ_MAX_CALLS + " Eventbrite calls allowed: the page changed. Check the page by hand.");
+    var byId = {};
+    for (var i = 0; i < asked.length; i += MAHJ_BATCH) {
+      await Promise.all(asked.slice(i, i + MAHJ_BATCH).map(async function (l) {
+        var res;
+        try {
+          res = await deps.fetch(EB_API + l.eventbriteId + "/?expand=ticket_availability,venue", { headers: { accept: "application/json", Authorization: "Bearer " + token } });
+        } catch (e) { throw new Error("Eventbrite could not be reached: " + e.message); }
+        if (res.status === 404 || res.status === 410) return; // gone from Eventbrite: dropped as no_start
+        if (!res.ok) throw new Error("Eventbrite answered HTTP " + res.status + " for a MahjMahj event: the token or the API changed. Check by hand.");
+        try { byId[l.eventbriteId] = await res.json(); }
+        catch (e) { throw new Error("Eventbrite answered something that is not JSON for a MahjMahj event: the API changed. Check by hand."); }
+      }));
+    }
+    return feedResult("MahjMahj", L.mahjFeedToRows(asked, byId, now));
+  }
+
   /* ---------- The Luma feed ---------- */
 
   // Pages the feed; returns the kept rows and counts, or throws with the reason.
@@ -331,7 +366,8 @@ Empower.syncLocalEvents = (function () {
     { name: "luma", label: "Luma", read: readLuma, drops: ["sold_out", "not_open", "over_cap", "online"] },
     { name: "killingtonight", label: "Killing Tonight", read: readKillingTonight, drops: ["out_of_area", "no_start", "past", "no_price", "over_cap"] },
     { name: "nycparks", label: "NYC Parks", read: readParks, drops: ["online", "out_of_area", "no_start", "past", "fee_mentioned"] },
-    { name: "volo", label: "Volo", read: readVolo, drops: ["out_of_area", "no_start", "past", "full", "over_cap"] }
+    { name: "volo", label: "Volo", read: readVolo, drops: ["out_of_area", "no_start", "past", "full", "over_cap"] },
+    { name: "mahjmahj", label: "MahjMahj", read: readMahjMahj, drops: ["out_of_area", "no_start", "online", "cancelled", "past", "sold_out", "over_cap"] }
   ];
 
   function zeroed(keys) {
