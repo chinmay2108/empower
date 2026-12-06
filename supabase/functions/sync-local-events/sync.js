@@ -16,9 +16,11 @@
    header only (Supabase: secret keys are not JWTs, never send them as Bearer).
    No key value is ever returned or logged.
 
-   Three sources, synced one after the other, each on its own: Luma, Killing
-   Tonight (comedy and whatever else its feed lists) and NYC Parks public
-   events. A source that fails (non-200, changed shape, nothing kept, failed
+   Four sources, synced one after the other, each on its own: Luma, Killing
+   Tonight (comedy and whatever else its feed lists), NYC Parks public
+   events and Volo (pickup games, drop-ins, classes). Volo's feed is the
+   Discover page's own endpoint on volosports.com, not a published API: it
+   needs no key, may change without notice, and a changed answer is a failure. A source that fails (non-200, changed shape, nothing kept, failed
    write) is an error under sources.<name>.error and a 502 for the run, never
    zero events, and never stops the others. After a good fetch the source's rows
    missing from this run are deleted; after a failed one only its rows not seen
@@ -37,6 +39,35 @@ Empower.syncLocalEvents = (function () {
   var KT_URL = "https://killingtonight.com/api/v1/cities/new-york";
   var PARKS_URL = "https://data.cityofnewyork.us/resource/w3wp-dpdi.json";
   var PARKS_LIMIT = 2000;
+  var VOLO_URL = "https://www.volosports.com/hapi/v1/graphql";
+  var VOLO_ORG = "ff4d79f6-bba5-45dc-8532-46b8cf05f6e2";
+  var VOLO_LIMIT = 500; // the query's own limit: an answer this long may be cut short
+  var VOLO_QUERY = `query EmpowerVoloDaily($where: discover_daily_bool_exp!) {
+  discover_daily(where: $where, limit: 500, order_by: [{ event_start_date: asc }, { _id: asc }]) {
+    _id
+    event_start_date
+    event_start_time_str
+    event_end_time_str
+    game_id
+    league_id
+    game_drop_in_capacity { total_available_spots }
+    game {
+      _id
+      start_time
+      end_time
+      venueByVenue { shorthand_name formatted_address latitude longitude }
+      leagueByLeague { _id display_name program_type discover_dropin_non_member_price_cents }
+    }
+    league {
+      _id
+      display_name
+      program_type
+      discover_current_phase_non_member_price_cents
+      registrationByRegistration { available_spots }
+      venueByVenue { shorthand_name formatted_address latitude longitude }
+    }
+  }
+}`;
   var TABLE = "/rest/v1/local_events";
   var URL_BUDGET = 6000;
   var GATEWAY_TIMEOUT_MS = 5000;
@@ -180,10 +211,16 @@ Empower.syncLocalEvents = (function () {
 
   /* ---------- The feeds ---------- */
 
-  // GETs a feed and returns its JSON, or throws naming the feed and what went wrong.
-  async function fetchJson(deps, url, label) {
+  // GETs a feed (POSTs `post` as JSON when given) and returns its JSON, or throws naming the feed and what went wrong.
+  async function fetchJson(deps, url, label, post) {
     var res;
-    try { res = await deps.fetch(url, { headers: { accept: "application/json" } }); }
+    var init = { headers: { accept: "application/json" } };
+    if (post) {
+      init.method = "POST";
+      init.headers["content-type"] = "application/json";
+      init.body = JSON.stringify(post);
+    }
+    try { res = await deps.fetch(url, init); }
     catch (e) { throw new Error(label + " could not be reached: " + e.message); }
     if (!res.ok) throw new Error(label + " answered HTTP " + res.status + ": the feed is down or changed. Check the feed by hand.");
     try { return await res.json(); }
@@ -224,6 +261,20 @@ Empower.syncLocalEvents = (function () {
       throw new Error("NYC Parks returned " + events.length + " events, the limit asked for: the window is cut short. Check the feed by hand.");
     }
     return feedResult("NYC Parks", Empower.localEvents.parksFeedToRows(events, now));
+  }
+
+  // Volo's Discover feed: one POST for the window, now to now + 14 days, soonest first.
+  async function readVolo(deps, now) {
+    var variables = { where: {
+      organization_id: { _eq: VOLO_ORG },
+      event_start_date: { _gte: now.toISOString(), _lt: new Date(now.getTime() + HORIZON_MS).toISOString() }
+    } };
+    var body = await fetchJson(deps, VOLO_URL, "Volo", { query: VOLO_QUERY, variables: variables });
+    var items = body && body.data && body.data.discover_daily;
+    if (Array.isArray(items) && items.length >= VOLO_LIMIT) {
+      throw new Error("Volo returned " + items.length + " items, the limit asked for: the window is cut short. Check the feed by hand.");
+    }
+    return feedResult("Volo", Empower.localEvents.voloFeedToRows(body, now));
   }
 
   /* ---------- The Luma feed ---------- */
@@ -279,7 +330,8 @@ Empower.syncLocalEvents = (function () {
   var SOURCES = [
     { name: "luma", label: "Luma", read: readLuma, drops: ["sold_out", "not_open", "over_cap", "online"] },
     { name: "killingtonight", label: "Killing Tonight", read: readKillingTonight, drops: ["out_of_area", "no_start", "past", "no_price", "over_cap"] },
-    { name: "nycparks", label: "NYC Parks", read: readParks, drops: ["online", "out_of_area", "no_start", "past", "fee_mentioned"] }
+    { name: "nycparks", label: "NYC Parks", read: readParks, drops: ["online", "out_of_area", "no_start", "past", "fee_mentioned"] },
+    { name: "volo", label: "Volo", read: readVolo, drops: ["out_of_area", "no_start", "past", "full", "over_cap"] }
   ];
 
   function zeroed(keys) {
