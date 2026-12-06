@@ -1,6 +1,6 @@
 /* nova-check.js: Daniel's own check of the Nova harness, as New York test user A.
 
-     ~/.claude/bin/mcp-run.sh 6160ec7f-725f-443e-9924-b51601464e97 SB_KEY -- node tests/live/nova-check.js [--ask "question"]... [--out <dir>]
+     ~/.claude/bin/mcp-run.sh 6160ec7f-725f-443e-9924-b51601464e97 SB_KEY -- node tests/live/nova-check.js [--ask "question"]... [--demo] [--out <dir>]
 
    It signs in as A (tests/live/session.js), reads A's saved records and the
    kept local events the way the nova function does (A's own token and the
@@ -17,7 +17,10 @@
    It never writes to any table: the reads are GETs, the only POSTs are the
    sign-in link (session.js) and the question to the function. Output holds
    titles, days, prices, counts and card ids: no token, no email, no other id.
-   A custom --ask has no single kind to judge, so it lists what it named. */
+   A custom --ask has no single kind to judge, so it lists what it named.
+   --demo asks the three demo phrases and two paraphrases of each, instead of
+   the default questions, and prints under each which skill routed (skills.js
+   route, run here on the same text and A's friends) next to the reply. */
 
 process.env.TZ = "America/New_York";
 
@@ -27,6 +30,7 @@ const path = require("node:path");
 const lib = require("./nova-live-lib.js");
 const { signIn, supabaseUrl, publishableKey } = require("./session.js");
 const sync = require("../../js/sync.js");
+const skills = require("../../supabase/functions/nova/skills.js");
 
 const { KINDS, LABEL } = lib;
 const ZONE = "America/New_York";
@@ -41,6 +45,13 @@ const QUESTIONS = [
   { text: "What am I signed up for? List only the sessions I've signed up for, by their exact titles.", asked: ["signedUp"] },
   { text: "What other local events are on this week that aren't in the app? List only those, by their exact titles.", asked: ["local"] },
   { text: "What's on this week?", asked: ["suggested", "signedUp", "local"] }
+];
+
+/* The three demo flows: each phrase, then two paraphrases, with the skill it must route to. */
+const DEMO = [
+  ["whats-coming-up", ["What's coming up for me this week?", "What do I have on my schedule?", "Anything upcoming for me?"]],
+  ["plan-with-friend", ["I want to see Jada \u2014 what should we go to together?", "What could Aaron and I do this weekend?", "Jada and I want to hang out, any ideas?"]],
+  ["find-something", ["Find me something fun and cheap to do this weekend.", "I'm bored, what should I do tonight?", "Any good comedy shows around?"]]
 ];
 
 /* ---------- Pure: nothing sensitive reaches an output ---------- */
@@ -176,6 +187,7 @@ function renderSheetText(view) {
 /* One question's result, as terminal text. */
 function renderResultText(r) {
   const out = ["Q: " + r.question, "   asked about: " + (r.asked ? r.asked.map(kindLabel).join(", ") : "no single kind (custom question)")];
+  if (r.skill !== undefined) out.push("   Skill: " + r.skill + (r.expectSkill && r.expectSkill !== r.skill ? " (expected " + r.expectSkill + ")" : ""));
   if (r.error) {
     out.push("   ERROR" + (r.error.status ? " (HTTP " + r.error.status + ")" : "") + ": " + r.error.message);
     if (r.error.next_step) out.push("   next step: " + r.error.next_step);
@@ -217,6 +229,7 @@ function htmlItems(items, cls, q, line) {
 function renderResultHtml(r, q) {
   const parts = ['<section class="q"><h2>' + esc(r.question) + "</h2>",
     '<p class="meta">asked about: ' + esc(r.asked ? r.asked.map(kindLabel).join(", ") : "no single kind (custom question)") + "</p>"];
+  if (r.skill !== undefined) parts.push('<p class="meta">' + esc("Skill: " + r.skill + (r.expectSkill && r.expectSkill !== r.skill ? " (expected " + r.expectSkill + ")" : "")) + "</p>");
   if (r.error) {
     parts.push('<p class="err">' + esc("Error" + (r.error.status ? " (HTTP " + r.error.status + ")" : "") + ": " + r.error.message) + "</p>");
     if (r.error.next_step) parts.push("<p>" + esc("Next step: " + r.error.next_step) + "</p>");
@@ -288,16 +301,18 @@ function collectReply(stamped, startedAt) {
 }
 
 function parseArgs(argv) {
-  const out = { asks: [], out: null };
+  const out = { asks: [], out: null };   // demo is set only by --demo
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--ask") {
       if (!argv[i + 1] || argv[i + 1].indexOf("--") === 0) throw new Error("--ask needs a question after it.");
       out.asks.push(argv[++i]);
+    } else if (a === "--demo") {
+      out.demo = true;
     } else if (a === "--out") {
       if (!argv[i + 1]) throw new Error("--out needs a folder after it.");
       out.out = argv[++i];
-    } else throw new Error("Unknown option " + a + ". Use: node tests/live/nova-check.js [--ask \"question\"]... [--out <dir>]");
+    } else throw new Error("Unknown option " + a + ". Use: node tests/live/nova-check.js [--ask \"question\"]... [--demo] [--out <dir>]");
   }
   return out;
 }
@@ -307,7 +322,19 @@ function missingKeyMessage(env) {
 }
 
 function defaultQuestions() { return QUESTIONS.map((q) => Object.assign({}, q)); }
-function questionsFor(asks) { return asks.length ? asks.map((text) => ({ text, asked: null })) : defaultQuestions(); }
+function demoQuestions() {
+  return DEMO.reduce((all, [expectSkill, phrases]) => all.concat(phrases.map((text) => ({ text, asked: null, expectSkill }))), []);
+}
+function questionsFor(asks, demo) {
+  const custom = asks.map((text) => ({ text, asked: null }));
+  return demo ? demoQuestions().concat(custom) : custom.length ? custom : defaultQuestions();
+}
+
+/* The id of the skill that routes this text for these friends ([{ id, firstName, sharedInterests }]), or "none". */
+function routeFor(text, friends) {
+  const skill = skills.route(text, friends);
+  return skill ? skill.id : "none";
+}
 
 /* ---------- Live: the function, and the run ---------- */
 
@@ -370,10 +397,11 @@ async function main(argv, env) {
   console.log(renderSheetText(view));
 
   const results = [];
-  for (const q of questionsFor(args.asks)) {
+  for (const q of questionsFor(args.asks, args.demo)) {
     const reply = await askNova(q.text, session);
     const sheet = lib.sheetAt(user, new Date());           // the sheet at the moment of asking, as the function builds it
     const result = buildResult({ question: q.text, asked: q.asked, reply, kinds: sheet.kinds });
+    if (args.demo) { result.skill = routeFor(q.text, sheet.friends); if (q.expectSkill) result.expectSkill = q.expectSkill; }
     results.push(result);
     console.log(renderResultText(result));
   }
@@ -387,7 +415,7 @@ async function main(argv, env) {
 
 module.exports = {
   redact, priceLabel, buildSheetView, buildResult, renderSheetText, renderResultText, renderText, renderReport,
-  createSseParser, collectReply, parseArgs, missingKeyMessage, defaultQuestions, questionsFor, askNova, outDirProblem, main
+  createSseParser, collectReply, parseArgs, missingKeyMessage, defaultQuestions, demoQuestions, questionsFor, routeFor, askNova, outDirProblem, main
 };
 
 if (require.main === module) {

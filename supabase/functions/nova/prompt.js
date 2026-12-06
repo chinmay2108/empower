@@ -1,8 +1,10 @@
 /* ==========================================================================
    prompt.js: Nova's rules and the messages the model is sent
 
-   buildMessages({ sheet, history, text }) -> the OpenAI "messages" array:
-     1. system     Nova's rules (SYSTEM)
+   buildMessages({ sheet, history, text, skill }) -> the OpenAI "messages" array:
+     1. system     Nova's rules (SYSTEM); with a skill (skills.js route's
+                   result), then "SKILL FOR THIS QUESTION: <name>" and its
+                   playbook. With no skill it is exactly SYSTEM.
      2. user       the fact sheet, in its own labelled message
      3. user/assistant   the conversation so far (history: [{ from: "me" |
                    "agent", text }], the shape of the agent contract)
@@ -56,6 +58,13 @@ Empower.novaPrompt = (function () {
     return text;
   }
 
+  /* The rules, plus the playbook when a skill was picked for this question. */
+  function systemText(skill) {
+    if (skill === undefined || skill === null) return SYSTEM;
+    if (typeof skill !== "object" || !isText(skill.name) || !isText(skill.playbook)) fail("skill must be { name, playbook } (what skills.js route returns), or null.");
+    return SYSTEM + "\n\nSKILL FOR THIS QUESTION: " + skill.name + "\n" + skill.playbook;
+  }
+
   function buildMessages(input) {
     if (!input || typeof input !== "object") fail("expected { sheet, history, text }.");
     var sheet = sheetText(input.sheet);
@@ -67,7 +76,7 @@ Empower.novaPrompt = (function () {
       if (typeof h.text !== "string") fail("history[" + i + "].text must be a string.");
       return { role: h.from === "me" ? "user" : "assistant", content: h.text };
     });
-    return [{ role: "system", content: SYSTEM }, { role: "user", content: SHEET_LABEL + sheet }]
+    return [{ role: "system", content: systemText(input.skill) }, { role: "user", content: SHEET_LABEL + sheet }]
       .concat(past, [{ role: "user", content: input.text }]);
   }
 

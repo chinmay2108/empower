@@ -16,6 +16,7 @@ import "../../../js/nova.js";
 import "../../../js/fact-sheet.js";
 import "../../../js/nova-reply.js";
 import "./prompt.js";
+import "./skills.js";
 import "./model-adapter.js";
 import "./handler.js";
 

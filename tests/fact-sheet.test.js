@@ -366,3 +366,52 @@ test("picking: near-duplicate needs different sources, a start within 30 minutes
   assert.equal(localOnly([base, lrow("nycparks", "e", "Figure Drawing Class Kids Welcome", 20)]).kinds.local.length, 2);
   assert.equal(localOnly([base, lrow("nycparks", "f", "Figure Drawing Night", 20)]).kinds.local.length, 1);
 });
+
+/* ---------- skills: shared interests on the FRIENDS line, friends for the router, extra match terms ---------- */
+
+const friendLine = (text, id) => sections(text).FRIENDS.find((l) => l.includes(`[[friend:${id}]]`));
+const interestsOf = (snap, personId) => require("../js/nova.js").personFacts(POPULATION.find((p) => p.id === personId), snap, GROUPS, NOW).sharedInterests;
+
+test("FRIENDS: a line gains \"shares: a, b\" from personFacts.sharedInterests before its marker, and has none when nothing is shared", () => {
+  const snap = rickSnap();
+  const { text, kinds } = build(snap);
+  let withShares = 0;
+  kinds.friends.forEach((f) => {
+    const shared = interestsOf(snap, f.id);
+    const line = friendLine(text, f.id);
+    if (shared.length) { withShares++; assert.ok(line.includes(" \u00b7 shares: " + shared.join(", ") + " "), line); }
+    else assert.doesNotMatch(line, /shares:/, line);
+    assert.ok(line.endsWith(` [[friend:${f.id}]]`), line);
+  });
+  assert.ok(withShares >= 1, "the sample user shares an interest with a friend");
+  // nobody shares anything with a user who has no interests
+  const bare = rickSnap();
+  bare.profile = Object.assign({}, bare.profile, { interests: [] });
+  assert.doesNotMatch(build(bare).text, /shares:/);
+});
+
+test("build also returns the friends as { id, firstName, sharedInterests } for the skill router, in the sheet's order", () => {
+  const snap = rickSnap();
+  const out = build(snap);
+  assert.deepEqual(out.friends.map((f) => f.id), ids(out.kinds.friends));
+  out.friends.forEach((f) => {
+    assert.deepEqual(Object.keys(f).sort(), ["firstName", "id", "sharedInterests"]);
+    assert.equal(f.firstName, POPULATION.find((p) => p.id === f.id).name.split(" ")[0]);
+    assert.deepEqual(f.sharedInterests, interestsOf(snap, f.id));
+  });
+  assert.deepEqual(build(Object.assign(rickSnap(), { connections: [] })).friends, []);
+});
+
+test("extraTerms: words of the terms pick local events like question words, so a matching event behind 45 sooner ones comes first; no terms, no change", () => {
+  const row = (id, title, hours) => ({ source: "nycparks", source_id: id, title, starts_at: ahead(hours), ends_at: null, venue: "A park",
+    url: "https://example.org/" + id, is_free: true, min_price_cents: 0, last_seen_at: ago(2) });
+  const rows = [];
+  for (let i = 1; i <= 45; i++) rows.push(row("p" + i, "Park walk " + i, i));
+  rows.push(row("late", "Rooftop board games night", 120));
+  const first = (extra) => build(rickSnap(), Object.assign({ localEvents: rows, question: "I want to see Felix, what should we go to together?" }, extra)).kinds.local[0].id;
+  assert.equal(first(), "nycparks:p1");
+  assert.equal(first({ extraTerms: ["board games", "trivia"] }), "nycparks:late");
+  assert.equal(first({ extraTerms: [] }), "nycparks:p1");
+  assert.equal(first({ extraTerms: undefined }), "nycparks:p1");
+  assert.equal(build(rickSnap(), { localEvents: rows, extraTerms: ["board games"] }).kinds.local.length, 40);
+});

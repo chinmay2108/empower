@@ -41,6 +41,7 @@ Empower.novaModel = (function () {
   var DEEPSEEK_MODEL = "deepseek/deepseek-v4-flash";
   var OPENROUTER_MODEL = "qwen/qwen3.7-flash";   // the backup
   var MAX_TOKENS = 2000;
+  var TEMPERATURE = 0.3;
   var FIRST_TOKEN_MS = 20000;   // no first delta by then: ask the backup
   var BACKUP_LINE = "\nAsking the backup model.\n";   // its own line in the thinking the user is watching
 
@@ -90,7 +91,8 @@ Empower.novaModel = (function () {
     // 3441 reasoning chars and 10.7 s for a one-line answer; with it, 0 reasoning and 1.2 s. DeepSeek probe 2026-12-06
     // (deepseek/deepseek-v4-flash, the five T1.14 questions x2): 10/10 replies in 0.7-7.1 s, 0 thinking. The harness's
     // fixed thinking lines still lead.
-    return { model: p.model, messages: messages, stream: true, max_tokens: MAX_TOKENS, reasoning: { enabled: false } };
+    // temperature 0.3: the same question should come out the same, well-shaped way.
+    return { model: p.model, messages: messages, stream: true, max_tokens: MAX_TOKENS, temperature: TEMPERATURE, reasoning: { enabled: false } };
   }
 
   function headers(key) {

@@ -112,6 +112,18 @@ Nova answers in the app through the Edge Function in `supabase/functions/nova/` 
 - **Primary first, backup second.** Any primary failure before its first delta (a connection error, no first delta within 20 s, or any non-2xx status such as 401, 403 or 429) asks the backup model once. When the backup answered for that reason, `done` carries `primary_failed` (a short fixed phrase such as `status 429`) and the handler logs it in `nova.reply_done`. Nothing is retried after the first delta.
 - **No reply that is only thinking.** When the primary model finishes having written only thinking (`finish_reason` `length` or `stop`), `model-adapter.js` holds back its `done`, sends one thinking line, "Asking the backup model.", and asks the backup. If the backup also writes no text, the reply ends in one `error` (code `no_reply`, naming the finish reason, with a next step). As a second guard, the handler ends any reply with no text and no card in one `error` and logs `nova.empty_reply` with the provider, model and finish reason.
 
+### Skills
+
+A skill is a playbook for one kind of question, so a demo question always comes out the same, well-shaped way. The function has no tools: one model call with the rules, the fact sheet and the question. `supabase/functions/nova/skills.js` reads the question with plain rules (no model call, no added time) and, on a match, `prompt.js` appends `SKILL FOR THIS QUESTION: <name>` and the playbook after the rules for that one call. No match leaves the messages exactly as they were, and `deps.log("nova.skill", { id })` records the id, or `none`, never text. Both models are asked with `temperature: 0.3`. Order when several match: `plan-with-friend`, then `whats-coming-up`, then `find-something`. The rules are in `docs/mechanics.md` (`Empower.novaSkills`).
+
+| Skill | Routes on | The reply |
+| --- | --- | --- |
+| `whats-coming-up` | coming up, what's on, whats on, upcoming, my week, this week for me, what do i have, my plans, my schedule | Signed-up sessions with their cards and leave-by times, at most 2 suggested picks with their why, one line offering local events; about 120 words; one short question. |
+| `plan-with-friend` | a friend's first name from the FRIENDS section, as a whole word | The friend with their card and what you share, exactly 2 options (a session that fits both; one local event matching a shared interest), one invite line in quotes. The friend's shared interests also pick the local events on the sheet. |
+| `find-something` | find me, something to do, something fun, anything fun, what should i do, bored, tonight, this weekend, and a genre word: comedy, mahjong, pickleball, basketball, volleyball, sports, art, drawing, music, yoga, book, trivia, games, dance, run | Exactly 3 picks with title, day and time, place, price and link, free and cheap ones before dearer ones; one line on where the listings come from and when they were refreshed; "Want more like these?". |
+
+`node tests/live/nova-check.js --demo` asks these three phrases and two paraphrases of each as the test user and prints which skill routed next to each reply.
+
 ## Local events: the four feeds
 
 The `sync-local-events` function (`supabase/functions/sync-local-events/`, logic in `sync.js`, rules in `js/local-events.js`) fills `local_events` from four public feeds, one after the other. No key is needed for any of them. A kept event is in person in New York, starts in the next 14 days, is free or $40 and under, and is not sold out. Nothing is filtered by category, so a drawing salon or a cooking class stays in.

@@ -29,9 +29,10 @@ require("../js/nova.js");
 const factSheet = require("../js/fact-sheet.js");
 const novaReply = require("../js/nova-reply.js");
 require("../supabase/functions/nova/prompt.js");
+require("../supabase/functions/nova/skills.js");
 require("../supabase/functions/nova/model-adapter.js");
 require("../supabase/functions/nova/handler.js");
-const { novaPrompt: prompt, novaModel: model, novaHandler: handler } = global.window.Empower;
+const { novaPrompt: prompt, novaModel: model, novaHandler: handler, novaSkills: skills } = global.window.Empower;
 const { sampleUser } = require("./contract/sample-user.js");
 
 const ROOT = path.join(__dirname, "..");
@@ -42,7 +43,7 @@ const NOW = new Date("2026-12-05T15:00:00-05:00");
 const SB = "https://example-project.supabase.co";
 const FN_URL = SB + "/functions/v1/nova";
 const USER_ID = "00000000-0000-4000-8000-00000000a11c";
-const QUESTION = "What's coming up for me this week?";
+const QUESTION = "What's coming up for me this week?";   // routes to the whats-coming-up skill, as the live check will
 
 // Fake credentials, built at runtime: never real, never a key-shaped literal.
 const TOKEN = "user-" + "session-" + "t".repeat(40);   // the caller's access token
@@ -72,6 +73,7 @@ const ROWS = sync.KINDS.flatMap((kind) => sync.diff(kind, kind === "profile" ? n
   .map((op) => ({ kind: op.kind, id: op.id, body: op.body }));
 
 const RICK_SHEET = factSheet.build({ snap: RICK, groups: GROUPS, population: POPULATION, localEvents: [], now: NOW, lastSeenAt: null });
+const SKILL_OF = (text, friends = RICK_SHEET.friends) => skills.route(text, friends);
 const LEAD = [
   "Read your 12 past events and 1 upcoming event.\n",
   "Looked at 3 suggestions for this week and 0 local events.\n",
@@ -327,6 +329,49 @@ test("the user's question reaches the fact sheet: a matching local event behind 
   assert.equal(other[0], "- nycparks:p1");
 });
 
+test("skills: the question picks a playbook, appended to the rules for that one call; nova.skill logs the id only", async () => {
+  const sys = async (text) => {
+    const r = await call({ request: post({ text, history: [] }) });
+    return { r, system: JSON.parse(modelCalls(r)[0].body).messages[0].content, skill: r.logs.filter((l) => l.name === "nova.skill") };
+  };
+  const coming = await sys("What's coming up for me this week?");
+  assert.ok(coming.system.startsWith(prompt.SYSTEM + "\n\nSKILL FOR THIS QUESTION: "));
+  assert.ok(coming.system.endsWith(skills.SKILLS.find((s) => s.id === "whats-coming-up").playbook));
+  assert.deepEqual(coming.skill, [{ name: "nova.skill", details: { id: "whats-coming-up" } }]);
+
+  const friend = RICK_SHEET.friends[0];
+  const plan = await sys("I want to see " + friend.firstName + " \u2014 what should we go to together?");
+  assert.ok(plan.system.endsWith(skills.SKILLS.find((s) => s.id === "plan-with-friend").playbook));
+  assert.deepEqual(plan.skill, [{ name: "nova.skill", details: { id: "plan-with-friend" } }]);
+
+  const find = await sys("Find me something fun and cheap to do this weekend.");
+  assert.deepEqual(find.skill, [{ name: "nova.skill", details: { id: "find-something" } }]);
+
+  // No match: today's messages byte for byte, and the log says "none" (no text in it).
+  const none = await sys("Tell me a joke");
+  assert.equal(none.system, prompt.SYSTEM);
+  assert.deepEqual(none.skill, [{ name: "nova.skill", details: { id: "none" } }]);
+  assert.deepEqual(JSON.parse(modelCalls(none.r)[0].body).messages, prompt.buildMessages({ sheet: RICK_SHEET.text, history: [], text: "Tell me a joke" }));
+  assert.ok(!JSON.stringify(none.skill).includes("joke"));
+});
+
+test("skills: plan-with-friend adds the friend's shared interests to the local-event match, so a matching event behind 45 sooner ones reaches the top of the sheet", async () => {
+  const row = (id, title, hours) => ({ source: "nycparks", source_id: id, title, starts_at: new Date(NOW.getTime() + hours * 3600000).toISOString(),
+    ends_at: null, venue: "A park", url: "https://example.org/" + id, is_free: true, min_price_cents: 0, last_seen_at: "2026-12-05T10:00:00+00:00" });
+  const rows = [];
+  for (let i = 1; i <= 45; i++) rows.push(row("p" + i, "Park walk " + i, i));
+  rows.push(row("late", "Rooftop trivia night", 120));
+  const friend = RICK_SHEET.friends.find((f) => f.sharedInterests.includes("trivia"));
+  assert.ok(friend, "Rick has a friend who shares trivia");
+  const firstLocal = async (text) => {
+    const r = await call({ request: post({ text, history: [] }), fetchOpts: { localRows: rows } });
+    const sheet = JSON.parse(modelCalls(r)[0].body).messages[1].content;
+    return sheet.split("\n").filter((l) => l.startsWith("- nycparks:"))[0].split(" \u00b7 ")[0];
+  };
+  assert.equal(await firstLocal("I want to see " + friend.firstName + " \u2014 what should we go to together?"), "- nycparks:late");
+  assert.equal(await firstLocal("hello there friend"), "- nycparks:p1");
+});
+
 test("a database read that fails (an error status, a body that is not a list, or a fetch that throws quoting the token): 502, and no model call", async () => {
   const failures = [
     { records: () => json(500, { message: "boom" }) },
@@ -350,7 +395,7 @@ test("Rick end to end: his rows through the fact sheet, the recorded stream thro
   assert.match(r.res.headers.get("content-type"), /^text\/event-stream/);
 
   // The model was sent Rick's own sheet: rows to saved data to sheet loses nothing.
-  assert.deepEqual(JSON.parse(modelCalls(r)[0].body).messages, prompt.buildMessages({ sheet: RICK_SHEET.text, history: [], text: QUESTION }));
+  assert.deepEqual(JSON.parse(modelCalls(r)[0].body).messages, prompt.buildMessages({ sheet: RICK_SHEET.text, history: [], text: QUESTION, skill: SKILL_OF(QUESTION) }));
 
   // The fixed thinking lines from the sheet's counts come first, exactly.
   assert.ok(r.text.startsWith(LEAD.map((text) => "event: thinking\ndata: " + JSON.stringify({ text }) + "\n\n").join("")), r.text.slice(0, 400));
@@ -622,7 +667,7 @@ test("index.js boots as Deno loads it (strict ES modules, under UTC, the shim fi
     assert.equal(out.preflight, 204);
     assert.equal(out.status, 200);
     assert.equal(out.sent.length, 1);
-    assert.deepEqual(out.sent[0].messages, prompt.buildMessages({ sheet: RICK_SHEET.text, history: [], text: QUESTION }));
+    assert.deepEqual(out.sent[0].messages, prompt.buildMessages({ sheet: RICK_SHEET.text, history: [], text: QUESTION, skill: SKILL_OF(QUESTION) }));
     assert.ok(out.sse.startsWith(novaReply.toSse({ type: "thinking", text: LEAD[0] })));
     assert.ok(out.sse.endsWith("event: done\ndata: {}\n\n"));
     out.logs.forEach((line) => { JSON.parse(line); for (const value of Object.values(KEYS)) assert.ok(!line.includes(value), line); });
