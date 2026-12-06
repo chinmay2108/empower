@@ -194,6 +194,28 @@ describe("offline: the stream and the command line", () => {
     assert.deepEqual(check.questionsFor([]).map((q) => q.text), qs.map((q) => q.text));
     assert.deepEqual(check.questionsFor(["Hi?"]), [{ text: "Hi?", asked: null }]);
   });
+  it("--demo: parseArgs reads it, and the demo questions are the three phrases plus two paraphrases each, each with the skill it must route to", () => {
+    assert.equal(check.parseArgs(["--demo"]).demo, true);
+    assert.equal(check.parseArgs([]).demo, undefined);
+    const qs = check.demoQuestions();
+    assert.equal(qs.length, 9);
+    assert.deepEqual(qs.map((q) => q.expectSkill), ["whats-coming-up", "whats-coming-up", "whats-coming-up", "plan-with-friend", "plan-with-friend", "plan-with-friend", "find-something", "find-something", "find-something"]);
+    assert.equal(qs[0].text, "What's coming up for me this week?");
+    assert.equal(qs[3].text, "I want to see Jada \u2014 what should we go to together?");
+    assert.equal(qs[6].text, "Find me something fun and cheap to do this weekend.");
+    assert.ok(qs.every((q) => q.asked === null));
+    assert.equal(check.questionsFor([], true).length, 9);
+    assert.equal(check.questionsFor(["Hi?"], true).length, 10);
+    assert.equal(check.questionsFor([], false).length, 5);
+  });
+  it("--demo: routeFor runs the skill router on the text and the sheet's friends; the result line names the skill", () => {
+    const friends = [{ id: "u1", firstName: "Jada", sharedInterests: ["music"] }];
+    assert.equal(check.routeFor("I want to see Jada \u2014 what should we go to together?", friends), "plan-with-friend");
+    assert.equal(check.routeFor("Tell me a joke", friends), "none");
+    const r = check.buildResult({ question: "q", asked: null, reply: { status: 200, text: "hi", cards: [], error: null, ttftMs: 1, totalMs: 2 }, kinds: KINDS });
+    assert.ok(!/Skill:/.test(check.renderResultText(r)), "the default run prints no skill line");
+    assert.match(check.renderResultText(Object.assign({}, r, { skill: "find-something" })), /   Skill: find-something/);
+  });
   it("the shared library still holds the matcher the live tests use", () => {
     assert.deepEqual(lib.matchNamed("You went to Thursday Trivia at Farm.One.", [], KINDS).past, ["c-past-1"]);
   });

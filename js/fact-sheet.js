@@ -2,13 +2,16 @@
    fact-sheet.js: the facts Nova answers from, for one user
 
    Empower.factSheet.build({ snap, groups, population, localEvents, now,
-   lastSeenAt, question }) turns one user's saved data and the kept local events into
+   lastSeenAt, question, extraTerms }) turns one user's saved data and the kept local events into
    a labelled fact sheet:
      text    the sheet the model reads, in six sections, then when the local
              events were last refreshed;
      kinds   the ids in each section, so the reply parser can check a card
              and the live tests can check a kind;
-     counts  how many items each section holds.
+     counts  how many items each section holds;
+     friends the people on the FRIENDS section as { id, firstName,
+             sharedInterests }, for the skill router (skills.js).
+   extraTerms (optional, strings) pick local events like question words do.
    Every past and signed-up line ends in [[event:<commitment id>]], every
    friend line in [[friend:<person id>]], and the progress section carries
    [[progress]]: the card kinds of the agent contract (docs/mechanics.md).
@@ -224,7 +227,7 @@ Empower.factSheet = (function () {
      first, soonest first; then a mix, one per source per turn, soonest first
      within each source, so one big listing cannot fill the sheet. At most
      LOCAL_MAX. */
-  function localEvents(rows, now, question) {
+  function localEvents(rows, now, question, extraTerms) {
     var t = now.getTime();
     var seen = {};
     var kept = rows.filter(function (r) {
@@ -255,7 +258,7 @@ Empower.factSheet = (function () {
     winners.forEach(function (x) { live[x.id] = true; });
     kept = kept.filter(function (x) { return live[x.id]; });
 
-    var qwords = questionWords(question);
+    var qwords = questionWords(question).concat(questionWords(list(extraTerms).join(" ")));
     var first = qwords.length ? kept.filter(function (x) { return matches(x, qwords); }) : [];
     var rest = kept.filter(function (x) { return first.indexOf(x) === -1; });
     var bySource = {};
@@ -297,7 +300,10 @@ Empower.factSheet = (function () {
       if (f.stage && f.stage !== "none") parts.push("warmth: " + f.stage);
       if (f.meetups) parts.push(plural(f.meetups, "meetup"));
       if (f.favorite) parts.push("favourite");
-      return { item: { id: f.id, title: clean(f.name) }, line: "- " + parts.join(" · ") + " [[friend:" + f.id + "]]" };
+      var shared = list(f.sharedInterests).map(clean).filter(Boolean);
+      if (shared.length) parts.push("shares: " + shared.join(", "));
+      return { item: { id: f.id, title: clean(f.name) },
+        person: { id: f.id, firstName: clean(f.firstName), sharedInterests: shared }, line: "- " + parts.join(" · ") + " [[friend:" + f.id + "]]" };
     });
   }
 
@@ -329,9 +335,10 @@ Empower.factSheet = (function () {
   }
 
   /*
-   * build({ snap, groups, population, localEvents, now, lastSeenAt, question })
+   * build({ snap, groups, population, localEvents, now, lastSeenAt, question, extraTerms })
    * Returns { text, kinds: { past, suggested, signedUp, local, friends },
-   * counts: { past, suggested, signedUp, local, friends, progressGroups } }.
+   * counts: { past, suggested, signedUp, local, friends, progressGroups },
+   * friends: [{ id, firstName, sharedInterests }] }.
    */
   function build(input) {
     var x = input || {};
@@ -352,7 +359,7 @@ Empower.factSheet = (function () {
     var past = pastEvents(rules, snap, byGroup, now);
     var suggested = suggestedPicks(rules, snap, groups, population, now);
     var signedUp = signedUpEvents(snap, byGroup, byPerson, now);
-    var local = localEvents(list(x.localEvents), now, x.question);
+    var local = localEvents(list(x.localEvents), now, x.question, x.extraTerms);
     var friends = friendList(rules, snap, groups, byPerson, now);
     var progress = progressLines(rules, snap, groups, now);
 
@@ -372,6 +379,7 @@ Empower.factSheet = (function () {
     return {
       text: text,
       kinds: { past: items(past), suggested: items(suggested), signedUp: items(signedUp), local: items(local), friends: items(friends) },
+      friends: friends.map(function (r) { return r.person; }),
       counts: {
         past: past.length, suggested: suggested.length, signedUp: signedUp.length,
         local: local.length, friends: friends.length, progressGroups: progress.groups

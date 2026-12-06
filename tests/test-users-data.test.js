@@ -49,6 +49,11 @@ for (const now of NOWS) {
       }
     });
 
+    await t.test("the demo names: A is Maya Chen and B is Sam Okafor", () => {
+      assert.equal(a.profile.name, "Maya Chen");
+      assert.equal(b.profile.name, "Sam Okafor");
+    });
+
     await t.test("every record has a kind, an id the app would give it, and a body", () => {
       for (const user of [a, b]) {
         const seen = new Set();

@@ -23,7 +23,12 @@
       eight kinds the sheet needs (never messages, threadPosts or
       chat_messages); local_events: every kept row, and the newest
       last_seen_at is the sheet's refresh time. Both are read page by page.
-   3. The fact sheet (js/fact-sheet.js), the prompt (prompt.js), the model
+   3. The question picks a skill (skills.js route, no model call): the sheet
+      is built once to read its friends, and built again only when the skill
+      adds match terms (plan-with-friend: the friend's shared interests).
+      nova.skill logs the skill's id, or "none", never text. The skill's
+      playbook goes after the rules in the prompt for this call only.
+      The fact sheet (js/fact-sheet.js), the prompt (prompt.js), the model
       (model-adapter.js), the reply parser and toSse (js/nova-reply.js) make
       the reply as server-sent events: three fixed thinking lines from the
       sheet's counts, the model's thinking, text and cards, then done. A
@@ -215,9 +220,13 @@ Empower.novaHandler = (function () {
 
     var sheet, messages;
     try {
-      sheet = Empower.factSheet.build({ snap: Empower.sync.fromRows(rows), groups: Empower.SEED_GROUPS, population: Empower.POPULATION,
-        localEvents: local, now: deps.now, lastSeenAt: newest(local), question: body.text });
-      messages = Empower.novaPrompt.buildMessages({ sheet: sheet.text, history: body.history, text: body.text });
+      var facts = { snap: Empower.sync.fromRows(rows), groups: Empower.SEED_GROUPS, population: Empower.POPULATION,
+        localEvents: local, now: deps.now, lastSeenAt: newest(local), question: body.text };
+      sheet = Empower.factSheet.build(facts);
+      var skill = Empower.novaSkills.route(body.text, sheet.friends);
+      if (skill && skill.terms.length) sheet = Empower.factSheet.build(Object.assign({ extraTerms: skill.terms }, facts));
+      deps.log("nova.skill", { id: skill ? skill.id : "none" });
+      messages = Empower.novaPrompt.buildMessages({ sheet: sheet.text, history: body.history, text: body.text, skill: skill });
     } catch (e) {
       deps.log("nova.sheet_failed", {});
       return problem(500, "Nova could not build your fact sheet.", "Check the nova function's logs; this is a bug, not your data.");

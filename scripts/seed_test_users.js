@@ -151,7 +151,7 @@ function byFit(interests) {
 function userA(now, pastGroup, signedGroup) {
   const createdAt = new Date(now.getTime() - 30 * DAY).toISOString();
   const answers = quizAnswers({ energy: "ab", style: "aa", novelty: "bb", rhythm: "aa" }, createdAt);
-  const profile = profileFrom("Nova Test A", ["trivia", "games", "board games", "music", "community"],
+  const profile = profileFrom("Maya Chen", ["trivia", "games", "board games", "music", "community"],
     ["mon-eve", "thu-eve", "sat-am", "sun-pm"], answers, createdAt);
 
   const [latest, earlier] = pastSessions(pastGroup, now);
@@ -185,7 +185,7 @@ function userA(now, pastGroup, signedGroup) {
 function userB(now, avoid) {
   const createdAt = new Date(now.getTime() - 20 * DAY).toISOString();
   const answers = quizAnswers({ energy: "bb", style: "bb", novelty: "bb", rhythm: "bb" }, createdAt);
-  const profile = profileFrom("Nova Test B", ["running", "comedy", "food", "performance"],
+  const profile = profileFrom("Sam Okafor", ["running", "comedy", "food", "performance"],
     ["mon-eve", "wed-eve", "sat-am"], answers, createdAt);
   const group = byFit(profile.interests).find((g) => avoid.indexOf(g.id) === -1 &&
     pastSessions(g, now).length && nextSessions(g, now).length && membersOf(g.id).length);

@@ -137,9 +137,13 @@ test("both bodies carry reasoning { enabled: false } and no enable_thinking", ()
   }
 });
 
-test("requestBody: the model of the provider, the messages, stream true, max_tokens", () => {
-  assert.deepEqual(model.requestBody("deepseek", MESSAGES), { model: DEEPSEEK, messages: MESSAGES, stream: true, max_tokens: model.MAX_TOKENS, reasoning: { enabled: false } });
-  assert.deepEqual(model.requestBody("openrouter", MESSAGES), { model: "qwen/qwen3.7-flash", messages: MESSAGES, stream: true, max_tokens: model.MAX_TOKENS, reasoning: { enabled: false } });
+test("both bodies send temperature 0.3 (the same question should come out the same way)", () => {
+  for (const provider of ["deepseek", "openrouter"]) assert.equal(model.requestBody(provider, MESSAGES).temperature, 0.3, provider);
+});
+
+test("requestBody: the model of the provider, the messages, stream true, max_tokens, temperature", () => {
+  assert.deepEqual(model.requestBody("deepseek", MESSAGES), { model: DEEPSEEK, messages: MESSAGES, stream: true, max_tokens: model.MAX_TOKENS, temperature: 0.3, reasoning: { enabled: false } });
+  assert.deepEqual(model.requestBody("openrouter", MESSAGES), { model: "qwen/qwen3.7-flash", messages: MESSAGES, stream: true, max_tokens: model.MAX_TOKENS, temperature: 0.3, reasoning: { enabled: false } });
   assert.throws(() => model.requestBody("qwen", MESSAGES), /provider/);
   assert.throws(() => model.requestBody("gaetway", MESSAGES), /provider/);
 });
@@ -469,9 +473,10 @@ const requestFor = (args, tz) => JSON.parse(execFileSync(process.execPath, [SCRI
   cwd: ROOT, encoding: "utf8", env: { ...process.env, TZ: tz || "UTC", OPENROUTER_API_KEY: "" }
 }));
 
-test("model_request.js deepseek prints only the request body: model, messages, stream true, max_tokens, reasoning off, and the sheet inside", () => {
+test("model_request.js deepseek prints only the request body: model, messages, stream true, max_tokens, temperature 0.3, reasoning off, and the sheet inside", () => {
   const body = requestFor(["deepseek"]);
-  assert.deepEqual(Object.keys(body).sort(), ["max_tokens", "messages", "model", "reasoning", "stream"]);
+  assert.deepEqual(Object.keys(body).sort(), ["max_tokens", "messages", "model", "reasoning", "stream", "temperature"]);
+  assert.equal(body.temperature, 0.3);
   assert.deepEqual(body.reasoning, { enabled: false });
   assert.equal(body.stream, true);
   assert.equal(body.model, DEEPSEEK);
