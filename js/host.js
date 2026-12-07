@@ -15,7 +15,7 @@
   var editId = ui.param("id");
   var editing = editId ? store.getHostedEvent(editId) : null;
 
-  ui.renderNav("people");
+  ui.renderNav("events");
   document.getElementById("topbar").innerHTML = '<a class="back" href="' +
     (editing ? "hosted.html?id=" + encodeURIComponent(editing.id) : "hosting.html") + '">' + ui.backIcon() + (editing ? "Event" : "Hosting") + "</a>";
 

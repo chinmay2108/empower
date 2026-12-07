@@ -24,8 +24,8 @@ test("Rick hosts an event, sees replies, edits it, checks in who came, and cance
   assert.ok(MATCHES.length >= 2, "test data needs at least two matches");
   const { page, errors, close } = await openWith({ profile: PROFILE, connections: CONNECTIONS, commitments: [] });
   try {
-    // From People to the form
-    await page.goto(pageUrl("people.html"));
+    // From the Events tab to the form
+    await page.goto(pageUrl("events.html"));
     await page.click('a[href="hosting.html"]');
     await page.waitForSelector("text=Nothing planned yet");
     await page.click('a.btn[href="host.html"]');

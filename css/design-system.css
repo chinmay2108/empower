@@ -1771,7 +1771,7 @@ button:disabled, [aria-disabled="true"] {
   pointer-events: auto;
 }
 
-/* link-row (tier 4): A row with content on the left and an action on the right. */
+/* link-row (tier 4): A row with content on the left and an action on the right, such as a screen heading with Host an event beside it. */
 .link-row {
   display: flex;
   justify-content: space-between;

@@ -224,7 +224,7 @@ Rules in `js/sync.js` (pure, tested in `tests/cloud.test.js`). Each saved item i
 
 ## Hosting your own event
 
-Like Partiful, but tied to the loop: you host, people answer, and after it you check in who came, which logs meetups and adds the new people you met. Pages: `hosting.html` (your events), `host.html` (create or edit, `?id=`), `hosted.html?id=` (the event page). All guests are synthetic people from `data/population.js`.
+Like Partiful, but tied to the loop: you host, people answer, and after it you check in who came, which logs meetups and adds the new people you met. Entry: the "Host an event" button beside the heading on the Events tab (`events.html`, `browse.html`). Pages: `hosting.html` (your events), `host.html` (create or edit, `?id=`), `hosted.html?id=` (the event page). All guests are synthetic people from `data/population.js`.
 
 | Call | What it does |
 | --- | --- |
