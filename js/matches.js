@@ -154,7 +154,7 @@
       (matches.length ?
         (starred.length ? grid("Favourites", starred.map(function (r) { return matchCard(r, favorites); })) :
           '<h2 class="section-title">Favourites</h2><p class="small muted">Tap the star on someone to keep them here.</p>') +
-        grid("Everyone", matches.map(function (r) { return matchCard(r, favorites); })) : NO_MATCHES) +
+        grid("Everyone", matches.map(function (r) { return matchCard(r, favorites); })) : '<div class="mt-3">' + NO_MATCHES + "</div>") +
       (familiar.length ? '<h2 class="section-title">Familiar faces</h2><div class="people-shelf">' + familiar.join("") + "</div>" : "") +
       pendingLine;
   }
