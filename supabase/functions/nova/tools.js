@@ -211,5 +211,11 @@ Empower.novaTools = (function () {
     }
     return { definitions: definitions, run: run };
   }
-  return { create: create };
+  /* OpenRouter's built-in web search (server tool): OpenRouter runs it and
+     streams the answer with citations, so it never reaches run() as a call.
+     Exa, 3 results: $0.007 per search (OpenRouter docs, 2026-12-07). It sees
+     only the query the model writes; the rules forbid user facts in it. */
+  var WEB_SEARCH = { type: "openrouter:web_search", parameters: { engine: "exa", max_results: 3 } };
+
+  return { create: create, WEB_SEARCH: WEB_SEARCH };
 })();

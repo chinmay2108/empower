@@ -193,11 +193,12 @@ Empower.novaHandler = (function () {
       var modelDeps = { env: deps.env, fetch: deps.fetch, setTimeout: deps.setTimeout, clearTimeout: deps.clearTimeout };
       for (var round = 0; round <= 3; round++) {
         var calls = [], roundText = "";
-        var request = { messages: messages, tools: tools.definitions };
+        var request = { messages: messages, tools: tools.definitions.concat([Empower.novaTools.WEB_SEARCH]) };
         if (round === 3) request.tool_choice = "none";
         for await (var event of deps.model.stream(request, modelDeps)) {
           if (event.kind === "tool_calls") { calls = calls.concat(event.calls); continue; }
           if (event.kind === "done") finished = event;
+          if (event.kind === "done" && event.searches) deps.log("nova.web_search", { count: event.searches, round: round });
           if (event.kind === "text") roundText += event.text;
           yield* send(parser.push(event));
         }

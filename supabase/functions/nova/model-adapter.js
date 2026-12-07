@@ -114,7 +114,9 @@ Empower.novaModel = (function () {
     var obj;
     try { obj = JSON.parse(payload); } catch (e) { throw badStream(provider, "a data line that is not JSON"); }
     if (!obj || typeof obj !== "object" || !Array.isArray(obj.choices)) throw badStream(provider, "a data line with no choices");
-    var out = { events: [], finished: false, finish: null };
+    var out = { events: [], finished: false, finish: null, searches: 0 };
+    var used = obj.usage && obj.usage.server_tool_use_details;
+    if (used && Number.isInteger(used.web_search_requests)) out.searches = used.web_search_requests;   // OpenRouter's web search count
     obj.choices.forEach(function (c) {
       var d = c && c.delta;
       if (d && typeof d === "object") {
@@ -167,6 +169,7 @@ Empower.novaModel = (function () {
       var finished = false;
       var finish = null;
       var calls = [];
+      var searches = 0;
       for (;;) {
         var step;
         try {
@@ -188,6 +191,7 @@ Empower.novaModel = (function () {
           var chunk = readChunk(provider, payload, options && options.tools);
           if (chunk.finished) finished = true;
           if (chunk.finish) finish = chunk.finish;
+          if (chunk.searches) searches = chunk.searches;
           for (var k = 0; k < chunk.events.length; k++) {
             if (!gotDelta) { gotDelta = true; deps.clearTimeout(timer); }
             if (chunk.events[k].kind === "tool_delta") {
@@ -217,7 +221,9 @@ Empower.novaModel = (function () {
         }
         yield { kind: "tool_calls", calls: completeCalls };
       } else if (!gotText) throw new Empty(provider, finish);
-      yield { kind: "done", provider: provider, model: p.model, finish: finish };
+      var done = { kind: "done", provider: provider, model: p.model, finish: finish };
+      if (searches) done.searches = searches;   // only when the model searched the web
+      yield done;
     } finally {
       deps.clearTimeout(timer);
       if (reader) { try { await reader.cancel(); } catch (e) { /* already closed */ } }
