@@ -1,0 +1,45 @@
+{
+  "className": "people-tile",
+  "uses": [
+    "avatar"
+  ],
+  "purpose": "A person as a small round tile: their photo and first name. The whole tile opens the chat with them. A gold dot marks a conversation where it is your turn.",
+  "base": {
+    "position": "relative",
+    "flex": "none",
+    "display": "flex",
+    "flex-direction": "column",
+    "align-items": "center",
+    "gap": "{space.1}",
+    "width": "{size.avatar.lg}",
+    "color": "inherit",
+    "text-decoration": "none"
+  },
+  "elements": {
+    "name": {
+      "max-width": "100%",
+      "overflow": "hidden",
+      "text-overflow": "ellipsis",
+      "white-space": "nowrap",
+      "color": "{color.text.secondary}"
+    },
+    "dot": {
+      "position": "absolute",
+      "top": "0",
+      "right": "0",
+      "width": "{space.3}",
+      "height": "{space.3}",
+      "border-radius": "{radius.round}",
+      "background": "{color.action.primary}",
+      "border": "{border.width.strong} solid {color.surface.canvas}"
+    }
+  },
+  "text": {
+    "__name": "caption"
+  },
+  "interaction": {
+    "base": "dim"
+  },
+  "example": "<a class=\"people-tile\" href=\"#\"><img class=\"avatar avatar--lg avatar--photo\" src=\"../img/people/u004.jpg\" alt=\"\"><span class=\"people-tile__dot\" aria-hidden=\"true\"></span><span class=\"people-tile__name\">Maya</span></a>",
+  "frame": "inline"
+}

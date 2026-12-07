@@ -18,8 +18,9 @@
      8. The thinking block:  a native <details> inside the agent's message; its <summary> reads "Thinking…"
         while it fills, then "Thought for Ns" (N seconds) once the answer starts.
      9. The error:  role="alert" with the error message, holding a button named "Retry".
-    10. The pinned row on the People screen (pages/people.html), where the chats are:  a link whose
-        accessible name starts with "Nova", to pages/agent.html.
+    10. The Nova star beside the heading on the People screen (pages/people.html), where the chats
+        are:  a link whose accessible name starts with "Nova", to pages/agent.html?ask=<text>; the
+        text shows as the empty message box's placeholder.
    Cards are links inside the agent's message: an event card links to an .html page and holds the group's
    img.event-art; a friend card links to person.html?id=<personId> and holds the .avatar; a progress card
    holds .stat elements. */
@@ -92,13 +93,15 @@ const nextSession = (page) => page.evaluate(() => {
   return { id: next.id, group: Empower.store.getGroup(next.groupId).name };
 });
 
-test("the pinned Nova row in the chat list opens the agent", maybe, async () => {
+test("the Nova star on People opens the agent, ready for a question about your people", maybe, async () => {
   const { page, errors, close } = await openWith(user);
   try {
     await page.goto(pageUrl("people.html"));
+    assert.equal(await page.locator(".people-row", { hasText: "Nova" }).count(), 0, "no Nova row in the chat list");
     await page.getByRole("link", { name: /^Nova/ }).first().click();
     await page.waitForURL(/agent\.html/);
     await page.getByRole("log", { name: "Conversation" }).waitFor();
+    assert.equal(await page.getByRole("textbox", { name: "Message Nova" }).getAttribute("placeholder"), "I have a question about my people");
     assert.deepEqual(errors, []);
   } finally { await close(); }
 });

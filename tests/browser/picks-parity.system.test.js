@@ -1,7 +1,7 @@
 /* System test: the fact sheet's "SUGGESTED THIS WEEK" is exactly what the
    Events screen shows. One fixture (the sample user Rick, with a profile and
    one pass this week, so the screen shows picks) goes to both paths:
-   the real pages/events.html in Chromium, and Empower.factSheet.build in Node
+   the real pages/events.html?view=picks in Chromium, and Empower.factSheet.build in Node
    with the page's own Empower.clock.now(). Same session ids, same order.
    Sessions are made in local time, so the Node half runs in the browser's
    time zone (America/New_York, set by openWith). The page's clock is fixed
@@ -36,9 +36,9 @@ test("the fact sheet's suggested picks are the Events screen's swipe cards, in o
   const { page, errors, close } = await openWith(data);
   try {
     await page.clock.setFixedTime(NOW);
-    await page.goto(pageUrl("events.html"));
+    await page.goto(pageUrl("events.html", "?view=picks"));
     await page.waitForSelector(".swipe-card");
-    assert.match(page.url(), /\/pages\/events\.html$/);
+    assert.match(page.url(), /\/pages\/events\.html\?view=picks$/);
 
     // The deck is drawn last card first; data-i is the pick's place.
     const shown = await page.$$eval(".swipe-card", (cards) => cards

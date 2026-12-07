@@ -74,10 +74,11 @@ Empower.ui = (function () {
       'aria-hidden="true">' + ICONS[key] + "</svg>";
   }
 
-  /* actionIcon(key): the picture inside an icon-only small button. Keys: "message", "me". */
+  /* actionIcon(key): the picture inside an icon-only small button. Keys: "message", "me", "nova". */
   var ACTION_ICONS = {
     message: '<path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-9l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/>',
-    me: ICONS.me
+    me: ICONS.me,
+    nova: ICONS.agent
   };
   function actionIcon(key) {
     return '<svg class="mini-btn__icon" viewBox="0 0 24 24" aria-hidden="true">' + ACTION_ICONS[key] + "</svg>";
@@ -104,14 +105,14 @@ Empower.ui = (function () {
     document.dispatchEvent(new CustomEvent("empower:favorite"));
   });
 
-  /* info(text): a small "?" next to a label. Mouse hover shows the text; a tap, click or
+  /* info(text, label): a small "?" next to a label. label (optional) is what a screen reader calls the button. Mouse hover shows the text; a tap, click or
      Enter keeps it open; tapping again, tapping elsewhere or Escape hides it. The tip is nudged sideways
      (runtime.nudge) so it never runs off the screen. */
   var infoCount = 0;
-  function info(text) {
+  function info(text, label) {
     infoCount += 1;
     var id = "info-" + infoCount;
-    return '<span class="info"><button type="button" class="info__btn" aria-label="What is this?" aria-expanded="false" aria-describedby="' + id + '">?</button>' +
+    return '<span class="info"><button type="button" class="info__btn" aria-label="' + escapeHtml(label || "What is this?") + '" aria-expanded="false" aria-describedby="' + id + '">?</button>' +
       '<span class="info__tip" role="tooltip" id="' + id + '">' + escapeHtml(text) + "</span></span>";
   }
   function setInfo(wrap, open) {

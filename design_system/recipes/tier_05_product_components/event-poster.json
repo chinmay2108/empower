@@ -1,0 +1,76 @@
+{
+  "className": "event-poster",
+  "uses": [
+    "event-art",
+    "faces",
+    "avatar"
+  ],
+  "purpose": "An event you are booked for, as a small poster that mirrors the person card: artwork fading into the card, the event's name and when it is, and under them the faces of the people you know who are going. The whole card opens your plan.",
+  "base": {
+    "position": "relative",
+    "display": "flex",
+    "flex-direction": "column",
+    "min-width": "0",
+    "isolation": "isolate",
+    "color": "inherit",
+    "text-decoration": "none"
+  },
+  "elements": {
+    "media": {
+      "position": "relative",
+      "& .event-art": {
+        "aspect-ratio": "{ratio.detail}",
+        "border-radius": "0"
+      },
+      "&::after": {
+        "content": "\"\"",
+        "position": "absolute",
+        "inset": "0",
+        "pointer-events": "none"
+      }
+    },
+    "body": {
+      "flex": "1",
+      "display": "flex",
+      "flex-direction": "column",
+      "gap": "{space.1}",
+      "padding": "0 {space.3} {space.3}"
+    },
+    "title": {
+      "margin": "0",
+      "display": "-webkit-box",
+      "-webkit-box-orient": "vertical",
+      "-webkit-line-clamp": "2",
+      "overflow": "hidden"
+    },
+    "meta": {
+      "margin": "0",
+      "color": "{color.text.secondary}"
+    },
+    "going": {
+      "display": "flex",
+      "align-items": "center",
+      "min-height": "{size.avatar.sm}",
+      "margin": "auto 0 0",
+      "padding-top": "{space.2}",
+      "color": "{color.text.secondary}"
+    }
+  },
+  "surface": {
+    "base": "poster",
+    "__media &::after": "photo-fade"
+  },
+  "text": {
+    "__title": "poster",
+    "__meta": "meta",
+    "__going": "caption"
+  },
+  "interaction": {
+    "base": "card"
+  },
+  "example": "<a class=\"event-poster\" href=\"#\"><div class=\"event-poster__media\"><img class=\"event-art\" src=\"../img/trivia.jpg\" alt=\"\" draggable=\"false\"></div><div class=\"event-poster__body\"><p class=\"event-poster__title\">Thursday Trivia at Farm.One</p><p class=\"event-poster__meta\">Thu, Nov 26 · 7pm</p><p class=\"event-poster__going\"><span class=\"faces\"><img class=\"avatar avatar--sm avatar--photo\" src=\"../img/people/u011.jpg\" alt=\"\"><img class=\"avatar avatar--sm avatar--photo\" src=\"../img/people/u012.jpg\" alt=\"\"></span>Jada and Aaron are going</p></div></a>",
+  "examples": {
+    "--nobody-yet": "<a class=\"event-poster\" href=\"#\"><div class=\"event-poster__media\"><img class=\"event-art\" src=\"../img/dance.jpg\" alt=\"\" draggable=\"false\"></div><div class=\"event-poster__body\"><p class=\"event-poster__title\">Wednesday Swing Party</p><p class=\"event-poster__meta\">Wed, Dec 2 · 7:30pm</p><p class=\"event-poster__going\">14 people are going</p></div></a>"
+  },
+  "frame": "block"
+}
