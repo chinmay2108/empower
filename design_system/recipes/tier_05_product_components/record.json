@@ -1,0 +1,44 @@
+{
+  "className": "record",
+  "purpose": "Your own record on the Events tab, as two or three small tiles side by side: how often you rated a group Great, how many people you met at one, how many times you went to the one you keep going back to. Each tile is a count of something you did, with the group's name under it. Never a score.",
+  "base": {
+    "display": "flex",
+    "gap": "{space.3}",
+    "margin": "0 0 {space.5}"
+  },
+  "elements": {
+    "item": {
+      "flex": "1 1 0",
+      "display": "flex",
+      "flex-direction": "column",
+      "gap": "{space.1}",
+      "min-width": "0",
+      "padding": "{space.4} {space.3}"
+    },
+    "value": {
+      "margin": "0",
+      "font-variant-numeric": "tabular-nums"
+    },
+    "label": {
+      "margin": "0"
+    },
+    "meta": {
+      "margin": "0",
+      "color": "{color.text.secondary}",
+      "display": "-webkit-box",
+      "-webkit-box-orient": "vertical",
+      "-webkit-line-clamp": "2",
+      "overflow": "hidden"
+    }
+  },
+  "surface": {
+    "__item": "panel"
+  },
+  "text": {
+    "__value": "figure",
+    "__label": "caption-strong",
+    "__meta": "caption"
+  },
+  "example": "<div class=\"record\"><div class=\"record__item\"><p class=\"record__value\">4</p><p class=\"record__label\">times rated Great</p><p class=\"record__meta\">Thursday Trivia at Farm.One</p></div><div class=\"record__item\"><p class=\"record__value\">3</p><p class=\"record__label\">people met</p><p class=\"record__meta\">Wednesday Swing Party</p></div><div class=\"record__item\"><p class=\"record__value\">6</p><p class=\"record__label\">visits</p><p class=\"record__meta\">Thursday Trivia at Farm.One</p></div></div>",
+  "frame": "block"
+}

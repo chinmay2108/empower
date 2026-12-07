@@ -188,7 +188,9 @@ Voice notes are saved in this browser with the message (`audio`, `seconds`). `ad
 
 ### This week: swipe to decide
 
-This week shows one pick at a time as a card: swipe right (or tap the check) to commit, left (or the cross) for the next best. Up to 3 a week; after 3 passes the user lands on `pages/browse.html`, the full list.
+This week (`pages/events.html`) is a hub with four parts, top to bottom: a banner for this week's picks, lit while `picksPending` is true; what the user is booked for in the next two weeks (`upcomingCommitments`), as posters with the faces of the people they added who are going (`Empower.people.friendsGoing`); their record (`eventStats`); and three other events they might like (`rankPicks`, skipping groups they passed on, are booked for, or will meet in the picks), each with an info badge whose text comes from `whyRecommended`. "Host an event" sits beside the heading.
+
+The picks live at `pages/events.html?view=picks`: one pick at a time as a card: swipe right (or tap the check) to commit, left (or the cross) for the next best. Up to 3 a week; after 3 passes the user lands on `pages/browse.html`, the full list.
 
 | Call | What it decides |
 | --- | --- |

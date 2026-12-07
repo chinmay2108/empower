@@ -1,6 +1,6 @@
 {
   "className": "link-row",
-  "purpose": "A row with content on the left and an action on the right, such as a screen heading with Host an event beside it.",
+  "purpose": "A row with content on the left and an action on the right, such as a screen heading with Host an event beside it. As a screen's head it keeps a little room under it.",
   "base": {
     "display": "flex",
     "justify-content": "space-between",
@@ -8,5 +8,15 @@
     "gap": "{space.3}"
   },
   "example": "<div class=\"link-row\"><h1 class=\"title\">This week</h1><a class=\"mini-btn mini-btn--action\" href=\"#\">Host an event</a></div>",
-  "frame": "block"
+  "frame": "block",
+  "variants": {
+    "kind": {
+      "head": {
+        "margin-bottom": "{space.4}"
+      }
+    }
+  },
+  "examples": {
+    "--head": "<div class=\"link-row link-row--head\"><h1 class=\"title\">This week</h1><a class=\"mini-btn mini-btn--action\" href=\"#\">Host an event</a></div>"
+  }
 }

@@ -165,7 +165,7 @@ test("live: Nova names only the kind asked about, for each of the four kinds", a
   const lines = [];
   const { page, watch, close } = await live.openAsUser(a, await live.pageData(a));
   try {
-    await live.settle(page, watch, "events.html");
+    await live.settle(page, watch, "events.html?view=picks");
     const shown = await page.waitForSelector(".swipe-card", { timeout: 15000 }).then(() => page.$$eval(".swipe-card", (cards) => cards
       .map((c) => ({ i: Number(c.getAttribute("data-i")), session: c.getAttribute("data-session") }))
       .sort((x, y) => x.i - y.i).map((c) => c.session)), () => []);
