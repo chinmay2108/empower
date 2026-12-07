@@ -124,6 +124,20 @@
   }
 
   render();
+  /* One attempt in this page load, after the details are already visible.
+     Replace only the hero so a late photo cannot reset check-in selections. */
+  if (!event.imageUrl && Empower.cloud && Empower.cloud.status().signedIn && navigator.onLine !== false) {
+    Empower.cloud.hostedImage(event).then(function (result) {
+      if (result.error) {
+        Empower.log("hosted.image_failed", {});
+        return;
+      }
+      var saved = store.updateHostedEvent(event.id, { imageUrl: result.url });
+      if (!saved) return;   // the event was removed while the request was in flight
+      event = saved;
+      host.querySelector(".hero").innerHTML = ui.hostedImage(event);
+    }).catch(function () { Empower.log("hosted.image_failed", {}); });
+  }
   if (ui.param("new")) {
     ui.toast(event.audience === "friends" ? "Event created. Invites are out." : "Event created. Word is getting around.");
     history.replaceState(null, "", "hosted.html?id=" + encodeURIComponent(event.id));   // so a reload doesn't say it again

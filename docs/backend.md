@@ -1,5 +1,7 @@
 # Backend: Supabase
 
+**Daniel reviewed:** no
+
 Empower keeps working with no server: the pages are still static files on GitHub Pages. The database is a hosted Supabase project (Postgres), which the browser calls directly. Until a project is connected, the app behaves exactly as before and keeps everything in the browser.
 
 ## How it fits together
@@ -173,3 +175,24 @@ The same report is written as `nova-check.html` (plain HTML, no script) into `--
 | `js/cloud.js` | Sign-in, sending, reading back, activity log, and Nova's streamed reply (`novaStream`). `CONFIG` holds the project URL and anon key. |
 | `js/store.js` | Unchanged API for pages. It also keeps the session and the outbox. |
 | `supabase/functions/nova/` | Nova's harness: `index.js` (Deno wiring), `handler.js` (the logic), `ny-date.js` (New York time), `prompt.js`, `model-adapter.js`. |
+
+## Hosted event photos
+
+`Empower.cloud.hostedImage(event)` posts `{ eventId, title, about, interest }` to
+`/functions/v1/hosted-image` with the signed-in user's token and the project's
+`apikey`. It resolves `{ url }` or `{ error: { message, next_step } }`.
+The hosted-event details page tries once per page load when no `imageUrl` is
+saved. It stays usable while waiting; an error keeps the themed artwork.
+Signed-out, local-only and offline users make no image request.
+
+The function in `supabase/functions/hosted-image/` verifies the token with
+`GET /auth/v1/user`, then asks OpenRouter's `google/gemini-3.1-flash-image`
+for a warm New York activity photo (90-second timeout). It needs
+`SUPABASE_URL` and `OPENROUTER_API_KEY`, never a server/service-role key.
+The caller's token uploads the decoded image to
+`hosted-images/<verified user id>/<eventId>.<ext>`. Migration
+`20261207010000_hosted_images.sql` creates the public bucket and restricts
+inserts and updates to the user's own folder. Photos are publicly readable.
+The saved `imageUrl` syncs with the hosted event; UI helpers accept only the
+configured project's public `hosted-images` prefix (`cloud.hostedImagePrefix`).
+Failure logs contain only stage/status, never provider bodies or event text.

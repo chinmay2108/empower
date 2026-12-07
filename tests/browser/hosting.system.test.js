@@ -151,3 +151,82 @@ test("Rick hosts an event, sees replies, edits it, checks in who came, and cance
     await close();
   }
 });
+
+/* Exercise the real hosted page without external requests. Hold generation
+   open to prove details and controls remain available while it is pending. */
+for (const outcome of ["success", "failure", "local", "offline", "saved"]) {
+  test("hosted photo page: " + outcome, { timeout: 15000 }, async () => {
+    const event = { id: "h_photo", title: "Neighborhood games", about: "Bring a favorite board game",
+      place: "Community room", interest: "games", audience: "friends", invitedIds: [], capacity: null,
+      startsAt: "2030-12-12T19:00:00-05:00", hours: 2, status: "planned", createdAt: PROFILE.createdAt };
+    const image = "https://hacfsxaobktuzmfqaulm.supabase.co/storage/v1/object/public/hosted-images/test-user/h_photo.png";
+    if (outcome === "saved") event.imageUrl = image;
+    const data = { profile: PROFILE, hostedEvents: [event] };
+    if (outcome !== "local") data.session = { userId: "test-user", accessToken: "test-session",
+      refreshToken: "test-refresh", expiresAt: Date.now() + 3600000 };
+    const { page, errors, close } = await openWith(data);
+    let release;
+    const pending = new Promise((resolve) => { release = resolve; });
+    let started, failed;
+    const requestStarted = new Promise((resolve) => { started = resolve; });
+    const failureLogged = new Promise((resolve) => { failed = resolve; });
+    const requests = [];
+    page.on("console", (msg) => { if (msg.text().includes("hosted.image_failed")) failed(); });
+    await page.route("https://**/*", async (route) => {
+      const request = route.request();
+      const url = new URL(request.url());
+      if (url.pathname === "/functions/v1/hosted-image") {
+        requests.push(request.postDataJSON());
+        started();
+        await pending;
+        return route.fulfill({ status: outcome === "failure" ? 502 : 200, contentType: "application/json",
+          body: JSON.stringify(outcome === "failure" ? { message: "Image unavailable", next_step: "Try later" } : { url: image }) });
+      }
+      if (url.pathname.includes("/storage/v1/object/public/hosted-images/")) {
+        return route.fulfill({ contentType: "image/png",
+          body: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=", "base64") });
+      }
+      const rows = [{ kind: "profile", id: "me", body: PROFILE }, { kind: "hostedEvents", id: event.id, body: event }];
+      return route.fulfill({ status: 200, contentType: "application/json",
+        body: JSON.stringify(request.method() === "GET" ? rows : {}) });
+    });
+    if (outcome === "offline") await page.addInitScript(() => Object.defineProperty(navigator, "onLine", { get: () => false }));
+    try {
+      await page.goto(pageUrl("hosted.html?id=h_photo"));
+      assert.equal(await page.textContent("h1.title"), event.title);
+      assert.equal(await page.locator("[data-action=cancel]").count(), 1);
+      if (outcome === "success" || outcome === "failure") {
+        await page.waitForFunction(() => document.querySelector(".hero img").getAttribute("src").includes("/img/"));
+        await requestStarted;
+        assert.equal(requests.length, 1);
+        assert.deepEqual(requests[0], { eventId: event.id, title: event.title, about: event.about, interest: event.interest });
+        release();
+        if (outcome === "success") {
+          await page.waitForFunction((url) => document.querySelector(".hero img").src === url &&
+            document.querySelector(".hero img").naturalWidth === 1, image);
+          assert.equal(await page.evaluate(() => Empower.store.getHostedEvent("h_photo").imageUrl), image);
+          // A second render in the same page load does not start a new request.
+          await page.click("[data-action=cancel]");
+          await page.click("[data-action=cancel]");
+          await page.waitForSelector("text=You cancelled this event");
+          assert.equal(await page.getAttribute(".hero img", "src"), image);
+          assert.equal(requests.length, 1);
+        } else {
+          await failureLogged;
+          assert.match(await page.getAttribute(".hero img", "src"), /img\/games\.jpg/);
+          assert.equal(await page.evaluate(() => Empower.store.getHostedEvent("h_photo").imageUrl), undefined);
+          await page.click("[data-action=cancel]");
+          await page.click("[data-action=cancel]");
+          assert.equal(requests.length, 1);
+        }
+      } else {
+        assert.equal(requests.length, 0);
+        assert.equal(await page.getAttribute(".hero img", "src"), outcome === "saved" ? image : "../img/games.jpg");
+      }
+      assert.deepEqual(errors, []);
+    } finally {
+      release();
+      await close();
+    }
+  });
+}
