@@ -11,3 +11,10 @@ entrypoint = "./functions/nova/index.js"
 # while real user tokens passed. The function checks every token itself against /auth/v1/user and answers
 # 401 {message: "Sign in again", next_step}; that check is the real gate (Plan T1.10 note).
 verify_jwt = false
+
+[functions.hosted-image]
+entrypoint = "./functions/hosted-image/index.js"
+# Off for the same reason as nova: the handler checks every token against /auth/v1/user before any
+# image is made or stored, and answers 401 {message: "Sign in again", next_step}. Deploy 2026-12-07
+# without this entry failed: the CLI looked for index.ts.
+verify_jwt = false
