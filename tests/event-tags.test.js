@@ -42,6 +42,30 @@ test("Luma guest_count and registration evidence come from the fixture, not host
   assert.equal(tags.category, null, "host and guest biographies are not event evidence");
 });
 
+test("Luma guest_count 0 does not establish crowd size", () => {
+  const tags = tagEvent({}, { guest_count: 0 }, "luma");
+  assert.equal(tags.crowd_size, null);
+  assert.equal(Object.hasOwn(tags.tag_evidence, "crowd_size"), false);
+});
+
+test("Luma guest_count 40 does not establish crowd size", () => {
+  const tags = tagEvent({}, { guest_count: 40 }, "luma");
+  assert.equal(tags.crowd_size, null);
+  assert.equal(Object.hasOwn(tags.tag_evidence, "crowd_size"), false);
+});
+
+test("Luma guest_count 150 establishes a large crowd lower bound", () => {
+  const tags = tagEvent({}, { guest_count: 150 }, "luma");
+  assert.equal(tags.crowd_size, "large");
+  assert.match(tags.tag_evidence.crowd_size, /guest_count.*150/);
+});
+
+test("Rudolph Runs Wild is not evidence of an activity format", () => {
+  const tags = tagEvent({ title: "Rudolph Runs Wild" }, {}, "luma");
+  assert.equal(tags.format, null);
+  assert.equal(Object.hasOwn(tags.tag_evidence, "format"), false);
+});
+
 test("Killing Tonight comedy is explicit in the venue, never assumed from the source", () => {
   const raw = KT.shows[0];
   const tags = tagEvent(le.ktShowToRow(raw, NOW), raw, "killingtonight");
@@ -102,7 +126,7 @@ test("every non-null tag in every fixture-derived kept row has its own evidence"
 
 test("explicit energy, recurrence, entry and crowd words; ambiguous or negated evidence stays null", () => {
   assert.equal(tagEvent({ title: "Low-energy one-time workshop, no RSVP required, capacity 19" }, {}, "luma").crowd_size, "small");
-  for (const [n, size] of [[0,"small"],[19,"small"],[20,"medium"],[100,"medium"],[101,"large"]]) {
+  for (const [n, size] of [[0,null],[19,null],[20,null],[100,null],[101,"large"]]) {
     assert.equal(tagEvent({}, { guest_count: n }, "luma").crowd_size, size);
   }
   const tags = tagEvent({ title: "Medium energy one-off workshop, no registration required" }, {}, "luma");

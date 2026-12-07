@@ -16,7 +16,7 @@ Empower.eventTags = (function () {
     ["category", "tech", /\b(?:tech|technology|software|AI|hackathon)\b/i, "text"],
     ["category", "learning", /\b(?:education|learning|lessons?|workshops?|lectures?)\b/i, "text"],
     ["category", "social", /\b(?:social|mixer|networking|party|speed dating)\b/i, "text"],
-    ["format", "activity", /\b(?:classes|class|workshops?|lessons?|games?|mahjong|mah jong|matches|match|tournament|pickleball|basketball|volleyball|soccer|cornhole|runs?|hike|hiking)\b/i, "text"],
+    ["format", "activity", /\b(?:classes|class|workshops?|lessons?|games?|mahjong|mah jong|matches|match|tournament|pickleball|basketball|volleyball|soccer|cornhole|hike|hiking)\b/i, "text"],
     ["format", "mingling", /\b(?:open social|mixer|networking|party|speed dating)\b/i, "text"],
     ["energy", "low", /\blow[ -]energy\b/i, "text"],
     ["energy", "medium", /\bmedium[ -]energy\b/i, "text"],
@@ -78,8 +78,8 @@ Empower.eventTags = (function () {
     if (source === "luma") {
       if (raw.ticket_info && raw.registration_availability === "open" && !out.entry) set("entry", "ticketed", "raw.registration_availability is open with ticket_info");
       if (typeof ev.recurrence_id === "string" && ev.recurrence_id) set("recurrence", "routine", "raw.event.recurrence_id is present");
-      if (typeof raw.guest_count === "number" && Number.isInteger(raw.guest_count) && raw.guest_count >= 0) {
-        set("crowd_size", raw.guest_count < 20 ? "small" : raw.guest_count <= 100 ? "medium" : "large", "raw.guest_count = " + raw.guest_count);
+      if (typeof raw.guest_count === "number" && Number.isInteger(raw.guest_count) && raw.guest_count > 100) {
+        set("crowd_size", "large", "raw.guest_count = " + raw.guest_count);
       }
     }
     if (source === "volo") {
