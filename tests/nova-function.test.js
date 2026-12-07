@@ -922,3 +922,14 @@ test("handler background closeOut isolation breach emits one PROTECT error while
   assert.ok(logs.some(l => l.name === "nova.isolation_breach"));
   assert.ok(!logs.some(l => l.name === "nova.memory_failed"));
 });
+
+test("handler calls timers unbound, as Deno requires (a timer called as deps.setTimeout throws Illegal invocation)", async () => {
+  "use strict";
+  const strictTimer = (real) => function (...args) {
+    if (this !== undefined && this !== globalThis) throw new TypeError("Illegal invocation");
+    return real(...args);
+  };
+  const r = await call({ overrides: { setTimeout: strictTimer(setTimeout), clearTimeout: strictTimer(clearTimeout) } });
+  assert.equal(r.res.status, 200);
+  assert.equal(events(r.text).at(-1).event, "done");
+});

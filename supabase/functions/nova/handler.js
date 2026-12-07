@@ -231,7 +231,13 @@ Empower.novaHandler = (function () {
   }
 
   async function handle(request, deps) {
-    deps = Object.assign({ setTimeout: setTimeout, clearTimeout: clearTimeout }, deps);
+    // Timers are always called unbound. Deno's setTimeout throws "Illegal invocation" when called as a
+    // method of another object (deps.setTimeout(...)); live 2026-12-07 that made every request a 503.
+    var setT = deps.setTimeout || setTimeout, clearT = deps.clearTimeout || clearTimeout;
+    deps = Object.assign({}, deps, {
+      setTimeout: function (fn, ms) { return setT.call(undefined, fn, ms); },
+      clearTimeout: function (t) { return clearT.call(undefined, t); }
+    });
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: Object.assign({ "Access-Control-Max-Age": "86400" }, CORS) });
     }
