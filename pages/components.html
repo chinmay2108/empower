@@ -31,7 +31,7 @@
         <figure class="board__card">
           <figcaption class="board__label">panel</figcaption>
           <div class="board__bed"><div class="board__surface sample--surface-panel">A block that groups content: the flat slate fill and round corners. No edge, no shadow.</div></div>
-          <p class="board__delta">background: color.surface.panel · border-radius: radius.large · used by .empty, .notice, .bubble, .card, .prompt, .stat, .confirm-row, .event-row, .people-row, .reply-card</p>
+          <p class="board__delta">background: color.surface.panel · border-radius: radius.large · used by .empty, .notice, .bubble, .card, .prompt, .stat, .confirm-row, .event-row, .people-row, .record, .reply-card</p>
         </figure>
         <figure class="board__card">
           <figcaption class="board__label">field</figcaption>
@@ -46,7 +46,7 @@
         <figure class="board__card">
           <figcaption class="board__label">poster</figcaption>
           <div class="board__bed"><div class="board__surface sample--surface-poster">A card led by a photograph: the flat indigo fill and round corners, so it sits with the other panels. No edge, no shadow.</div></div>
-          <p class="board__delta">background: color.surface.panel · border-radius: radius.large · overflow: hidden · used by .people-card, .person-hero</p>
+          <p class="board__delta">background: color.surface.panel · border-radius: radius.large · overflow: hidden · used by .event-poster, .people-card, .person-hero</p>
         </figure>
         <figure class="board__card">
           <figcaption class="board__label">floating</figcaption>
@@ -91,7 +91,7 @@
         <figure class="board__card">
           <figcaption class="board__label">photo-fade</figcaption>
           <div class="board__bed"><div class="board__surface sample--surface-photo-fade">The foot of a photograph melting into the panel below it, so the picture does not end on a hard line.</div></div>
-          <p class="board__delta">background: linear-gradient(to top, color.surface.panel, color.scrim.none 50%) · used by .people-card</p>
+          <p class="board__delta">background: linear-gradient(to top, color.surface.panel, color.scrim.none 50%) · used by .event-poster, .people-card</p>
         </figure>
         <figure class="board__card">
           <figcaption class="board__label">button</figcaption>
@@ -162,7 +162,7 @@
       <div class="board__family">
         <h3 class="board__name">card</h3>
         <p class="board__purpose">A card led by artwork, like a Disney tile: it grows a touch on hover and settles back a touch when pressed.</p>
-        <p class="board__meta">hover transform: scale(motion.scale.hover) · pressed transform: scale(motion.scale.card_pressed) · used by .event-card__link, .featured</p>
+        <p class="board__meta">hover transform: scale(motion.scale.hover) · pressed transform: scale(motion.scale.card_pressed) · used by .event-card__link, .event-poster, .featured</p>
       </div>
     </section>
 
@@ -1123,12 +1123,17 @@
       </section>
       <section class="board__family">
         <h3 class="board__name">.link-row</h3>
-        <p class="board__purpose">A row with content on the left and an action on the right, such as a screen heading with Host an event beside it.</p>
+        <p class="board__purpose">A row with content on the left and an action on the right, such as a screen heading with Host an event beside it. As a screen's head it keeps a little room under it.</p>
         <p class="board__meta">tier 4</p>
         <div class="board__grid">
         <figure class="board__card">
           <figcaption class="board__label">Default</figcaption>
           <div class="board__bed"><div class="link-row"><h1 class="title">This week</h1><a class="mini-btn mini-btn--action" href="#">Host an event</a></div></div>
+        </figure>
+        <figure class="board__card">
+          <figcaption class="board__label">Variant: head</figcaption>
+          <div class="board__bed"><div class="link-row link-row--head"><h1 class="title">This week</h1><a class="mini-btn mini-btn--action" href="#">Host an event</a></div></div>
+          <p class="board__delta">margin-bottom: space.4</p>
         </figure>
         </div>
       </section>
@@ -1389,8 +1394,8 @@
       </section>
       <section class="board__family">
         <h3 class="board__name">.event-card</h3>
-        <p class="board__purpose">An event in a grid: artwork first, then title and when, like Disney's wide cards.</p>
-        <p class="board__meta">tier 5 · builds on .event-art, .tag · surface tile on __media · states card on __link</p>
+        <p class="board__purpose">An event in a grid: artwork first, then title and when, like Disney's wide cards. A recommended event adds a foot under the link: who you know is going, and an info badge that says why it was picked.</p>
+        <p class="board__meta">tier 5 · builds on .event-art, .tag, .faces, .avatar, .info · surface tile on __media · states card on __link</p>
         <div class="board__grid">
         <figure class="board__card">
           <figcaption class="board__label">Default</figcaption>
@@ -1405,6 +1410,40 @@
           <figcaption class="board__label">Pressed (__link)</figcaption>
           <div class="board__bed"><article class="event-card"><a class="event-card__link is-pressed" href="#"><div class="event-card__media"><img class="event-art" src="../img/trivia.jpg" alt="" draggable="false"><span class="tag">Going</span></div><h2 class="event-card__title">Thursday Trivia at Farm.One</h2><p class="event-card__meta">Thu, Nov 26 · 7pm</p></a></article></div>
           <p class="board__delta">preset card · transform: scale(motion.scale.card_pressed)</p>
+        </figure>
+        <figure class="board__card">
+          <figcaption class="board__label">Shows: __foot</figcaption>
+          <div class="board__bed"><article class="event-card"><a class="event-card__link" href="#"><div class="event-card__media"><img class="event-art" src="../img/games.jpg" alt="" draggable="false"></div><h2 class="event-card__title">Learn &amp; Play Board Games</h2><p class="event-card__meta">Thu, Nov 26 · 7pm · Next Move Cafe</p></a><div class="event-card__foot"><span class="event-card__going"><span class="faces"><img class="avatar avatar--sm avatar--photo" src="../img/people/u011.jpg" alt=""><img class="avatar avatar--sm avatar--photo" src="../img/people/u012.jpg" alt=""></span>Jada and Aaron are going</span><span class="info"><button type="button" class="info__btn" aria-label="Why this event?" aria-expanded="false" aria-describedby="info-card-demo">?</button><span class="info__tip" role="tooltip" id="info-card-demo">Recommended because Jada's going, and it fits a time you're free.</span></span></div></article></div>
+        </figure>
+        </div>
+      </section>
+      <section class="board__family">
+        <h3 class="board__name">.event-poster</h3>
+        <p class="board__purpose">An event you are booked for, as a small poster that mirrors the person card: artwork fading into the card, the event's name and when it is, and under them the faces of the people you know who are going. The whole card opens your plan.</p>
+        <p class="board__meta">tier 5 · builds on .event-art, .faces, .avatar · surface poster · surface photo-fade on __media &amp;::after · states card</p>
+        <div class="board__grid">
+        <figure class="board__card">
+          <figcaption class="board__label">Default</figcaption>
+          <div class="board__bed"><a class="event-poster" href="#"><div class="event-poster__media"><img class="event-art" src="../img/trivia.jpg" alt="" draggable="false"></div><div class="event-poster__body"><p class="event-poster__title">Thursday Trivia at Farm.One</p><p class="event-poster__meta">Thu, Nov 26 · 7pm</p><p class="event-poster__going"><span class="faces"><img class="avatar avatar--sm avatar--photo" src="../img/people/u011.jpg" alt=""><img class="avatar avatar--sm avatar--photo" src="../img/people/u012.jpg" alt=""></span>Jada and Aaron are going</p></div></a></div>
+        </figure>
+        <figure class="board__card">
+          <figcaption class="board__label">Hover</figcaption>
+          <div class="board__bed"><a class="event-poster is-hover" href="#"><div class="event-poster__media"><img class="event-art" src="../img/trivia.jpg" alt="" draggable="false"></div><div class="event-poster__body"><p class="event-poster__title">Thursday Trivia at Farm.One</p><p class="event-poster__meta">Thu, Nov 26 · 7pm</p><p class="event-poster__going"><span class="faces"><img class="avatar avatar--sm avatar--photo" src="../img/people/u011.jpg" alt=""><img class="avatar avatar--sm avatar--photo" src="../img/people/u012.jpg" alt=""></span>Jada and Aaron are going</p></div></a></div>
+          <p class="board__delta">preset card · transform: scale(motion.scale.hover)</p>
+        </figure>
+        <figure class="board__card">
+          <figcaption class="board__label">Pressed</figcaption>
+          <div class="board__bed"><a class="event-poster is-pressed" href="#"><div class="event-poster__media"><img class="event-art" src="../img/trivia.jpg" alt="" draggable="false"></div><div class="event-poster__body"><p class="event-poster__title">Thursday Trivia at Farm.One</p><p class="event-poster__meta">Thu, Nov 26 · 7pm</p><p class="event-poster__going"><span class="faces"><img class="avatar avatar--sm avatar--photo" src="../img/people/u011.jpg" alt=""><img class="avatar avatar--sm avatar--photo" src="../img/people/u012.jpg" alt=""></span>Jada and Aaron are going</p></div></a></div>
+          <p class="board__delta">preset card · transform: scale(motion.scale.card_pressed)</p>
+        </figure>
+        <figure class="board__card">
+          <figcaption class="board__label">Focus</figcaption>
+          <div class="board__bed"><a class="event-poster is-focus" href="#"><div class="event-poster__media"><img class="event-art" src="../img/trivia.jpg" alt="" draggable="false"></div><div class="event-poster__body"><p class="event-poster__title">Thursday Trivia at Farm.One</p><p class="event-poster__meta">Thu, Nov 26 · 7pm</p><p class="event-poster__going"><span class="faces"><img class="avatar avatar--sm avatar--photo" src="../img/people/u011.jpg" alt=""><img class="avatar avatar--sm avatar--photo" src="../img/people/u012.jpg" alt=""></span>Jada and Aaron are going</p></div></a></div>
+          <p class="board__delta">outline: border.width.strong solid color.focus.ring · outline-offset: space.hairline</p>
+        </figure>
+        <figure class="board__card">
+          <figcaption class="board__label">Shows: --nobody-yet</figcaption>
+          <div class="board__bed"><a class="event-poster" href="#"><div class="event-poster__media"><img class="event-art" src="../img/dance.jpg" alt="" draggable="false"></div><div class="event-poster__body"><p class="event-poster__title">Wednesday Swing Party</p><p class="event-poster__meta">Wed, Dec 2 · 7:30pm</p><p class="event-poster__going">14 people are going</p></div></a></div>
         </figure>
         </div>
       </section>
@@ -1636,6 +1675,17 @@
         </div>
       </section>
       <section class="board__family">
+        <h3 class="board__name">.record</h3>
+        <p class="board__purpose">Your own record on the Events tab, as two or three small tiles side by side: how often you rated a group Great, how many people you met at one, how many times you went to the one you keep going back to. Each tile is a count of something you did, with the group's name under it. Never a score.</p>
+        <p class="board__meta">tier 5 · surface panel on __item</p>
+        <div class="board__grid">
+        <figure class="board__card">
+          <figcaption class="board__label">Default</figcaption>
+          <div class="board__bed"><div class="record"><div class="record__item"><p class="record__value">4</p><p class="record__label">times rated Great</p><p class="record__meta">Thursday Trivia at Farm.One</p></div><div class="record__item"><p class="record__value">3</p><p class="record__label">people met</p><p class="record__meta">Wednesday Swing Party</p></div><div class="record__item"><p class="record__value">6</p><p class="record__label">visits</p><p class="record__meta">Thursday Trivia at Farm.One</p></div></div></div>
+        </figure>
+        </div>
+      </section>
+      <section class="board__family">
         <h3 class="board__name">.reply-banner</h3>
         <p class="board__purpose">The messages part of Home's action inbox: a banner that runs edge to edge, says people are waiting on an answer, and holds one reply card for each of them in a row you scroll sideways.</p>
         <p class="board__meta">tier 5 · surface marked</p>
@@ -1751,6 +1801,17 @@
 
     <section class="board__part">
       <h2 class="board__part-title">Tier 6: Regions</h2>
+      <section class="board__family">
+        <h3 class="board__name">.event-shelf</h3>
+        <p class="board__purpose">The events you are booked for, as one row of event posters you scroll sideways. It sits with the people shelves: the same row, a wider card, so the next event peeks in.</p>
+        <p class="board__meta">tier 6 · builds on .event-poster</p>
+        <div class="board__grid">
+        <figure class="board__card">
+          <figcaption class="board__label">Default</figcaption>
+          <div class="board__bed"><div class="event-shelf"><a class="event-poster" href="#"><div class="event-poster__media"><img class="event-art" src="../img/trivia.jpg" alt="" draggable="false"></div><div class="event-poster__body"><p class="event-poster__title">Thursday Trivia at Farm.One</p><p class="event-poster__meta">Thu, Nov 26 · 7pm</p><p class="event-poster__going"><span class="faces"><img class="avatar avatar--sm avatar--photo" src="../img/people/u011.jpg" alt=""><img class="avatar avatar--sm avatar--photo" src="../img/people/u012.jpg" alt=""></span>Jada and Aaron are going</p></div></a><a class="event-poster" href="#"><div class="event-poster__media"><img class="event-art" src="../img/dance.jpg" alt="" draggable="false"></div><div class="event-poster__body"><p class="event-poster__title">Wednesday Swing Party</p><p class="event-poster__meta">Wed, Dec 2 · 7:30pm</p><p class="event-poster__going">14 people are going</p></div></a></div></div>
+        </figure>
+        </div>
+      </section>
       <section class="board__family">
         <h3 class="board__name">.has-nav</h3>
         <p class="board__purpose">The soft colour glow behind the top of a screen, taken from Disney's home screen. This is the app's one signature move.</p>

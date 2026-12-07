@@ -1,0 +1,21 @@
+{
+  "className": "event-shelf",
+  "uses": [
+    "event-poster"
+  ],
+  "purpose": "The events you are booked for, as one row of event posters you scroll sideways. It sits with the people shelves: the same row, a wider card, so the next event peeks in.",
+  "base": {
+    "display": "flex",
+    "gap": "{space.3}",
+    "margin": "0 calc({space.5} * -1) {space.5}",
+    "padding": "{space.1} {space.5}",
+    "overflow-x": "auto",
+    "scrollbar-width": "none",
+    "& > *": {
+      "flex": "none",
+      "width": "min({size.card.landscape}, {size.card.min})"
+    }
+  },
+  "example": "<div class=\"event-shelf\"><a class=\"event-poster\" href=\"#\"><div class=\"event-poster__media\"><img class=\"event-art\" src=\"../img/trivia.jpg\" alt=\"\" draggable=\"false\"></div><div class=\"event-poster__body\"><p class=\"event-poster__title\">Thursday Trivia at Farm.One</p><p class=\"event-poster__meta\">Thu, Nov 26 · 7pm</p><p class=\"event-poster__going\"><span class=\"faces\"><img class=\"avatar avatar--sm avatar--photo\" src=\"../img/people/u011.jpg\" alt=\"\"><img class=\"avatar avatar--sm avatar--photo\" src=\"../img/people/u012.jpg\" alt=\"\"></span>Jada and Aaron are going</p></div></a><a class=\"event-poster\" href=\"#\"><div class=\"event-poster__media\"><img class=\"event-art\" src=\"../img/dance.jpg\" alt=\"\" draggable=\"false\"></div><div class=\"event-poster__body\"><p class=\"event-poster__title\">Wednesday Swing Party</p><p class=\"event-poster__meta\">Wed, Dec 2 · 7:30pm</p><p class=\"event-poster__going\">14 people are going</p></div></a></div>",
+  "frame": "block"
+}

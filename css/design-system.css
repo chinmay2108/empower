@@ -1771,12 +1771,15 @@ button:disabled, [aria-disabled="true"] {
   pointer-events: auto;
 }
 
-/* link-row (tier 4): A row with content on the left and an action on the right, such as a screen heading with Host an event beside it. */
+/* link-row (tier 4): A row with content on the left and an action on the right, such as a screen heading with Host an event beside it. As a screen's head it keeps a little room under it. */
 .link-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: var(--space-3);
+}
+.link-row--head {
+  margin-bottom: var(--space-4);
 }
 
 /* person (tier 4): A person as a row: photo, name, one line of detail, an action. */
@@ -2229,7 +2232,7 @@ button:disabled, [aria-disabled="true"] {
   margin: 0;
 }
 
-/* event-card (tier 5): An event in a grid: artwork first, then title and when, like Disney's wide cards. */
+/* event-card (tier 5): An event in a grid: artwork first, then title and when, like Disney's wide cards. A recommended event adds a foot under the link: who you know is going, and an info badge that says why it was picked. */
 .event-card {
   display: block;
   margin: 0;
@@ -2273,6 +2276,27 @@ button:disabled, [aria-disabled="true"] {
   margin: 0;
   color: var(--color-text-secondary);
 }
+.event-card__foot {
+  font-size: var(--type-size-sm);
+  font-weight: var(--type-weight-regular);
+  line-height: var(--type-line_height-snug);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: var(--size-touch_target);
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-secondary);
+}
+.event-card__foot .info__btn {
+  width: var(--size-icon-lg);
+  height: var(--size-icon-lg);
+}
+.event-card__going {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
 @media (hover: hover) {
   .event-card__link:hover:is(a, button, summary, [role="button"]):not(:disabled):not([aria-disabled="true"]) {
     transform: scale(var(--motion-scale-hover));
@@ -2296,6 +2320,98 @@ button:disabled, [aria-disabled="true"] {
 }
 @media (prefers-reduced-motion: reduce) {
   .event-card__link:active:is(a, button, summary, [role="button"]):not(:disabled):not([aria-disabled="true"]) {
+    transform: none;
+  }
+}
+
+/* event-poster (tier 5): An event you are booked for, as a small poster that mirrors the person card: artwork fading into the card, the event's name and when it is, and under them the faces of the people you know who are going. The whole card opens your plan. */
+.event-poster {
+  cursor: pointer;
+  transition: transform var(--motion-duration-short) var(--motion-easing-standard);
+  background: var(--color-surface-panel);
+  border-radius: var(--radius-large);
+  overflow: hidden;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  isolation: isolate;
+  color: inherit;
+  text-decoration: none;
+}
+.event-poster__media {
+  position: relative;
+}
+.event-poster__media .event-art {
+  aspect-ratio: var(--ratio-detail);
+  border-radius: 0;
+}
+.event-poster__media::after {
+  background: linear-gradient(to top, var(--color-surface-panel), var(--color-scrim-none) 50%);
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.event-poster__body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: 0 var(--space-3) var(--space-3);
+}
+.event-poster__title {
+  font-size: var(--type-size-lg);
+  font-weight: var(--type-weight-heavy);
+  line-height: var(--type-line_height-tight);
+  letter-spacing: var(--type-letter_spacing-tight);
+  margin: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.event-poster__meta {
+  font-size: var(--type-size-sm);
+  font-weight: var(--type-weight-regular);
+  line-height: var(--type-line_height-snug);
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+.event-poster__going {
+  font-size: var(--type-size-xs);
+  font-weight: var(--type-weight-regular);
+  line-height: var(--type-line_height-snug);
+  display: flex;
+  align-items: center;
+  min-height: var(--size-avatar-sm);
+  margin: auto 0 0;
+  padding-top: var(--space-2);
+  color: var(--color-text-secondary);
+}
+@media (hover: hover) {
+  .event-poster:hover:is(a, button, summary, [role="button"]):not(:disabled):not([aria-disabled="true"]) {
+    transform: scale(var(--motion-scale-hover));
+  }
+}
+.event-poster.is-hover {
+  transform: scale(var(--motion-scale-hover));
+}
+.event-poster:active:is(a, button, summary, [role="button"]):not(:disabled):not([aria-disabled="true"]), .event-poster.is-pressed {
+  transform: scale(var(--motion-scale-card_pressed));
+}
+@media (prefers-reduced-motion: reduce) {
+  .event-poster {
+    transition: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .event-poster:hover:is(a, button, summary, [role="button"]):not(:disabled):not([aria-disabled="true"]) {
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .event-poster:active:is(a, button, summary, [role="button"]):not(:disabled):not([aria-disabled="true"]) {
     transform: none;
   }
 }
@@ -2907,6 +3023,48 @@ button:disabled, [aria-disabled="true"] {
   text-wrap: balance;
 }
 
+/* record (tier 5): Your own record on the Events tab, as two or three small tiles side by side: how often you rated a group Great, how many people you met at one, how many times you went to the one you keep going back to. Each tile is a count of something you did, with the group's name under it. Never a score. */
+.record {
+  display: flex;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-5);
+}
+.record__item {
+  background: var(--color-surface-panel);
+  border-radius: var(--radius-large);
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-4) var(--space-3);
+}
+.record__value {
+  font-size: var(--type-size-figure);
+  font-weight: var(--type-weight-black);
+  line-height: var(--type-line_height-none);
+  letter-spacing: var(--type-letter_spacing-tight);
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.record__label {
+  font-size: var(--type-size-xs);
+  font-weight: var(--type-weight-bold);
+  line-height: var(--type-line_height-snug);
+  margin: 0;
+}
+.record__meta {
+  font-size: var(--type-size-xs);
+  font-weight: var(--type-weight-regular);
+  line-height: var(--type-line_height-snug);
+  margin: 0;
+  color: var(--color-text-secondary);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
 /* reply-banner (tier 5): The messages part of Home's action inbox: a banner that runs edge to edge, says people are waiting on an answer, and holds one reply card for each of them in a row you scroll sideways. */
 .reply-banner {
   background: var(--color-surface-marked);
@@ -3191,6 +3349,20 @@ button:disabled, [aria-disabled="true"] {
   .swipe-card__more {
     transition: none;
   }
+}
+
+/* event-shelf (tier 6): The events you are booked for, as one row of event posters you scroll sideways. It sits with the people shelves: the same row, a wider card, so the next event peeks in. */
+.event-shelf {
+  display: flex;
+  gap: var(--space-3);
+  margin: 0 calc(var(--space-5) * -1) var(--space-5);
+  padding: var(--space-1) var(--space-5);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.event-shelf > * {
+  flex: none;
+  width: min(var(--size-card-landscape), var(--size-card-min));
 }
 
 /* has-nav (tier 6): The soft colour glow behind the top of a screen, taken from Disney's home screen. This is the app's one signature move. */

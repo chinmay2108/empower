@@ -2,9 +2,12 @@
   "className": "event-card",
   "uses": [
     "event-art",
-    "tag"
+    "tag",
+    "faces",
+    "avatar",
+    "info"
   ],
-  "purpose": "An event in a grid: artwork first, then title and when, like Disney's wide cards.",
+  "purpose": "An event in a grid: artwork first, then title and when, like Disney's wide cards. A recommended event adds a foot under the link: who you know is going, and an info badge that says why it was picked.",
   "interaction": {
     "__link": "card"
   },
@@ -39,6 +42,24 @@
     "meta": {
       "margin": "0",
       "color": "{color.text.secondary}"
+    },
+    "foot": {
+      "display": "flex",
+      "align-items": "center",
+      "justify-content": "space-between",
+      "gap": "{space.2}",
+      "min-height": "{size.touch_target}",
+      "margin": "{space.1} 0 0",
+      "color": "{color.text.secondary}",
+      "& .info__btn": {
+        "width": "{size.icon.lg}",
+        "height": "{size.icon.lg}"
+      }
+    },
+    "going": {
+      "display": "flex",
+      "align-items": "center",
+      "min-width": "0"
     }
   },
   "surface": {
@@ -46,8 +67,12 @@
   },
   "text": {
     "__title": "heading",
-    "__meta": "meta"
+    "__meta": "meta",
+    "__foot": "meta"
   },
   "example": "<article class=\"event-card\"><a class=\"event-card__link\" href=\"#\"><div class=\"event-card__media\"><img class=\"event-art\" src=\"../img/trivia.jpg\" alt=\"\" draggable=\"false\"><span class=\"tag\">Going</span></div><h2 class=\"event-card__title\">Thursday Trivia at Farm.One</h2><p class=\"event-card__meta\">Thu, Nov 26 · 7pm</p></a></article>",
-  "frame": "block"
+  "frame": "block",
+  "examples": {
+    "__foot": "<article class=\"event-card\"><a class=\"event-card__link\" href=\"#\"><div class=\"event-card__media\"><img class=\"event-art\" src=\"../img/games.jpg\" alt=\"\" draggable=\"false\"></div><h2 class=\"event-card__title\">Learn &amp; Play Board Games</h2><p class=\"event-card__meta\">Thu, Nov 26 · 7pm · Next Move Cafe</p></a><div class=\"event-card__foot\"><span class=\"event-card__going\"><span class=\"faces\"><img class=\"avatar avatar--sm avatar--photo\" src=\"../img/people/u011.jpg\" alt=\"\"><img class=\"avatar avatar--sm avatar--photo\" src=\"../img/people/u012.jpg\" alt=\"\"></span>Jada and Aaron are going</span><span class=\"info\"><button type=\"button\" class=\"info__btn\" aria-label=\"Why this event?\" aria-expanded=\"false\" aria-describedby=\"info-card-demo\">?</button><span class=\"info__tip\" role=\"tooltip\" id=\"info-card-demo\">Recommended because Jada's going, and it fits a time you're free.</span></span></div></article>"
+  }
 }

@@ -111,7 +111,7 @@
   function actions() {
     if (state.step > TOTAL_STEPS - 1 + 1) return "";
     if (state.step === TOTAL_STEPS) {
-      return footer('<a class="btn" href="events.html">See this week\'s picks</a>');
+      return footer('<a class="btn" href="events.html?view=picks">See this week\'s picks</a>');
     }
     var label = state.step === 0 ? "Get started" : state.step === TOTAL_STEPS - 1 ? (editing ? "Save" : "Finish") : "Continue";
     var back = state.step > (editing ? 1 : 0) ? '<button type="button" class="btn btn--secondary" data-action="back">Back</button>' : "";
