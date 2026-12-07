@@ -310,7 +310,7 @@ Cards are links inside the agent's message: an event card links to an `.html` pa
 
 ## Nova: the in-app assistant
 
-Nova is supportive, not directive: it puts facts in front of the user and lets them decide. These lookups in `js/nova.js` (pure, tested in `tests/nova.test.js`) never rank, score or recommend. `snap` is the user's saved data as the store returns it: `{ profile, commitments, reflections, connections, messages, meetups, favorites, hostedEvents }`; missing lists count as empty. They are the facts the agent (`Empower.agent`, above) answers from; a page that uses the agent loads `js/nova.js` just before `js/agent.js`.
+Nova coaches, rather than commands: it warmly encourages users to keep their signed-up sessions, accepts their decision and never ranks events. The nova function's `persona.js` provides the verbatim persona and coaching knowledge blocks used by `prompt.js`; both model requests use temperature 0.7. These lookups in `js/nova.js` (pure, tested in `tests/nova.test.js`) never rank, score or recommend. `snap` is the user's saved data as the store returns it: `{ profile, commitments, reflections, connections, messages, meetups, favorites, hostedEvents }`; missing lists count as empty. They are the facts the agent (`Empower.agent`, above) answers from; a page that uses the agent loads `js/nova.js` just before `js/agent.js`.
 
 | Call | Returns |
 | --- | --- |

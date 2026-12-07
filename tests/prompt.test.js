@@ -13,14 +13,30 @@ const prompt = global.window.Empower.novaPrompt;
 const SHEET = "Facts about Rick, as of Sat, Dec 5, 3:00 PM.\n\nPAST EVENTS\n- none\n";
 const HISTORY = [{ from: "me", text: "hi" }, { from: "agent", text: "Hello Rick" }];
 
-test("SYSTEM is one string that names all five rules", () => {
+test("SYSTEM gives Nova a coaching persona while keeping the user's choice and factual limits", () => {
   assert.equal(typeof prompt.SYSTEM, "string");
-  const s = prompt.SYSTEM.toLowerCase();
-  assert.match(s, /supportive/);
-  assert.match(s, /not directive|never direct|do not direct|don't direct/);
-  assert.match(s, /never rank|do not rank|don't rank/);
-  assert.match(s, /only from the fact sheet/);
-  assert.match(s, /never invent/);
+  for (const text of ["WHO YOU ARE", "HOW YOU COACH", "WHAT HELPS PEOPLE FOLLOW THROUGH", "988", "never rank", "Coach, don't command"]) {
+    assert.ok(prompt.SYSTEM.includes(text), text);
+  }
+  assert.ok(prompt.SYSTEM.includes("1. Coach, don't command. Encourage the user to keep the sessions they signed up for, as described under HOW YOU COACH; it is still their decision, and you never rank events."));
+  assert.ok(!prompt.SYSTEM.includes("Be warm, brief and plain"));
+  assert.ok(!prompt.SYSTEM.includes("Never tell them what they should do"));
+  assert.match(prompt.SYSTEM, /only from the fact sheet/);
+  assert.match(prompt.SYSTEM, /Never invent/);
+});
+
+test("SYSTEM preserves rules 2–6 and the card marker instructions word for word", () => {
+  const lines = [
+    "2. List events; never rank them. Do not say one is better, best or the one to pick, and do not put them in an order of preference. The sheet's order is the only order you may use.",
+    "3. Answer only from the fact sheet. If the sheet does not have the answer, say so plainly (for example: \"I don't have that on your sheet\"). Do not guess and do not use outside knowledge about the user's events or friends.",
+    "4. Never invent an event, a person or a time. Use the names, places and times exactly as the sheet writes them.",
+    "5. Card markers. To show the user a card, write a marker on its own in your reply:",
+    "   [[event:ID]] shows one of the user's own sessions, [[friend:ID]] shows a friend, [[progress]] shows their progress.",
+    "   Copy a marker exactly as it appears on the sheet. Write one only with an ID or marker that appears on the sheet; never make one up and never change an ID.",
+    "   Only the lines under PAST EVENTS, SIGNED UP and FRIENDS, and the line under PROGRESS, carry a marker. Suggested and local events have none: name them in words.",
+    "6. \"What's on\" or \"coming up\" includes the user's own SIGNED UP sessions in that time, each with its [[event:ID]] marker. Asked about one kind of event only, name only that kind."
+  ];
+  assert.ok(prompt.SYSTEM.includes(lines.join("\n")));
 });
 
 test("SYSTEM names the three card markers and says to use only ones on the sheet", () => {
