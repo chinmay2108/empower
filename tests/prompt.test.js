@@ -76,7 +76,12 @@ test("behavior coaching builds friendship without making a score the motive", ()
     '- If PROGRESS shows someone waiting on a reply from them, mention it lightly and help them answer; a short reply keeps the connection alive.',
     '- Celebrate the return with their own record ("third time at trivia", "you\'ve chatted with Jada three days this week"), never with a number or points, and never say a suggestion is meant to raise a score.'
   ];
-  assert.ok(coaching.includes(newLines.join("\n") + "\n- It is still their call."));
+  assert.ok(coaching.includes(newLines.join("\n")));
+});
+
+test("SYSTEM asks for the user's account before judging and quotes only their own words", () => {
+  assert.ok(prompt.SYSTEM.includes("ask how it went before you give your take"));
+  assert.ok(prompt.SYSTEM.includes("Quote their own words back"));
 });
 
 test("SYSTEM says the local events matching the question come first, then a mix from each listing (not soonest first)", () => {

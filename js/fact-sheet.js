@@ -126,15 +126,24 @@ Empower.factSheet = (function () {
      first. Status is the app's effective status: an unmarked one past its
      check-in window counts as missed, as in the show-up score. */
   function pastEvents(rules, snap, byGroup, now) {
-    var rating = {};
-    snap.reflections.forEach(function (r) { rating[r.commitmentId] = r.enjoyed; });
+    var reflections = {};
+    snap.reflections.forEach(function (r) { reflections[r.commitmentId] = r; });
     return snap.commitments.filter(function (c) { return ms(c.startsAt) <= now.getTime(); })
       .sort(function (a, b) { return earlier(b.startsAt, b.id, a.startsAt, a.id); })
       .map(function (c) {
         var status = rules.logic.effectiveStatus(c, byGroup[c.groupId] || { durationMin: 60 }, now);
         var title = groupName(byGroup, c.groupId);
         var parts = [when(c.startsAt), title, STATUS_TEXT[status] || clean(status)];
-        if (RATINGS[rating[c.id]]) parts.push("rated " + RATINGS[rating[c.id]]);
+        var reflection = reflections[c.id];
+        if (reflection) {
+          if (RATINGS[reflection.enjoyed]) parts.push("rated " + RATINGS[reflection.enjoyed]);
+          if (reflection.talkedToSomeone === true) parts.push("talked to someone");
+          else if (reflection.talkedToSomeone === false) parts.push("didn't talk to anyone");
+          if (reflection.wouldReturn === true) parts.push("would go back");
+          else if (reflection.wouldReturn === false) parts.push("wouldn't go back");
+          var note = clean(reflection.note);
+          if (note) parts.push("their note: " + JSON.stringify(note.length > 200 ? note.slice(0, 199) + "…" : note));
+        }
         return {
           item: { id: c.id, title: title, sessionId: c.sessionId, groupId: c.groupId, status: status },
           line: "- " + parts.join(" · ") + " [[event:" + c.id + "]]"

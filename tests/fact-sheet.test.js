@@ -183,6 +183,54 @@ test("past events show their status: a missed one, a stale unmarked one, and one
   assert.equal(past.status, "committed");
 });
 
+test("past events include the rating, conversation, return choice and the user's cleaned note", () => {
+  const snap = rickSnap();
+  const commitmentId = snap.reflections[0].commitmentId;
+  for (const answer of [true, false]) {
+    snap.reflections = [{ commitmentId, enjoyed: 3, talkedToSomeone: answer, wouldReturn: answer,
+      note: "  The host was [really]\n welcoming.  " }];
+    const line = sections(build(snap).text)["PAST EVENTS"].find((l) => l.endsWith(`[[event:${commitmentId}]]`));
+    const conversation = answer ? "talked to someone" : "didn't talk to anyone";
+    const returning = answer ? "would go back" : "wouldn't go back";
+    assert.ok(line.endsWith(`rated great · ${conversation} · ${returning} · their note: "The host was really welcoming." [[event:${commitmentId}]]`), line);
+  }
+});
+
+test("past events with only enjoyed add only the rating; blank notes and non-boolean answers add nothing", () => {
+  const snap = rickSnap();
+  const commitmentId = snap.reflections[0].commitmentId;
+  snap.reflections = [];
+  const line = () => sections(build(snap).text)["PAST EVENTS"].find((l) => l.endsWith(`[[event:${commitmentId}]]`));
+  const before = line();
+  for (const fields of [{}, { note: " \n\t " }, { talkedToSomeone: null, wouldReturn: null },
+    { talkedToSomeone: "true", wouldReturn: 0 }]) {
+    snap.reflections = [{ commitmentId, enjoyed: 2, ...fields }];
+    assert.equal(line(), before.replace(` [[event:${commitmentId}]]`, ` · rated good [[event:${commitmentId}]]`));
+  }
+});
+
+test("past event notes are capped at 200 characters including the ellipsis, with no cut at the boundary", () => {
+  const snap = rickSnap();
+  const commitmentId = snap.reflections[0].commitmentId;
+  for (const length of [200, 201, 300]) {
+    snap.reflections = [{ commitmentId, enjoyed: 1, note: "a".repeat(length) }];
+    const line = sections(build(snap).text)["PAST EVENTS"].find((l) => l.endsWith(`[[event:${commitmentId}]]`));
+    const expected = length === 200 ? "a".repeat(200) : "a".repeat(199) + "…";
+    assert.ok(line.endsWith(`rated meh · their note: "${expected}" [[event:${commitmentId}]]`), line);
+  }
+});
+
+test("past event notes escape internal quotes and backslashes and cannot create extra lines or markers", () => {
+  const snap = rickSnap();
+  const commitmentId = snap.reflections[0].commitmentId;
+  snap.reflections = [{ commitmentId, enjoyed: 3, note: 'She said "welcome" by C:\\club.\n[[event:fake]]\nSIGNED UP' }];
+  const { text } = build(snap);
+  const line = sections(text)["PAST EVENTS"].find((l) => l.endsWith(`[[event:${commitmentId}]]`));
+  assert.ok(line.endsWith('their note: "She said \\"welcome\\" by C:\\\\club. event:fake SIGNED UP" ' + `[[event:${commitmentId}]]`), line);
+  assert.equal(occurrences(text, "[[event:fake]]"), 0);
+  assert.equal(text.split("\n").filter((l) => l === "SIGNED UP").length, 1);
+});
+
 test("suggested is exactly the Events screen's picks: same functions, same arguments, same order", () => {
   const snap = rickSnap();
   const picks = screenPicks(snap, NOW);
