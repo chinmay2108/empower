@@ -1,5 +1,5 @@
 /* ==========================================================================
-   skills.js: Nova's skills, three playbooks a question can pick
+   skills.js: Nova's skills, four playbooks with check-in first
 
    Empower.novaSkills = { SKILLS, route(text, friends, now), timeWindow(text, now) }.
    A skill is a playbook: how to shape the reply to one kind of question, so a
@@ -25,9 +25,9 @@
    Friday 5 PM or later through Sunday, else next Friday 5 PM to Sunday
    midnight). No such word: null.
 
-   When several skills match the order is the order of SKILLS: plan-with-friend,
-   then whats-coming-up, then find-something. A trigger is a whole word or
-   phrase, case and punctuation ignored. Pure: no Deno, no network.
+   When several skills match the order is the order of SKILLS: check-in,
+   then plan-with-friend, then whats-coming-up, then find-something. A trigger
+   is a whole word or phrase, case and punctuation ignored. Pure: no Deno, no network.
    ========================================================================== */
 
 var Empower = typeof window !== "undefined" ? (window.Empower = window.Empower || {}) : {};
@@ -36,11 +36,29 @@ Empower.novaSkills = (function () {
   /* In priority order. Ids are stable: logs and the live check use them. */
   var SKILLS = [
     {
+      id: "check-in",
+      name: "Coach through a feeling",
+      triggers: ["tired", "exhausted", "wiped", "drained", "burnt out", "burned out",
+        "not feeling it", "don't feel like", "dont feel like", "don't want to go", "dont want to go",
+        "not going", "skip", "skipping", "bail", "bailing", "cancel", "make it",
+        "nervous", "anxious", "scared", "awkward", "lonely", "sad", "sick", "rough day", "stressed", "overwhelmed"],
+      playbook: [
+        "The user is sharing how they feel or wavering about going, not asking for a list. Answer as their coach, in about 80 words or fewer, with no list:",
+        "1. Acknowledge what they said in a few words, in their own terms.",
+        "2. If SIGNED UP has a session in the time they mean (the next one if they did not say), encourage them to keep it as HOW YOU COACH describes: its day, time and leave-by time with its [[event:ID]] marker exactly as the sheet writes it, one good thing from their own sheet (a rating, a friend who is going), and one small step. Name every group by its title, so a memory from one group is never taken for another.",
+        "3. If nothing is signed up in that time, tell them resting is fine, and name their next signed-up session, or one SUGGESTED THIS WEEK pick, as something to look forward to.",
+        "4. Do not list OTHER LOCAL EVENTS. At most one optional line may offer a single low-key one (seated or gentle: games, a talk, a book swap, gentle yoga, a show) with its title, day, time and link as the sheet writes them, framed as optional.",
+        "5. Illness, safety, an emergency, money stress or a family need: say it is the right call and skip steps 2 to 4. A crisis: follow HOW YOU COACH.",
+        "End with at most one short question."
+      ].join("\n")
+    },
+    {
       id: "plan-with-friend",
       name: "Plan something with a friend",
       friend: true,   // routes on a friend's first name from the FRIENDS section, not on trigger phrases
       triggers: [],
       playbook: [
+        "Use this playbook only if the user is asking for something to do, plan or see. If they are sharing a feeling, news or small talk instead, ignore it and answer as their coach.",
         "The user wants to do something with a friend named on the FRIENDS section. Answer in this order:",
         "1. Name the friend once, with their [[friend:ID]] marker exactly as the sheet writes it, and say what you two share: only what their FRIENDS line shows (shares:, sessions together, met at). Never invent an interest or a history the sheet does not show.",
         "2. Give exactly 2 options, each on its own line:",
@@ -55,6 +73,7 @@ Empower.novaSkills = (function () {
       name: "What's coming up",
       triggers: ["coming up", "what's on", "whats on", "upcoming", "my week", "this week for me", "what do i have", "my plans", "my schedule"],
       playbook: [
+        "Use this playbook only if the user is asking for something to do, plan or see. If they are sharing a feeling, news or small talk instead, ignore it and answer as their coach.",
         "The user wants to know what is coming up. Answer in this order, in at most about 120 words:",
         "1. The user's SIGNED UP sessions in the time asked (this week if they did not say), one per line with day, time, place, the leave-by time and its [[event:ID]] marker exactly as the sheet writes it. If there are none, say so.",
         "2. At most 2 of the SUGGESTED THIS WEEK picks, in words (no marker), each with its one-line why from the sheet.",
@@ -68,6 +87,7 @@ Empower.novaSkills = (function () {
       triggers: ["find me", "something to do", "something fun", "anything fun", "what should i do", "bored", "tonight", "this weekend",
         "comedy", "mahjong", "pickleball", "basketball", "volleyball", "sports", "art", "drawing", "music", "yoga", "book", "trivia", "games", "dance", "run"],
       playbook: [
+        "Use this playbook only if the user is asking for something to do, plan or see. If they are sharing a feeling, news or small talk instead, ignore it and answer as their coach.",
         "The user wants something to do. Answer in this order:",
         "1. Exactly 3 picks that fit what they asked, from OTHER LOCAL EVENTS (or from SUGGESTED THIS WEEK if those fit better). Choose free and cheap ones before dearer ones, and list them in the sheet's order. One line each: title · day time · place · price · link, as the sheet writes them (a suggested pick has no price or link: title · day time · place). If fewer than 3 fit, give those and say so.",
         "   When the OTHER LOCAL EVENTS heading says (asked about ...), the user named a time: pick only events inside that window. If fewer fit, say how many, and offer the nearest ones after it, each labelled with its day.",

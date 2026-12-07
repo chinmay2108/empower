@@ -26,8 +26,9 @@ const DEMO = [
   ["find-something", ["Find me something fun and cheap to do this weekend.", "I'm bored, what should I do tonight?", "Any good comedy shows around?"]]
 ];
 
-test("SKILLS is data: three stable ids, each with a name, triggers (or the friend rule) and a playbook", () => {
-  assert.deepEqual(skills.SKILLS.map((s) => s.id).sort(), ["find-something", "plan-with-friend", "whats-coming-up"]);
+test("SKILLS is data: four stable ids, each with a name, triggers (or the friend rule) and a playbook", () => {
+  assert.deepEqual(skills.SKILLS.map((s) => s.id).sort(), ["check-in", "find-something", "plan-with-friend", "whats-coming-up"]);
+  assert.equal(skills.SKILLS[0].id, "check-in");
   skills.SKILLS.forEach((s) => {
     assert.ok(typeof s.name === "string" && s.name.length > 0, s.id);
     assert.ok(typeof s.playbook === "string" && s.playbook.length > 40, s.id);
@@ -48,6 +49,25 @@ for (const [want, phrases] of DEMO) {
     });
   }
 }
+
+for (const phrase of [
+  "ugh I'm so tired, I don't think I'm going to make it tonight",
+  "can't make it tonight, I'm sick",
+  "I'm nervous about seeing Jada tomorrow",
+  "too tired for choir tomorrow",
+  "honestly I'm kind of nervous, I don't really know anyone there",
+  "trivia felt awkward last week"
+]) {
+  test("check-in takes priority: " + JSON.stringify(phrase), () => {
+    assert.equal(id(phrase), "check-in");
+  });
+}
+
+test("event playbooks defer to coaching when the user is not asking for plans", () => {
+  ["plan-with-friend", "whats-coming-up", "find-something"].forEach((sid) => {
+    assert.ok(skills.SKILLS.find((s) => s.id === sid).playbook.startsWith("Use this playbook only if the user is asking"), sid);
+  });
+});
 
 test("no match: no skill, and null (not an empty skill)", () => {
   assert.equal(skills.route("Tell me a joke", FRIENDS), null);
