@@ -84,7 +84,7 @@ Empower.novaModel = (function () {
 
   function present(v) { return typeof v === "string" && v.length > 0; }
 
-  function requestBody(provider, messages) {
+  function requestBody(provider, messages, options) {
     var p = PROVIDERS[provider];
     if (!p) throw new Error("novaModel.requestBody: provider must be \"qwen\" or \"deepseek\".");
     // OpenRouter streaming probe 2026-12-07, reasoning off, three runs each:
@@ -92,7 +92,12 @@ Empower.novaModel = (function () {
     // called 3/3, no tool on small talk 3/3; tool round trip first text at 1515 ms.
     // DeepSeek V4 Flash also passed the tool cases. The harness's fixed thinking lines still lead.
     // Temperature 0.7 gives the coaching voice more conversational variety.
-    return { model: p.model, messages: messages, stream: true, max_tokens: MAX_TOKENS, temperature: TEMPERATURE, reasoning: { enabled: false } };
+    var body = { model: p.model, messages: messages, stream: true, max_tokens: MAX_TOKENS, temperature: TEMPERATURE, reasoning: { enabled: false } };
+    if (options && options.tools) {
+      body.tools = options.tools;
+      body.tool_choice = options.tool_choice || "auto";
+    }
+    return body;
   }
 
   function headers(key) {
@@ -105,7 +110,7 @@ Empower.novaModel = (function () {
   }
 
   /* One SSE data payload: { events: [{kind, text}], finished, finish }. */
-  function readChunk(provider, payload) {
+  function readChunk(provider, payload, tools) {
     var obj;
     try { obj = JSON.parse(payload); } catch (e) { throw badStream(provider, "a data line that is not JSON"); }
     if (!obj || typeof obj !== "object" || !Array.isArray(obj.choices)) throw badStream(provider, "a data line with no choices");
@@ -116,6 +121,7 @@ Empower.novaModel = (function () {
         var thought = typeof d.reasoning_content === "string" && d.reasoning_content ? d.reasoning_content : d.reasoning;
         if (typeof thought === "string" && thought) out.events.push({ kind: "thinking", text: thought });
         if (typeof d.content === "string" && d.content) out.events.push({ kind: "text", text: d.content });
+        if (tools && Array.isArray(d.tool_calls)) out.events.push({ kind: "tool_delta", calls: d.tool_calls });
       }
       if (c && c.finish_reason) { out.finished = true; out.finish = finishReason(c.finish_reason); }
     });
@@ -125,7 +131,7 @@ Empower.novaModel = (function () {
   /* One provider's try. Yields its events; throws a Miss when it failed before
      any delta, an Empty when it finished with thinking and no text, or a
      NovaModelError when it failed after a delta or must not be retried. */
-  async function* attempt(provider, messages, deps) {
+  async function* attempt(provider, messages, deps, options) {
     var p = PROVIDERS[provider];
     var timer = null;
     var expired = false;
@@ -144,7 +150,7 @@ Empower.novaModel = (function () {
     try {
       var response;
       try {
-        var init = { method: "POST", headers: headers(deps.env[p.secret]), body: JSON.stringify(requestBody(provider, messages)) };
+        var init = { method: "POST", headers: headers(deps.env[p.secret]), body: JSON.stringify(requestBody(provider, messages, options)) };
         if (controller) init.signal = controller.signal;
         response = await within(Promise.resolve().then(function () { return deps.fetch(p.url, init); }));
       } catch (e) {
@@ -160,6 +166,7 @@ Empower.novaModel = (function () {
       var gotText = false;
       var finished = false;
       var finish = null;
+      var calls = [];
       for (;;) {
         var step;
         try {
@@ -178,11 +185,23 @@ Empower.novaModel = (function () {
           var payload = lines[i].slice(5).trim();
           if (payload === "[DONE]") { finished = true; continue; }
           if (!payload) continue;
-          var chunk = readChunk(provider, payload);
+          var chunk = readChunk(provider, payload, options && options.tools);
           if (chunk.finished) finished = true;
           if (chunk.finish) finish = chunk.finish;
           for (var k = 0; k < chunk.events.length; k++) {
             if (!gotDelta) { gotDelta = true; deps.clearTimeout(timer); }
+            if (chunk.events[k].kind === "tool_delta") {
+              chunk.events[k].calls.forEach(function (part) {
+                if (!Number.isInteger(part.index) || part.index < 0) throw badStream(provider, "a tool call without an index");
+                var call = calls[part.index] || (calls[part.index] = { id: "", name: "", arguments: "" });
+                if (typeof part.id === "string") call.id += part.id;
+                if (part.function) {
+                  if (typeof part.function.name === "string") call.name += part.function.name;
+                  if (typeof part.function.arguments === "string") call.arguments += part.function.arguments;
+                }
+              });
+              continue;
+            }
             if (chunk.events[k].kind === "text") gotText = true;
             yield chunk.events[k];
           }
@@ -191,7 +210,13 @@ Empower.novaModel = (function () {
       }
       if (!gotDelta) throw badStream(provider, "it ended with no reply");
       if (!finished) throw badStream(provider, "it ended before the reply was finished");
-      if (!gotText) throw new Empty(provider, finish);
+      if (finish === "tool_calls" && options && options.tools) {
+        var completeCalls = calls.filter(Boolean);
+        if (!completeCalls.length || completeCalls.some(function (call) { return !call.id || !call.name; })) {
+          throw badStream(provider, "an incomplete tool call");
+        }
+        yield { kind: "tool_calls", calls: completeCalls };
+      } else if (!gotText) throw new Empty(provider, finish);
       yield { kind: "done", provider: provider, model: p.model, finish: finish };
     } finally {
       deps.clearTimeout(timer);
@@ -216,9 +241,20 @@ Empower.novaModel = (function () {
       : last.said() + ". The primary model was not available (" + first.describe() + ").";
     return new NovaModelError("no_reply", message, "Ask again, or ask a shorter question.");
   }
+  // Native Deno functions cannot be called as properties of a dependency object.
+  function runtimeDeps(deps) {
+    var fetcher = deps.fetch, setT = deps.setTimeout, clearT = deps.clearTimeout;
+    return Object.assign({}, deps, {
+      fetch: function (url, init) { return fetcher.call(undefined, url, init); },
+      setTimeout: function (fn, ms) { return setT.call(undefined, fn, ms); },
+      clearTimeout: function (timer) { return clearT.call(undefined, timer); }
+    });
+  }
+
 
   async function* stream(request, deps) {
     checkCall(request, deps);
+    deps = runtimeDeps(deps);
     var messages = request.messages;
     if (!present(deps.env.OPENROUTER_API_KEY)) {
       throw new NovaModelError("not_configured", "OPENROUTER_API_KEY is not set, so there is no model to call.",
@@ -227,7 +263,7 @@ Empower.novaModel = (function () {
 
     var first;   // how the primary failed
     try {
-      yield* attempt("qwen", messages, deps);
+      yield* attempt("qwen", messages, deps, request);
       return;
     } catch (e) {
       if (!(e instanceof Miss)) throw e;
@@ -237,7 +273,7 @@ Empower.novaModel = (function () {
 
     if (first instanceof Empty) yield { kind: "thinking", text: BACKUP_LINE };
     try {
-      for await (var event of attempt("deepseek", messages, deps)) {
+      for await (var event of attempt("deepseek", messages, deps, request)) {
         if (event.kind === "done") event = { kind: "done", provider: event.provider, model: event.model, finish: event.finish, primary_failed: primaryFailed };
         yield event;
       }
@@ -252,6 +288,7 @@ Empower.novaModel = (function () {
   /* Background notes need one bounded JSON response, not a token stream. */
   async function complete(request, deps) {
     checkCall(request, deps);
+    deps = runtimeDeps(deps);
     if (!present(deps.env.OPENROUTER_API_KEY)) {
       throw new NovaModelError("not_configured", "OPENROUTER_API_KEY is not set, so there is no model to call.",
         "Set the function secret OPENROUTER_API_KEY, then retry.");

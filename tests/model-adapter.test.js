@@ -554,3 +554,60 @@ test("complete times out fetch and JSON parsing per provider using fake timers",
     assert.ok(deps.timers.every(t => t.cleared));
   }
 });
+
+const TOOL_DEFS = [{ type: "function", function: { name: "get_past_events",
+  parameters: { type: "object", properties: {}, additionalProperties: false } } }];
+const TOOL_STREAM = sse(
+  chunk({ content: "Let me check. " }),
+  chunk({ tool_calls: [{ index: 1, id: "call_b", function: { name: "get_pro", arguments: "{" } },
+    { index: 0, id: "call_a", function: { name: "get_past_", arguments: '{"lim' } }] }),
+  chunk({ tool_calls: [{ index: 0, function: { name: "events", arguments: 'it":2}' } },
+    { index: 1, function: { name: "gress", arguments: "}" } }] }),
+  chunk({}, { finish_reason: "tool_calls" }), DONE);
+
+test("tools: streamed calls accumulate by index, keep text and precede done", async () => {
+  const deps = makeDeps(BOTH, [ok(TOOL_STREAM)]);
+  const result = await collect(model.stream({ messages: MESSAGES, tools: TOOL_DEFS }, deps));
+  assert.equal(result.error, null);
+  assert.deepEqual(result.events, [
+    { kind: "text", text: "Let me check. " },
+    { kind: "tool_calls", calls: [
+      { id: "call_a", name: "get_past_events", arguments: '{"limit":2}' },
+      { id: "call_b", name: "get_progress", arguments: "{}" }
+    ] },
+    { kind: "done", provider: "qwen", model: QWEN, finish: "tool_calls" }
+  ]);
+  assert.deepEqual(deps.calls[0].body.tools, TOOL_DEFS);
+  assert.equal(deps.calls[0].body.tool_choice, "auto");
+});
+
+test("tools: a tool-only backup is a valid reply, and forced none reaches both providers", async () => {
+  const raw = sse(chunk({ tool_calls: [{ index: 0, id: "c", function: { name: "get_progress", arguments: "{}" } }] }),
+    chunk({}, { finish_reason: "tool_calls" }), DONE);
+  for (const tool_choice of [undefined, "none"]) {
+    const deps = makeDeps(BOTH, [() => respond(429, "busy"), ok(raw)]);
+    const result = await collect(model.stream({ messages: MESSAGES, tools: TOOL_DEFS, tool_choice }, deps));
+    assert.equal(result.error, null);
+    assert.deepEqual(result.events[0], { kind: "tool_calls", calls: [{ id: "c", name: "get_progress", arguments: "{}" }] });
+    assert.equal(result.events.at(-1).provider, "deepseek");
+    assert.equal(result.events.at(-1).primary_failed, "status 429");
+    for (const call of deps.calls) {
+      assert.deepEqual(call.body.tools, TOOL_DEFS);
+      assert.equal(call.body.tool_choice, tool_choice || "auto");
+    }
+  }
+});
+
+test("adapter calls injected runtime functions unbound for both streaming and completion", async () => {
+  const unbound = real => function () {
+    "use strict";
+    assert.equal(this, undefined);
+    return real(...arguments);
+  };
+  for (const complete of [false, true]) {
+    const deps = makeDeps(BOTH, [complete ? completed("notes") : ok(TOOL_STREAM)]);
+    for (const key of ["fetch", "setTimeout", "clearTimeout"]) deps[key] = unbound(deps[key]);
+    if (complete) assert.equal((await model.complete({ messages: MESSAGES }, deps)).text, "notes");
+    else assert.equal((await collect(model.stream({ messages: MESSAGES, tools: TOOL_DEFS }, deps))).error, null);
+  }
+});
