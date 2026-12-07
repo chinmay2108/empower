@@ -74,10 +74,11 @@ Empower.ui = (function () {
       'aria-hidden="true">' + ICONS[key] + "</svg>";
   }
 
-  /* actionIcon(key): the picture inside an icon-only small button. Keys: "message", "me". */
+  /* actionIcon(key): the picture inside an icon-only small button. Keys: "message", "me", "nova". */
   var ACTION_ICONS = {
     message: '<path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-9l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/>',
-    me: ICONS.me
+    me: ICONS.me,
+    nova: ICONS.agent
   };
   function actionIcon(key) {
     return '<svg class="mini-btn__icon" viewBox="0 0 24 24" aria-hidden="true">' + ACTION_ICONS[key] + "</svg>";

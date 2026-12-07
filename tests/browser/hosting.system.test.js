@@ -121,7 +121,7 @@ test("Rick hosts an event, sees replies, edits it, checks in who came, and cance
     assert.ok(saved.meetups <= marked - markedFresh, "at most one meetup per person already known");
 
     // People: someone met there who matches shows "Met at <b>Games</b> night" as text
-    await page.goto(pageUrl("people.html"));
+    await page.goto(pageUrl("people.html", "?view=all"));
     const metHere = await page.evaluate((eid) => {
       const p = Empower.people;
       const profile = Empower.store.getProfile();

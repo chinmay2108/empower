@@ -1,9 +1,10 @@
 {
   "className": "people-row",
   "uses": [
-    "avatar"
+    "avatar",
+    "tag"
   ],
-  "purpose": "A person as a row: a square photo, their name, one line of why they are here, and an action. As a link the whole row opens them (the agent's friend card, the pinned Nova row on People).",
+  "purpose": "A person as a row: a square photo, their name, one line of why they are here, and an action. As a link the whole row opens them (the agent's friend card). The chat kind is one conversation in the chat list on People: the last message on one line, with the time on the right and a tag when their question has waited over two days.",
   "base": {
     "display": "grid",
     "grid-template-columns": "auto 1fr auto",
@@ -35,6 +36,14 @@
     "meta": {
       "margin": "0",
       "color": "{color.text.secondary}"
+    },
+    "aside": {
+      "display": "flex",
+      "flex-direction": "column",
+      "align-items": "flex-end",
+      "gap": "{space.1}",
+      "color": "{color.text.secondary}",
+      "white-space": "nowrap"
     }
   },
   "surface": {
@@ -43,11 +52,27 @@
   "text": {
     "base & .avatar": "glyph-lg",
     "__name": "subheading",
-    "__meta": "meta"
+    "__meta": "meta",
+    "__aside": "caption"
   },
   "example": "<a class=\"people-row\" href=\"#\"><img class=\"avatar avatar--photo\" src=\"../img/people/u016.jpg\" alt=\"\"><span class=\"people-row__body\"><span class=\"people-row__name\">Devon R.</span><span class=\"people-row__meta\">Met at Thursday Trivia at Farm.One</span></span></a>",
   "frame": "block",
   "interaction": {
     "base": "surface"
+  },
+  "variants": {
+    "kind": {
+      "chat": {
+        "& .people-row__meta": {
+          "display": "block",
+          "overflow": "hidden",
+          "text-overflow": "ellipsis",
+          "white-space": "nowrap"
+        }
+      }
+    }
+  },
+  "examples": {
+    "--chat": "<a class=\"people-row people-row--chat\" href=\"#\"><img class=\"avatar avatar--photo\" src=\"../img/people/u004.jpg\" alt=\"\"><span class=\"people-row__body\"><span class=\"people-row__name\">Maya K.</span><span class=\"people-row__meta\">Are you going Thursday? I can save you a seat.</span></span><span class=\"people-row__aside\"><span>Fri, Dec 4</span><span class=\"tag\">Waiting 3 days</span></span></a>"
   }
 }

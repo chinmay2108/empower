@@ -1,0 +1,17 @@
+{
+  "className": "people-tiles",
+  "uses": [
+    "people-tile"
+  ],
+  "purpose": "Your people as one row of round tiles you swipe sideways, at the top of People. It runs to the screen edge so the next face peeks in.",
+  "base": {
+    "display": "flex",
+    "gap": "{space.4}",
+    "margin": "{space.3} calc({space.5} * -1) 0",
+    "padding": "{space.1} {space.5} {space.2}",
+    "overflow-x": "auto",
+    "scrollbar-width": "none"
+  },
+  "example": "<div class=\"people-tiles\"><a class=\"people-tile\" href=\"#\"><img class=\"avatar avatar--lg avatar--photo\" src=\"../img/people/u004.jpg\" alt=\"\"><span class=\"people-tile__name\">Maya</span></a><a class=\"people-tile\" href=\"#\"><img class=\"avatar avatar--lg avatar--photo\" src=\"../img/people/u016.jpg\" alt=\"\"><span class=\"people-tile__name\">Devon</span></a><a class=\"people-tile\" href=\"#\"><img class=\"avatar avatar--lg avatar--photo\" src=\"../img/people/u009.jpg\" alt=\"\"><span class=\"people-tile__name\">Felix</span></a><a class=\"people-tile\" href=\"#\"><img class=\"avatar avatar--lg avatar--photo\" src=\"../img/people/u015.jpg\" alt=\"\"><span class=\"people-tile__name\">Jada</span></a></div>",
+  "frame": "block"
+}
