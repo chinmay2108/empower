@@ -405,29 +405,31 @@ test("the user's question reaches the fact sheet: a matching local event behind 
   assert.equal(other[0], "- nycparks:p1");
 });
 
-test("skills: the question picks a playbook, appended to the rules for that one call; nova.skill logs the id only", async () => {
+test("skills: every playbook rides along, the question's keyword match is a one-line hint; nova.skill logs the id only", async () => {
   const sys = async (text) => {
     const r = await call({ request: post({ text, history: [] }) });
     return { r, system: JSON.parse(modelCalls(r)[0].body).messages[0].content, skill: r.logs.filter((l) => l.name === "nova.skill") };
   };
   const coming = await sys("What's coming up for me this week?");
-  assert.ok(coming.system.startsWith(prompt.SYSTEM + "\n\nSKILL FOR THIS QUESTION: "));
-  assert.ok(coming.system.endsWith(skills.SKILLS.find((s) => s.id === "whats-coming-up").playbook));
+  assert.ok(coming.system.startsWith(prompt.SYSTEM + "\n\nYOUR SKILLS."));
+  skills.SKILLS.forEach((k) => assert.ok(coming.system.includes("SKILL: " + k.name + "\n" + k.playbook), k.id));
+  assert.ok(coming.system.endsWith("match the skill \"" + skills.SKILLS.find((s) => s.id === "whats-coming-up").name + "\". Use it if it fits the conversation; a skill already in progress comes first."));
   assert.deepEqual(coming.skill, [{ name: "nova.skill", details: { id: "whats-coming-up" } }]);
 
   const friend = RICK_SHEET.friends[0];
   const plan = await sys("I want to see " + friend.firstName + " \u2014 what should we go to together?");
-  assert.ok(plan.system.endsWith(skills.SKILLS.find((s) => s.id === "plan-with-friend").playbook));
+  assert.ok(plan.system.includes("match the skill \"" + skills.SKILLS.find((s) => s.id === "plan-with-friend").name + "\""));
   assert.deepEqual(plan.skill, [{ name: "nova.skill", details: { id: "plan-with-friend" } }]);
 
   const find = await sys("Find me something fun and cheap to do this weekend.");
   assert.deepEqual(find.skill, [{ name: "nova.skill", details: { id: "find-something" } }]);
 
-  // No match: today's messages byte for byte, and the log says "none" (no text in it).
+  // No match: every skill, no hint, and the log says "none" (no text in it).
   const none = await sys("Tell me a joke");
-  assert.equal(none.system, prompt.SYSTEM);
+  assert.ok(none.system.startsWith(prompt.SYSTEM + "\n\nYOUR SKILLS."));
+  assert.ok(!none.system.includes("match the skill"));
   assert.deepEqual(none.skill, [{ name: "nova.skill", details: { id: "none" } }]);
-  assert.deepEqual(JSON.parse(modelCalls(none.r)[0].body).messages, prompt.buildMessages({ sheet: RICK_SHEET.text, history: [], text: "Tell me a joke" }));
+  assert.deepEqual(JSON.parse(modelCalls(none.r)[0].body).messages, prompt.buildMessages({ sheet: RICK_SHEET.text, history: [], text: "Tell me a joke", skills: skills.SKILLS }));
   assert.ok(!JSON.stringify(none.skill).includes("joke"));
 });
 
@@ -488,7 +490,7 @@ test("memory stored transcript replaces body.history when present", async () => 
   const r = await call({ request: post({ text: QUESTION, history: [{ from: "me", text: "browser history" }] }), fetchOpts: {
     memoryRows: history.slice().reverse().map((r, i) => ({ id: 2 - i, user_id: USER_ID, role: r.from === "me" ? "user" : "assistant", text: r.text }))
   } });
-  assert.deepEqual(JSON.parse(modelCalls(r)[0].body).messages, prompt.buildMessages({ sheet: RICK_SHEET.text, history, text: QUESTION, skill: SKILL_OF(QUESTION) }));
+  assert.deepEqual(JSON.parse(modelCalls(r)[0].body).messages, prompt.buildMessages({ sheet: RICK_SHEET.text, history, text: QUESTION, skill: SKILL_OF(QUESTION), skills: skills.SKILLS }));
 });
 
 test("memory write failure preserves the full reply and logs only stage and status", async () => {
@@ -537,7 +539,7 @@ test("memory session and transcript failures fall back to browser history withou
       return json(200, []);
     } } });
     assert.equal(events(r.text).at(-1).event, "done");
-    assert.deepEqual(JSON.parse(modelCalls(r)[0].body).messages, prompt.buildMessages({ sheet: RICK_SHEET.text, history, text: QUESTION, skill: SKILL_OF(QUESTION) }));
+    assert.deepEqual(JSON.parse(modelCalls(r)[0].body).messages, prompt.buildMessages({ sheet: RICK_SHEET.text, history, text: QUESTION, skill: SKILL_OF(QUESTION), skills: skills.SKILLS }));
     assert.ok(r.logs.some(l => l.name === "nova.memory_failed" && l.details.stage === stage && l.details.status === 503));
   }
 });
@@ -551,7 +553,7 @@ test("Rick end to end: his rows through the fact sheet, the recorded stream thro
   assert.match(r.res.headers.get("content-type"), /^text\/event-stream/);
 
   // The model was sent Rick's own sheet: rows to saved data to sheet loses nothing.
-  assert.deepEqual(JSON.parse(modelCalls(r)[0].body).messages, prompt.buildMessages({ sheet: RICK_SHEET.text, history: [], text: QUESTION, skill: SKILL_OF(QUESTION) }));
+  assert.deepEqual(JSON.parse(modelCalls(r)[0].body).messages, prompt.buildMessages({ sheet: RICK_SHEET.text, history: [], text: QUESTION, skill: SKILL_OF(QUESTION), skills: skills.SKILLS }));
 
   // The fixed thinking lines from the sheet's counts come first, exactly.
   assert.ok(r.text.startsWith(LEAD.map((text) => "event: thinking\ndata: " + JSON.stringify({ text }) + "\n\n").join("")), r.text.slice(0, 400));
@@ -832,7 +834,7 @@ test("index.js boots as Deno loads it (strict ES modules, under UTC, the shim fi
     assert.equal(out.preflight, 204);
     assert.equal(out.status, 200);
     assert.equal(out.sent.length, 1);
-    assert.deepEqual(out.sent[0].messages, prompt.buildMessages({ sheet: RICK_SHEET.text, history: [], text: QUESTION, skill: SKILL_OF(QUESTION) }));
+    assert.deepEqual(out.sent[0].messages, prompt.buildMessages({ sheet: RICK_SHEET.text, history: [], text: QUESTION, skill: SKILL_OF(QUESTION), skills: skills.SKILLS }));
     assert.ok(out.sse.startsWith(novaReply.toSse({ type: "thinking", text: LEAD[0] })));
     assert.ok(out.sse.endsWith("event: done\ndata: {}\n\n"));
     out.logs.forEach((line) => { JSON.parse(line); for (const value of Object.values(KEYS)) assert.ok(!line.includes(value), line); });
