@@ -12,8 +12,8 @@
   var now = Empower.clock.now();
   var profile = store.getProfile();
 
-  ui.renderNav("people");
-  document.getElementById("topbar").innerHTML = '<a class="back" href="people.html">' + ui.backIcon() + "People</a>";
+  ui.renderNav("events");
+  document.getElementById("topbar").innerHTML = '<a class="back" href="events.html">' + ui.backIcon() + "This week</a>";
 
   if (!profile) {
     host.innerHTML = '<div class="empty"><p class="empty__title">Set up your profile first</p>' +

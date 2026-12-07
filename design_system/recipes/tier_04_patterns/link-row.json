@@ -1,15 +1,12 @@
 {
   "className": "link-row",
-  "purpose": "A row with content on the left and an action on the right.",
+  "purpose": "A row with content on the left and an action on the right, such as a screen heading with Host an event beside it.",
   "base": {
     "display": "flex",
     "justify-content": "space-between",
     "align-items": "center",
     "gap": "{space.3}"
   },
-  "example": "<div class=\"link-row\"><p class=\"flush small\">Three sessions with Felix so far</p><a class=\"mini-btn\" href=\"#\">Message</a></div>",
-  "frame": "block",
-  "waive": {
-    "unused": "Not on any screen today. Kept until Daniel decides whether to remove it."
-  }
+  "example": "<div class=\"link-row\"><h1 class=\"title\">This week</h1><a class=\"mini-btn mini-btn--action\" href=\"#\">Host an event</a></div>",
+  "frame": "block"
 }
