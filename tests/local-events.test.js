@@ -138,6 +138,19 @@ test("lumaEntryToRow fills every column from the real entry", () => {
     lng: -73.9747271,
     min_price_cents: row.min_price_cents,
     is_free: PAGE.entries[0].ticket_info.is_free,
+    category: null,
+    energy: null,
+    format: null,
+    setting: null,
+    cost: "free",
+    recurrence: null,
+    entry: "ticketed",
+    crowd_size: "large",
+    tag_evidence: {
+      cost: "row.is_free is true",
+      entry: "raw.registration_availability is open with ticket_info",
+      crowd_size: "raw.guest_count = 356"
+    },
     dedupe_key: "newlab|2026-12-04T22:00:00.000Z|print is dead long live print",
     last_seen_at: "2026-12-05T12:00:00.000Z"
   });
@@ -727,4 +740,22 @@ test("MahjMahj: only listings dated inside the window (a day of slack each side)
   assert.equal(inside.length, 13); // Dec 7 .. Dec 17; Dec 21 and later are out
   assert.equal(le.mahjListingsInWindow(mahjAll(), new Date("2026-12-30T12:00:00Z")).length, 3); // Jan 5, Jan 6 and Jan 14
   assert.equal(le.mahjListingsInWindow([{ eventbriteId: "1" }], MAHJ_NOW).length, 1, "no date: ask anyway");
+});
+
+test("all five row converters preserve the original event fields and include evidence-backed tags", () => {
+  const rows = [le.lumaEntryToRow(PAGE.entries[0], NOW), le.ktShowToRow(KT.shows[0], NOW),
+    le.parksEventToRow(PARKS[0], NOW), le.voloItemToRow(VOLO_ITEMS[0], NOW),
+    le.mahjToRow(mahjAll()[0], EB[mahjAll()[0].eventbriteId], NOW)];
+  for (const row of rows) {
+    assert.equal(row.dedupe_key, le.dedupeKey(row.venue, row.starts_at, row.title));
+    assert.ok(row.url);
+    assert.equal(row.last_seen_at, NOW.toISOString());
+    assert.equal(row.cost, row.is_free ? "free" : row.min_price_cents > 0 ? "paid" : null);
+    assert.ok(row.tag_evidence.cost || row.cost === null);
+  }
+  assert.equal(rows[0].crowd_size, "large");
+  assert.equal(rows[1].category, "comedy");
+  assert.equal(rows[2].recurrence, "routine");
+  assert.equal(rows[3].format, "activity");
+  assert.equal(rows[4].category, "games");
 });

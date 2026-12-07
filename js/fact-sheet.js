@@ -296,6 +296,9 @@ Empower.factSheet = (function () {
       if (clean(r.venue)) parts.push(clean(r.venue));
       parts.push(priceText(r));
       if (clean(r.url)) parts.push(clean(r.url));
+      ["category", "setting", "entry", "energy", "format", "cost", "recurrence", "crowd_size"].forEach(function (field) {
+        if (r[field] != null) parts.push((field === "energy" ? "energy " : field === "crowd_size" ? "crowd " : "") + clean(r[field]));
+      });
       return { item: { id: x.id, title: clean(r.title), starts_at: r.starts_at, url: r.url }, line: "- " + parts.join(" · ") };
     });
   }

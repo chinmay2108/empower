@@ -1,4 +1,5 @@
 import "./shim.js";
+import "../../../js/event-tags.js";
 import "../../../js/local-events.js";
 import "./sync.js";
 

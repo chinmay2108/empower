@@ -469,3 +469,14 @@ test("picking: MahjMahj takes a turn after Volo, before SeatGeek, and loses a ne
   const dup = [lrow("mahjmahj", "m1", "Monday Mahjong Social", 6.1), lrow("luma", "l1", "Monday Mahjong Social", 6)];
   assert.deepEqual(ids(localOnly(dup).kinds.local), ["luma:l1"]);
 });
+
+test("local lines append only non-null metadata tags, leaving untagged lines unchanged", () => {
+  const plain = lrow("luma", "plain", "An evening", 3);
+  const line = rows => sections(localOnly(rows).text)["OTHER LOCAL EVENTS (not in the app)"][0];
+  const original = line([plain]);
+  const tagged = { ...plain, category: "comedy", setting: "indoor", entry: "ticketed", energy: "medium",
+    format: "activity", cost: "free", recurrence: "routine", crowd_size: "small", tag_evidence: { category: "title" } };
+  assert.equal(line([tagged]), original + " · comedy · indoor · ticketed · energy medium · activity · free · routine · crowd small");
+  assert.equal(line([{ ...plain, category: null, energy: null, format: null, setting: null, cost: null,
+    recurrence: null, entry: null, crowd_size: null, tag_evidence: {} }]), original);
+});

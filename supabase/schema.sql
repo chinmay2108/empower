@@ -78,6 +78,15 @@ create table if not exists public.local_events (
   is_free         boolean,
   min_price_cents integer,
   availability    text,
+  category        text check (category in ('comedy', 'sports', 'games', 'creative', 'learning', 'fitness', 'outdoors', 'music', 'social', 'tech')),
+  energy          text check (energy in ('low', 'medium', 'high')),
+  format          text check (format in ('activity', 'mingling')),
+  setting         text check (setting in ('indoor', 'outdoor')),
+  cost            text check (cost in ('free', 'paid')),
+  recurrence      text check (recurrence in ('one-time', 'routine')),
+  entry           text check (entry in ('walk-in', 'ticketed')),
+  crowd_size      text check (crowd_size in ('small', 'medium', 'large')),
+  tag_evidence    jsonb,
   dedupe_key      text not null unique,          -- venue + start (15 min) + title
   last_seen_at    timestamptz not null default now(),
   unique (source, source_id)

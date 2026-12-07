@@ -29,6 +29,7 @@ Empower.localEvents = (function () {
   var BUCKET_MS = 15 * 60 * 1000;
   var HORIZON_MS = 14 * 24 * 60 * 60 * 1000;
   var NY_TIME_ZONE = "America/New_York";
+  var eventTags = Empower.eventTags || (typeof require !== "undefined" ? require("./event-tags.js") : null);
 
   /* ---------- Text and time ---------- */
 
@@ -99,7 +100,7 @@ Empower.localEvents = (function () {
     var t = entry.ticket_info || {};
     var venue = geo.address || geo.sublocality || geo.city_state || "";
     var coord = ev.coordinate || geo.place_coordinate || {};
-    return {
+    var row = {
       source: "luma",
       source_id: ev.api_id || entry.api_id,
       title: ev.name,
@@ -116,6 +117,7 @@ Empower.localEvents = (function () {
       dedupe_key: dedupeKey(venue, ev.start_at, ev.name),
       last_seen_at: new Date(now).toISOString()
     };
+    return Object.assign(row, eventTags.tagEvent(row, entry, "luma"));
   }
 
   // A whole page: check it, keep what passes, count what was dropped and why.
@@ -248,7 +250,7 @@ Empower.localEvents = (function () {
     var v = show.venue || {};
     var startsAt = nyLocalToIso(show.start_local);
     var cents = ktLowestCents(show.price);
-    return {
+    var row = {
       source: "killingtonight",
       source_id: show.id,
       title: show.name,
@@ -265,6 +267,7 @@ Empower.localEvents = (function () {
       dedupe_key: dedupeKey(v.name || "", startsAt, show.name),
       last_seen_at: new Date(now).toISOString()
     };
+    return Object.assign(row, eventTags.tagEvent(row, show, "killingtonight"));
   }
 
   // Runs every item through a verdict: keeps the passing ones as rows, counts the rest by reason. past_horizon is counted apart, as for Luma.
@@ -354,7 +357,7 @@ Empower.localEvents = (function () {
     var title = decodeEntities(event.title);
     var venue = decodeEntities(event.parknames || event.location);
     var startsAt = nyLocalToIso(event.starttime);
-    return {
+    var row = {
       source: "nycparks",
       source_id: String(event.guid),
       title: title,
@@ -371,6 +374,7 @@ Empower.localEvents = (function () {
       dedupe_key: dedupeKey(venue, startsAt, title),
       last_seen_at: new Date(now).toISOString()
     };
+    return Object.assign(row, eventTags.tagEvent(row, event, "nycparks"));
   }
 
   function parksFeedToRows(events, now) {
@@ -460,7 +464,7 @@ Empower.localEvents = (function () {
     var v = voloVenue(item);
     var t = voloTimes(item);
     var cents = voloPriceCents(item);
-    return {
+    var row = {
       source: "volo",
       source_id: String(item._id),
       title: p.display_name,
@@ -477,6 +481,7 @@ Empower.localEvents = (function () {
       dedupe_key: dedupeKey(v.shorthand_name || "", t.start, p.display_name),
       last_seen_at: new Date(now).toISOString()
     };
+    return Object.assign(row, eventTags.tagEvent(row, item, "volo"));
   }
 
   // A changed answer is a failure with a message, never zero events.
@@ -604,7 +609,7 @@ Empower.localEvents = (function () {
     var endMs = Date.parse(eb.end && eb.end.utc);
     var cents = mahjPriceCents(eb);
     var venue = v.name || listing.venueName || "";
-    return {
+    var row = {
       source: "mahjmahj",
       source_id: String(listing.eventbriteId),
       title: listing.name,
@@ -621,6 +626,7 @@ Empower.localEvents = (function () {
       dedupe_key: dedupeKey(venue, start, listing.name),
       last_seen_at: new Date(now).toISOString()
     };
+    return Object.assign(row, eventTags.tagEvent(row, { listing: listing, eb: eb }, "mahjmahj"));
   }
 
   // The listings with Eventbrite's answer for each (ebById, keyed by event id; a missing one is no_start), counted like every feed.
