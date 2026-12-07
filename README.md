@@ -32,6 +32,7 @@ Then open http://localhost:8000.
 HTML, CSS, and plain JavaScript, as the course requires (no frameworks). Data is saved in the browser's localStorage for now. A Python backend comes later, when features need shared data between users (matching, chat).
 
 Local events outside the app, which Nova can mention, come from five public sources: Luma, Killing Tonight, NYC Parks public events, Volo (pickup games, drop-ins and classes) and MahjMahj (mahjong events; MahjMahj's own times are wrong, so each event's time comes from the Eventbrite API, which needs the `EVENTBRITE_PRIVATE_TOKEN` function secret). Volo's feed is its Discover page's own endpoint, not a published API, and may change. The sync function keeps the in-person ones in New York in the next 14 days that are free or $40 and under (details in [docs/backend.md](docs/backend.md)).
+Every local event carries evidence-only nullable metadata tags with a field/keyword reason; `js/event-tags.js` leaves unknowns null, and Nova's fact sheet shows only known tags.
 
 ## How the code is organized
 

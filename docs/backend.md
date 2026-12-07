@@ -136,6 +136,12 @@ The `sync-local-events` function (`supabase/functions/sync-local-events/`, logic
 
 Each source is synced on its own. A failure in one (a non-200, a changed shape, nothing kept, a failed write) is reported under `sources.<name>.error`, makes the run a 502 and never stops the others. A source only deletes its own rows, and only those missing from a good run, or older than 24 hours after a bad one. A kept event whose `dedupe_key` (venue, start to 15 minutes, title) another source already owns is dropped and counted in `duplicates`: the first source to own a key keeps it. The response body is `{ sources: { luma, killingtonight, nycparks, volo, mahjmahj, seatgeek }, duration_ms }`; each source shows `fetched`, `kept`, `dropped` by reason, `past_horizon`, `duplicates`, `error`, `duration_ms` and `in_box_next_14d`.
 
+### Evidence-only event tags
+
+Each converter calls `Empower.eventTags.tagEvent(row, raw, source)` in `js/event-tags.js` before the sync upserts the complete row. Migration `20261206010000_local_events_tags.sql` adds nullable `category`, `energy`, `format`, `setting`, `cost`, `recurrence`, `entry`, `crowd_size` (checked text values) and `tag_evidence` (JSON). Existing rows remain null until refreshed.
+
+Tags use only that event's own fields or explicit whole words in its title, description or venue. No models, source-wide category assumptions or inferred energy. `cost` uses only `is_free === true` (free), otherwise a positive `min_price_cents` (paid); zero without a free flag stays null. Every non-null tag has a short field/keyword reason in `tag_evidence`; no evidence means null and an empty object. Remaining Volo spots are not crowd size, a weekday is not recurrence, and an offline location is not necessarily indoor. Specific activity words precede broad social words; conflicting scalar statements stay unknown. Nova reads the columns and appends only non-null tags to OTHER LOCAL EVENTS lines.
+
 ## Check Nova yourself
 
 One command signs in as test user A, shows what Nova can see for A, asks the deployed function questions and grades the replies:

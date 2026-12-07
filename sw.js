@@ -58,6 +58,7 @@ var FILES = [
   "./js/cloud.js",
   "./js/commit.js",
   "./js/demo.js",
+  "./js/event-tags.js",
   "./js/events.js",
   "./js/fact-sheet.js",
   "./js/group.js",

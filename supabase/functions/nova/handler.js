@@ -49,7 +49,7 @@ var Empower = typeof window !== "undefined" ? (window.Empower = window.Empower |
 
 Empower.novaHandler = (function () {
   var KINDS = ["profile", "commitments", "reflections", "connections", "favorites", "meetups", "hostedEvents", "passes"];
-  var LOCAL_COLUMNS = "source,source_id,title,starts_at,ends_at,venue,url,is_free,min_price_cents,last_seen_at";
+  var LOCAL_COLUMNS = "source,source_id,title,starts_at,ends_at,venue,url,is_free,min_price_cents,last_seen_at,category,energy,format,setting,cost,recurrence,entry,crowd_size,tag_evidence";
   var PAGE = 1000;       // the most rows the database API returns per request
   var MAX_PAGES = 10;
   var CORS = {

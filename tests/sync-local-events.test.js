@@ -989,3 +989,18 @@ test("MahjMahj: an event Eventbrite no longer knows (404) is dropped, not a fail
   assert.equal(r.body.sources.mahjmahj.dropped.no_start, 1);
   assert.equal(r.body.sources.mahjmahj.kept, MAHJ_FEED.rows.length - 1);
 });
+
+test("the database upsert retains all evidence-backed tags from each source", async () => {
+  const r = await run(SECRET);
+  assert.equal(r.status, 200);
+  for (const source of ["luma", "killingtonight", "nycparks", "volo", "mahjmahj"]) {
+    const rows = r.fetch.upserts(source).flatMap(c => JSON.parse(c.body));
+    assert.ok(rows.length, source);
+    for (const row of rows) {
+      for (const field of ["category", "energy", "format", "setting", "cost", "recurrence", "entry", "crowd_size"]) {
+        assert.ok(Object.hasOwn(row, field), source + " missing " + field);
+        if (row[field] !== null) assert.ok(row.tag_evidence[field], source + " missing evidence for " + field);
+      }
+    }
+  }
+});
