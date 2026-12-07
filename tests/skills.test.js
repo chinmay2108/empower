@@ -238,3 +238,9 @@ test("playbooks: find-something and plan-with-friend say to pick only inside an 
     assert.match(p, /nearest/i);
   });
 });
+
+test("check-in: a plain no does not end the triage before three pushes", () => {
+  const p = skills.SKILLS.find((s) => s.id === "check-in").playbook;
+  assert.ok(p.includes("A plain no with no new reason"));
+  assert.ok(p.includes("until you have pushed three times"));
+});
