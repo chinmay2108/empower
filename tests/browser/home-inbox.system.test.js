@@ -13,7 +13,12 @@ const home = () => pageUrl("../index.html"); // Home is the site root; the addre
 const HOUR = 3600000;
 const ago = (hours) => new Date(Date.now() - hours * HOUR).toISOString();
 const kinds = (page) => page.$$eval("[data-inbox]", (els) => els.map((el) => el.getAttribute("data-inbox")));
-const [JADA, OTHER, STRANGER] = POPULATION;
+const people = require("../../js/people.js");
+/* Two people who would add Rick back (matches: their threads open), one who would not, and one he never added. */
+const MATCHES = POPULATION.filter((p) => people.willAddBack(p, PROFILE, 0, PROFILE.createdAt));
+const [JADA, OTHER] = MATCHES;
+const NOT_A_MATCH = POPULATION.find((p) => !people.willAddBack(p, PROFILE, 0, PROFILE.createdAt));
+const STRANGER = MATCHES[2];
 const connection = (p, i) => ({ id: "k" + i, personId: p.id, sessionId: null, groupId: p.memberships[0].groupId, addedAt: ago(500) });
 
 test("Given a new member with nothing chosen, Then the only band is the lit weekly picks", async () => {
@@ -40,9 +45,11 @@ test("Given people waiting on an answer, Then each has a card that opens their t
     { id: "m1", personId: OTHER.id, from: "me", text: "Hi!", at: ago(30) },
     { id: "m2", personId: OTHER.id, from: "them", text: "See <b>you</b> Thursday!", at: ago(5) },
     { id: "m3", personId: JADA.id, from: "them", text: "Want to grab coffee before the next one?", at: ago(73) },
-    { id: "m4", personId: STRANGER.id, from: "them", text: "Hello?", at: ago(90) }   // not a connection: no card
+    { id: "m4", personId: STRANGER.id, from: "them", text: "Hello?", at: ago(90) },      // never added: no card
+    { id: "m5", personId: NOT_A_MATCH.id, from: "them", text: "Hello?", at: ago(95) }    // added, but not a match: no card
   ];
-  const { page, errors, close } = await openWith({ profile: PROFILE, connections: [JADA, OTHER].map(connection), messages });
+  assert.ok(JADA && OTHER && STRANGER && NOT_A_MATCH, "test data needs three matches and one non-match");
+  const { page, errors, close } = await openWith({ profile: PROFILE, connections: [JADA, OTHER, NOT_A_MATCH].map(connection), messages });
   try {
     await page.goto(home());
     assert.deepEqual(await kinds(page), ["picks", "messages"]);
@@ -57,6 +64,8 @@ test("Given people waiting on an answer, Then each has a card that opens their t
     assert.equal(await cards.nth(1).locator(".reply-card__wait").count(), 0);
     await cards.nth(0).click();
     await page.waitForURL(new RegExp("pages/chat\\.html\\?id=" + JADA.id));
+    await page.waitForSelector(".chat");                         // the thread itself, not "You can only message matches"
+    assert.equal(await page.locator(".empty").count(), 0);
     assert.deepEqual(errors, []);
   } finally { await close(); }
 });

@@ -46,12 +46,15 @@
       "</span></span>" + GO_ICON + "</a>";
   }
 
-  /* People whose message is the last word in a thread the user can open. */
+  /* People whose message is the last word in a thread the user can open:
+     a connection who is a match, the same gate pages/chat.html applies. */
   function waitingPeople() {
     var connected = store.getConnections().map(function (k) { return k.personId; });
     return logic.awaitingReply(store.allMessages(), now).map(function (w) {
       var person = store.getPopulation().find(function (p) { return p.id === w.personId; });
-      return person && connected.indexOf(person.id) !== -1 ? { person: person, wait: w } : null;
+      if (!person || connected.indexOf(person.id) === -1) return null;
+      var together = Empower.people.sessionsTogether(person, commitments);
+      return Empower.people.willAddBack(person, profile, together, profile.createdAt) ? { person: person, wait: w } : null;
     }).filter(Boolean);
   }
 
