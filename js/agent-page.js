@@ -16,6 +16,7 @@
   var store = Empower.store;
   var logic = Empower.logic;
   var ui = Empower.ui;
+  ui.renderNav("agent");
   var log = document.getElementById("agent-log");
   var form = document.getElementById("agent-composer");
   var box = document.getElementById("agent-box");

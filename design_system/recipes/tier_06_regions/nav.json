@@ -1,6 +1,6 @@
 {
   "className": "nav",
-  "purpose": "The bottom navigation bar: frosted, icon over label, the current tab in white.",
+  "purpose": "Five icon-only tabs with accessible names; the larger gold circle opens Nova, and the current tab is marked for assistive technology.",
   "base": {
     "position": "fixed",
     "left": "0",
@@ -22,13 +22,10 @@
     },
     "link": {
       "display": "flex",
-      "flex-direction": "column",
       "align-items": "center",
       "justify-content": "center",
-      "gap": "{space.1}",
       "min-width": "0",
       "text-decoration": "none",
-      "white-space": "nowrap",
       "color": "{color.text.tertiary}",
       "&[aria-current=\"page\"]": {
         "color": "{color.text.primary}"
@@ -37,20 +34,34 @@
         "outline-offset": "calc({space.1} * -1)"
       }
     },
+    "agent": {
+      "width": "calc({size.touch_target} + {space.3})",
+      "height": "calc({size.touch_target} + {space.3})",
+      "align-self": "center",
+      "justify-self": "center",
+      "border-radius": "{radius.round}",
+      "background": "{color.action.primary}",
+      "color": "{color.text.inverse}",
+      "&[aria-current=\"page\"]": {
+        "color": "{color.text.inverse}"
+      },
+      "& .nav__icon": {
+        "width": "{size.icon.lg}",
+        "height": "{size.icon.lg}"
+      }
+    },
     "icon": {
       "width": "{size.icon.md}",
       "height": "{size.icon.md}"
     }
   },
   "interaction": {
-    "__link": "text"
+    "__link": "text",
+    "__agent": "on-light"
   },
   "surface": {
     "base": "bar"
   },
-  "text": {
-    "__link": "nav"
-  },
-  "example": "<nav class=\"nav\"><div class=\"nav__inner\"><a class=\"nav__link\" href=\"#\"><svg class=\"nav__icon\" width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z\"/></svg><span>Home</span></a><a class=\"nav__link\" href=\"#\" aria-current=\"page\"><svg class=\"nav__icon\" width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"3\"/><path d=\"M3 10h18M8 3v4M16 3v4\"/></svg><span>This week</span></a><a class=\"nav__link\" href=\"#\"><svg class=\"nav__icon\" width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6L9 17l-5-5\"/></svg><span>Check in</span></a><a class=\"nav__link\" href=\"#\"><svg class=\"nav__icon\" width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"9\" cy=\"8\" r=\"3.5\"/><path d=\"M2.5 20c1-3.5 3.8-5.5 6.5-5.5s5.5 2 6.5 5.5\"/><circle cx=\"17\" cy=\"9\" r=\"2.5\"/><path d=\"M16 14.6c2.6.2 4.6 2 5.5 5.4\"/></svg><span>People</span></a><a class=\"nav__link\" href=\"#\"><svg class=\"nav__icon\" width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4 21c1.5-4 5-6 8-6s6.5 2 8 6\"/></svg><span>Me</span></a></div></nav>",
+  "example": "<nav class=\"nav\"><div class=\"nav__inner\"><a class=\"nav__link\" href=\"#\" aria-label=\"Home\" aria-current=\"page\"><svg class=\"nav__icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z\"/></svg></a><a class=\"nav__link\" href=\"#\" aria-label=\"This week\"><svg class=\"nav__icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"3\"/><path d=\"M3 10h18M8 3v4M16 3v4\"/></svg></a><a class=\"nav__link nav__agent\" href=\"#\" aria-label=\"Talk to your agent\"><svg class=\"nav__icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z\"/></svg></a><a class=\"nav__link\" href=\"#\" aria-label=\"People\"><svg class=\"nav__icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"9\" cy=\"8\" r=\"3.5\"/><path d=\"M2.5 20c1-3.5 3.8-5.5 6.5-5.5s5.5 2 6.5 5.5\"/><circle cx=\"17\" cy=\"9\" r=\"2.5\"/><path d=\"M16 14.6c2.6.2 4.6 2 5.5 5.4\"/></svg></a><a class=\"nav__link\" href=\"#\" aria-label=\"Me\"><svg class=\"nav__icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4 21c1.5-4 5-6 8-6s6.5 2 8 6\"/></svg></a></div></nav>",
   "frame": "phone"
 }

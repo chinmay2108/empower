@@ -2,9 +2,11 @@
   "className": "chat-page",
   "uses": [
     "page",
-    "empty"
+    "empty",
+    "composer",
+    "nav"
   ],
-  "purpose": "The chat screen layout: messages sit just above the message box. Round 2: outside the Disney+ reference, so it takes the shared tokens only.",
+  "purpose": "The chat screen layout: messages sit above the message box. Nova alone keeps its composer and messages above the bottom nav. Outside the Disney+ reference, it takes shared tokens only.",
   "base": {
     "& .page": {
       "padding": "0 {space.4} calc({size.composer_clearance} + env(safe-area-inset-bottom, 0px))",
@@ -20,8 +22,20 @@
     },
     "& .page > section:has(.empty)": {
       "justify-content": "center"
+    },
+    "&--agent": {
+      "& .composer": {
+        "bottom": "calc({size.nav} + env(safe-area-inset-bottom, 0px))",
+        "padding": "{space.2} {space.3}"
+      },
+      "& .page": {
+        "padding-bottom": "calc({size.composer_clearance} + {size.nav} + env(safe-area-inset-bottom, 0px))"
+      }
     }
   },
   "example": "<div class=\"chat-page\"><div class=\"page\"><header class=\"chat-header\"><a class=\"chat-header__back\" href=\"#\" aria-label=\"Back to People\"><svg class=\"back__icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M15 5l-7 7 7 7\"/></svg></a><a class=\"chat-header__who\" href=\"#\"><img class=\"avatar avatar--photo\" src=\"../img/people/u010.jpg\" alt=\"\"><span><span class=\"chat-header__name\">Felix C.</span><span class=\"chat-header__sub\">Met at Thursday Trivia at Farm.One</span></span></a></header><section><div class=\"chat\"><p class=\"chat__note\">Say hi to Felix. (Replies are simulated in this demo.)</p><p class=\"chat__day\">Mon, Nov 23</p><div class=\"bubble bubble--me\">Thursday works for me<span class=\"bubble__time\">11:36 AM</span></div><div class=\"chat__row\"><img class=\"avatar avatar--sm avatar--photo\" src=\"../img/people/u010.jpg\" alt=\"\"><div class=\"bubble bubble--them\">See you there<span class=\"bubble__time\">11:46 AM</span></div></div></div></section></div><form class=\"composer\"><div class=\"composer__inner composer__type\"><input class=\"composer__input\" autocomplete=\"off\" maxlength=\"300\" placeholder=\"Message Felix\" aria-label=\"Message Felix\"><button class=\"composer__send\" type=\"submit\" aria-label=\"Send\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M3.4 20.4l17.5-7.5a1 1 0 0 0 0-1.8L3.4 3.6a.9.9 0 0 0-1.3 1l1.9 6.4 9 1-9 1-1.9 6.4a.9.9 0 0 0 1.3 1z\"/></svg></button></div></form></div>",
+  "examples": {
+    "--agent": "<div class=\"chat-page chat-page--agent\"><div class=\"page\"><section><div class=\"chat\"><p class=\"chat__note\">Hi, I'm Nova. Ask me about your week.</p></div></section></div><form class=\"composer\"><div class=\"composer__inner composer__type\"><textarea class=\"composer__input composer__input--multi\" rows=\"1\" placeholder=\"Message Nova\" aria-label=\"Message Nova\"></textarea><button class=\"composer__send\" type=\"submit\" aria-label=\"Send\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M3.4 20.4l17.5-7.5a1 1 0 0 0 0-1.8L3.4 3.6a.9.9 0 0 0-1.3 1l1.9 6.4 9 1-9 1-1.9 6.4a.9.9 0 0 0 1.3 1z\"/></svg></button></div></form><nav class=\"nav\"><div class=\"nav__inner\"><a class=\"nav__link\" href=\"#\" aria-label=\"Home\"><svg class=\"nav__icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M3 11l9-7 9 7v9H4z\"/></svg></a><a class=\"nav__link\" href=\"#\" aria-label=\"This week\"><svg class=\"nav__icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M3 5h18v16H3z\"/></svg></a><a class=\"nav__link nav__agent\" href=\"#\" aria-label=\"Talk to your agent\" aria-current=\"page\"><svg class=\"nav__icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z\"/></svg></a><a class=\"nav__link\" href=\"#\" aria-label=\"People\"><svg class=\"nav__icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"9\" cy=\"8\" r=\"3.5\"/></svg></a><a class=\"nav__link\" href=\"#\" aria-label=\"Me\"><svg class=\"nav__icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"8\" r=\"4\"/></svg></a></div></nav></div>"
+  },
   "frame": "phone"
 }
