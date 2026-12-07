@@ -259,7 +259,7 @@ for (const now of NOWS) {
       assert.ok(b.records.some((r) => GROUP_IDS.has(r.body.groupId)));
     });
 
-    await t.test("A is signed up for tonight's Hot Pot Tasting Night with Jada, and still has the choir", () => {
+    await t.test("A is signed up for tonight's Hot Pot Tasting Night with Jada, and nothing else", () => {
       const hotpot = GROUPS.find((g) => g.name === "Hot Pot Tasting Night");
       const mine = kindList(a, "commitments").filter((c) => c.groupId === hotpot.id);
       assert.equal(mine.length, 1);
@@ -271,7 +271,8 @@ for (const now of NOWS) {
       assert.equal(new Date(mine[0].startsAt).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit" }), "07:30 PM");
       assert.equal(mine[0].withPersonId, "u001");
       assert.equal(POPULATION.find((p) => p.id === "u001").name, "Jada M.");
-      assert.ok(kindList(a, "commitments").some((c) => c.groupId === "g03" && c.status === "committed"), "the choir commitment is gone");
+      assert.deepEqual(kindList(a, "commitments").filter((c) => c.status === "committed").map((c) => c.groupId), [hotpot.id], "hot pot is the only sign-up");
+      assert.equal(mine[0].id, "nova-a-next");
     });
 
     await t.test("the fact sheet for A lists Hot Pot Tasting Night under SIGNED UP", () => {

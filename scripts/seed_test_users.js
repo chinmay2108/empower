@@ -208,10 +208,9 @@ function userA(now, pastGroup, signedGroup) {
 
   const commitments = [commitment("nova-a-past-1", latest, "attended", now)];
   if (earlier) commitments.push(commitment("nova-a-past-2", earlier, "missed", now));
-  commitments.push(commitment("nova-a-next", upcoming, "committed", now, friends[0].id));
   /* Tonight's Hot Pot Tasting Night: the next 7:30 PM session after now, with Jada. */
   const [hotpot, hotpotLater] = nextSessions(GROUPS.find((g) => g.id === HOTPOT_ID), now);
-  commitments.push(commitment("nova-a-hotpot", hotpot, "committed", now, friends[0].id));
+  commitments.push(commitment("nova-a-next", hotpot, "committed", now, friends[0].id));   // the demo: hot pot tonight is her only sign-up
 
   const records = [record("profile", profile)]
     .concat(answers.map((a) => record("answers", a)))
