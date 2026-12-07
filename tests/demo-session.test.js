@@ -59,3 +59,9 @@ test("seed demoRecords: Rick's account rows are demo.build's data, one row per i
   assert.ok(rows.some((r) => r.kind === "commitments") && rows.some((r) => r.kind === "messages"));
   assert.equal(new Set(rows.map((r) => r.kind + "/" + r.id)).size, rows.length);
 });
+
+test("cloud.js's demo personas are exactly the server's demo accounts, in button order", () => {
+  const src = require("node:fs").readFileSync(require.resolve("../js/cloud.js"), "utf8");
+  const list = JSON.parse(/var DEMO_PERSONAS = (\[[^\]]*\])/.exec(src)[1]);
+  assert.deepEqual(list.slice().sort(), Object.keys(ACCOUNTS).sort());
+});

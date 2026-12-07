@@ -68,6 +68,11 @@ Empower.cloud = (function () {
      forget this browser's session, unsent changes and data first, so nothing
      from before reaches the demo account, then pull the account's data down.
      Resolves when the data is here; the caller reloads or navigates. */
+  /* The demo accounts' keys, in button order. The server's allowlist is
+     supabase/functions/demo-session/accounts.js; tests/demo-session.test.js
+     fails if these two lists ever differ. */
+  var DEMO_PERSONAS = ["maya", "rick", "priya", "sam"];
+
   function demoSignIn(persona) {
     if (!enabled()) return Promise.reject(new Error("Demo sign-in needs the cloud, which is off in this build."));
     return window.fetch(CONFIG.url + "/functions/v1/demo-session", {
@@ -399,7 +404,7 @@ Empower.cloud = (function () {
       pending: s ? store.getOutbox().length : 0, lastSync: lastSync };
   }
 
-  return { enabled: enabled, init: init, signIn: signIn, demoSignIn: demoSignIn, signOut: signOut, syncNow: syncNow,
+  return { enabled: enabled, init: init, signIn: signIn, demoSignIn: demoSignIn, demoPersonas: DEMO_PERSONAS, signOut: signOut, syncNow: syncNow,
     send: send, kick: kick, status: status, novaStream: novaStream, hostedImage: hostedImage,
     hostedImagePrefix: CONFIG.url ? CONFIG.url.replace(/\/+$/, "") + "/storage/v1/object/public/hosted-images/" : "" };
 })();
