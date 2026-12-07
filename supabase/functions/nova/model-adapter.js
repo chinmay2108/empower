@@ -249,10 +249,51 @@ Empower.novaModel = (function () {
     }
   }
 
+  /* Background notes need one bounded JSON response, not a token stream. */
+  async function complete(request, deps) {
+    checkCall(request, deps);
+    if (!present(deps.env.OPENROUTER_API_KEY)) {
+      throw new NovaModelError("not_configured", "OPENROUTER_API_KEY is not set, so there is no model to call.",
+        "Set the function secret OPENROUTER_API_KEY, then retry.");
+    }
+    for (var provider of ["qwen", "deepseek"]) {
+      var p = PROVIDERS[provider];
+      var controller = new AbortController();
+      var timer;
+      try {
+        var timeout = new Promise(function (_, reject) {
+          timer = deps.setTimeout(function () { reject(new Error("Completion timed out")); controller.abort(); }, 20000);
+        });
+        var work = (async function () {
+          var response = await deps.fetch(p.url, {
+            method: "POST",
+            headers: Object.assign(headers(deps.env[p.secret]), { Accept: "application/json" }),
+            signal: controller.signal,
+            body: JSON.stringify({ model: p.model, messages: request.messages, stream: false,
+              max_tokens: request.maxTokens || 900, temperature: 0.2, reasoning: { enabled: false } })
+          });
+          if (!response.ok) throw new Error("Completion provider failed");
+          var body = await response.json();
+          var text = body && body.choices && body.choices[0] && body.choices[0].message && body.choices[0].message.content;
+          if (typeof text !== "string" || !text.trim()) throw new Error("Completion was empty");
+          return text;
+        })();
+        return { text: await Promise.race([work, timeout]), provider: provider, model: p.model };
+      } catch (e) {
+        // Never repeat a provider's response or error: it can contain private text.
+      } finally {
+        deps.clearTimeout(timer);
+        controller.abort();
+      }
+    }
+    throw new NovaModelError("upstream_failed", "Both models failed to complete the background notes.",
+      "Try again in a minute. If it keeps failing, check the OpenRouter key's credit.");
+  }
+
   return {
     OPENROUTER_URL: OPENROUTER_URL, QWEN_MODEL: QWEN_MODEL, DEEPSEEK_MODEL: DEEPSEEK_MODEL,
     MAX_TOKENS: MAX_TOKENS, FIRST_TOKEN_MS: FIRST_TOKEN_MS, BACKUP_LINE: BACKUP_LINE,
-    NovaModelError: NovaModelError, requestBody: requestBody, stream: stream
+    NovaModelError: NovaModelError, requestBody: requestBody, stream: stream, complete: complete
   };
 })();
 

@@ -512,3 +512,45 @@ test("model_request.js with no or an unknown provider fails loudly, and reads no
   assert.ok(!/fetch\s*\(|require\(["'](node:)?(https?|net)["']\)/.test(src), "the script must not touch the network");
   assert.ok(!/process\.env\.(?!TZ\b)/.test(src), "the script must not read any env value but TZ");
 });
+
+/* Background completion reuses the same providers, without SSE. */
+const completed = (text) => () => Response.json({ choices: [{ message: { content: text } }] });
+test("complete sends stream false, low temperature, reasoning off and its token budget", async () => {
+  const deps = makeDeps(BOTH, [completed("notes"), completed("more notes")]);
+  assert.deepEqual(await model.complete({ messages: MESSAGES }, deps), { text: "notes", provider: "qwen", model: QWEN });
+  await model.complete({ messages: MESSAGES, maxTokens: 123 }, deps);
+  assert.deepEqual(deps.calls.map(c => [c.body.stream, c.body.max_tokens, c.body.temperature, c.body.reasoning]), [
+    [false, 900, 0.2, { enabled: false }], [false, 123, 0.2, { enabled: false }]
+  ]);
+  assert.ok(deps.timers.every(t => t.ms === 20000 && t.cleared));
+});
+
+test("complete falls back to deepseek on a qwen 500", async () => {
+  const deps = makeDeps(BOTH, [() => respond(500, "private"), completed("backup notes")]);
+  assert.deepEqual(await model.complete({ messages: MESSAGES }, deps), { text: "backup notes", provider: "deepseek", model: DEEPSEEK });
+  assert.deepEqual(models(deps), [QWEN, DEEPSEEK]);
+});
+
+test("complete both providers failing throws upstream_failed", async () => {
+  const deps = makeDeps(BOTH, [() => respond(500, "private"), () => respond(503, "private")]);
+  await assert.rejects(model.complete({ messages: MESSAGES }, deps), e => { assertModelError(e, "upstream_failed"); return true; });
+});
+
+test("complete empty or whitespace text counts as a provider failure", async () => {
+  for (const text of ["", "  "]) {
+    const deps = makeDeps(BOTH, [completed(text), completed("backup")]);
+    assert.equal((await model.complete({ messages: MESSAGES }, deps)).provider, "deepseek");
+    const empty = makeDeps(BOTH, [completed(text), completed(text)]);
+    await assert.rejects(model.complete({ messages: MESSAGES }, empty), { code: "upstream_failed" });
+  }
+});
+
+test("complete times out fetch and JSON parsing per provider using fake timers", async () => {
+  for (const route of [() => new Promise(() => {}), () => ({ ok: true, json: () => new Promise(() => {}) })]) {
+    const deps = makeDeps(BOTH, [route, completed("backup")]);
+    const pending = model.complete({ messages: MESSAGES }, deps);
+    await fire(deps, 0);
+    assert.equal((await pending).provider, "deepseek");
+    assert.ok(deps.timers.every(t => t.cleared));
+  }
+});

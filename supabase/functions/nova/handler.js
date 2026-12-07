@@ -68,6 +68,25 @@ Empower.novaHandler = (function () {
     deps.log("nova.memory_failed", { stage: stage, status: e.status === undefined ? null : e.status });
   }
 
+  /* Start the deadline with close-out, not after the foreground reads. Keep
+     isolation as a separate signal so a late breach also stops an open stream. */
+  function startCloseOut(guard, deps) {
+    var state = { done: false, error: null };
+    var signal;
+    state.breach = new Promise(function (resolve) { signal = resolve; });
+    var timer;
+    var deadline = new Promise(function (resolve) { timer = deps.setTimeout(resolve, 6000); });
+    state.promise = Empower.novaMemory.closeOut(guard, deps.model, deps, deps.now).catch(function (e) {
+      if (isolation(e)) {
+        // The guard already logged the breach without any private row data.
+        state.error = e;
+        signal();
+      } else memoryFailed(deps, "closeout", e);
+    }).finally(function () { state.done = true; deps.clearTimeout(timer); });
+    state.wait = Promise.race([state.promise, deadline]);
+    return state;
+  }
+
   function present(v) { return typeof v === "string" && v.trim().length > 0; }
 
   function json(status, body) {
@@ -159,8 +178,7 @@ Empower.novaHandler = (function () {
       yield* list;
     }
     try {
-      var modelDeps = { env: deps.env, fetch: deps.fetch,
-        setTimeout: function (fn, ms) { return setTimeout(fn, ms); }, clearTimeout: function (t) { clearTimeout(t); } };
+      var modelDeps = { env: deps.env, fetch: deps.fetch, setTimeout: deps.setTimeout, clearTimeout: deps.clearTimeout };
       for await (var event of deps.model.stream({ messages: messages }, modelDeps)) {
         if (event.kind === "done") finished = event;
         yield* send(parser.push(event));
@@ -193,11 +211,18 @@ Empower.novaHandler = (function () {
     yield { type: "done" };
   }
 
-  function sse(events) {
+  function sse(events, closeout) {
     var encoder = new TextEncoder();
     return new Response(new ReadableStream({
       async pull(controller) {
-        var next = await events.next();
+        var next = closeout.error ? null : closeout.done ? await events.next()
+          : await Promise.race([events.next(), closeout.breach.then(function () { return { breach: true }; })]);
+        if (closeout.error || next.breach) {
+          controller.enqueue(encoder.encode(Empower.novaReply.toSse(Object.assign({ type: "error" }, PROTECT))));
+          controller.close();
+          void events.return();
+          return;
+        }
         if (next.done) controller.close();
         else controller.enqueue(encoder.encode(Empower.novaReply.toSse(next.value)));
       },
@@ -206,6 +231,7 @@ Empower.novaHandler = (function () {
   }
 
   async function handle(request, deps) {
+    deps = Object.assign({ setTimeout: setTimeout, clearTimeout: clearTimeout }, deps);
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: Object.assign({ "Access-Control-Max-Age": "86400" }, CORS) });
     }
@@ -229,6 +255,7 @@ Empower.novaHandler = (function () {
     if (bad) return problem(400, bad, "Send { \"text\": \"your question\", \"history\": [{ \"from\": \"me\" or \"agent\", \"text\": \"...\" }] }.");
 
     var guard = Empower.novaGuard.scoped(cfg, deps, user.id);
+    var closeout = startCloseOut(guard, deps);
     var session = null;
     var history = body.history;
     try { session = await Empower.novaMemory.session(guard, deps.now); }
@@ -244,6 +271,16 @@ Empower.novaHandler = (function () {
         if (isolation(e)) return json(500, PROTECT);
         memoryFailed(deps, "transcript", e);
       }
+    }
+
+    await closeout.wait;
+    if (!closeout.done && typeof deps.background === "function") deps.background(closeout.promise);
+    if (closeout.error) return json(500, PROTECT);
+    var remembered = { profile: "", summaries: [] };
+    try { remembered = await Empower.novaMemory.recall(guard); }
+    catch (e) {
+      if (isolation(e)) return json(500, PROTECT);
+      memoryFailed(deps, "recall", e);
     }
 
     var rows, local;
@@ -278,13 +315,14 @@ Empower.novaHandler = (function () {
       var skill = Empower.novaSkills.route(body.text, sheet.friends, deps.now);
       if (skill && skill.terms.length) sheet = Empower.factSheet.build(Object.assign({ extraTerms: skill.terms }, facts));
       deps.log("nova.skill", { id: skill ? skill.id : "none" });
-      messages = Empower.novaPrompt.buildMessages({ sheet: sheet.text, history: history, text: body.text, skill: skill });
+      messages = Empower.novaPrompt.buildMessages({ sheet: sheet.text, history: history, text: body.text, skill: skill, memory: remembered });
     } catch (e) {
       if (isolation(e)) return json(500, PROTECT);
       deps.log("nova.sheet_failed", {});
       return problem(500, "Nova could not build your fact sheet.", "Check the nova function's logs; this is a bug, not your data.");
     }
-    return sse(replyEvents(deps, sheet, messages, { guard: guard, session: session, text: body.text }));
+    if (closeout.error) return json(500, PROTECT);
+    return sse(replyEvents(deps, sheet, messages, { guard: guard, session: session, text: body.text }), closeout);
   }
 
   return { KINDS: KINDS, handle: handle };
