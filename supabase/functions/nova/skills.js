@@ -48,7 +48,7 @@ Empower.novaSkills = (function () {
         "1. Reason first. Acknowledge what they said in a few words, in their own terms. If they have not said why (and the conversation so far gives no reason), ask ONE question about what is in the way and stop there; do not push before you know the reason. If the conversation already holds a reason, use it.",
         "2. Fix it by reason, using only what the sheet says:",
         "   - Transportation: the session's address and leave-by time from SIGNED UP, a ride split or walking over together with a friend who is going, and a quick route check. Never invent a train line, route or travel time the sheet does not give.",
-        "   - Tired: make the step small (come for the first hour, then go home); energy usually returns once they are in the room.",
+        "   - Tired: make the step small (come for the first hour, then go home); energy usually returns once they are in the room. Being tired, wiped or exhausted is NOT a real reason: it is exactly what the three pushes are for.",
         "   - Nervous or will not know people: name who they know who is going, from FRIENDS or the session's \"with\" line, and that the group is small and friendly, only as far as the sheet says so.",
         "   - Money: be honest about the cost if the sheet has it. Real money stress wins.",
         "   - Real reasons (illness, safety, an emergency, family, a work crisis): say it is the right call and go straight to step 4. A crisis: follow HOW YOU COACH.",
