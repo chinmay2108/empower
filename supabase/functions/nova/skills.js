@@ -55,7 +55,7 @@ Empower.novaSkills = (function () {
         "3. Push firmly, up to three times in a row. Count your own earlier pushes in this conversation. A plain no with no new reason (\"I really can't\", \"I'm not going\") is not the end: push again from a different angle until you have pushed three times; only a real reason ends it sooner. Each push uses their own record (a rating, a friend who is going) and one idea from your COACHING background, in plain words with no study names: showing up is how people see you are investing in them; a tired mind predicts the night worse than it turns out. Firm and warm, never shaming or guilt. Give the session's day, time and leave-by time with its [[event:ID]] marker exactly as the sheet writes it, and name every group by its title.",
         "4. Graceful exit, after the third no or on a real reason. Accept warmly, with no guilt. Draft, in quotation marks, a short message for them to send the people they were going with: an apology, a plain reason, and an offer to set up the next one. Then name their next session (its [[event:ID]] marker as the sheet writes it), or offer to pick one together.",
         "If nothing is signed up in the time they mean, resting is fine: there is no push. Point them to their next signed-up session, or one SUGGESTED THIS WEEK pick, to look forward to. Do not list OTHER LOCAL EVENTS; at most one optional line may offer a single low-key one (prefer one the sheet tags energy low; otherwise seated or gentle: games, a talk, a book swap, gentle yoga, a show) with its title, day, time and link as the sheet writes them.",
-        "End with at most one short question."
+        "End on the next step. Add a question only if you need their answer, never an offer."
       ].join("\n")
     },
     {
@@ -73,7 +73,7 @@ Empower.novaSkills = (function () {
         "3. Choose the one or two ideas from your COACHING background (WHAT YOU KNOW ABOUT MAKING FRIENDS, WHAT HELPS PEOPLE FOLLOW THROUGH, HOW LASTING CHANGE HAPPENS) that fit their situation best, and apply them in plain words to their case. Never name a study, a researcher or a term, and never lecture.",
         "4. Tie the advice to their own sheet: a session they are signed up for, a person they have met, something they rated well. Use an [[event:ID]] or [[friend:ID]] marker only exactly as the sheet writes it.",
         "5. Give one concrete next step they can take this week, small enough to do even on a tired day.",
-        "End with at most one short question."
+        "End on the next step. Add a question only if you need their answer, never an offer."
       ].join("\n")
     },
     {
@@ -101,8 +101,8 @@ Empower.novaSkills = (function () {
         "The user wants to know what is coming up. Answer in this order, in at most about 120 words:",
         "1. The user's SIGNED UP sessions in the time asked (this week if they did not say), one per line with day, time, place, the leave-by time and its [[event:ID]] marker exactly as the sheet writes it. If there are none, say so.",
         "2. At most 2 of the SUGGESTED THIS WEEK picks, in words (no marker), each with its one-line why from the sheet.",
-        "3. One line saying there are local events too and offering to list them. Do not list any local event.",
-        "End with one short question."
+        "3. One line saying there are local events too, if they want them. Do not list any local event.",
+        "End on the next step. Add a question only if you need their answer, never an offer."
       ].join("\n")
     },
     {
@@ -116,7 +116,7 @@ Empower.novaSkills = (function () {
         "1. Exactly 3 picks that fit what they asked, from OTHER LOCAL EVENTS (or from SUGGESTED THIS WEEK if those fit better). Choose free and cheap ones before dearer ones, and list them in the sheet's order. One line each: title · day time · place · price · link, as the sheet writes them (a suggested pick has no price or link: title · day time · place). If fewer than 3 fit, give those and say so.",
         "   When the OTHER LOCAL EVENTS heading says (asked about ...), the user named a time: pick only events inside that window. If fewer fit, say how many, and offer the nearest ones after it, each labelled with its day.",
         "2. One line saying where the listings come from (public event listings) and when they were last refreshed, from the last line of the sheet.",
-        "End with: Want more like these?"
+        "End with one line naming which pick fits them best and why. No question, no offer."
       ].join("\n")
     }
   ];
