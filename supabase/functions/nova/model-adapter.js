@@ -17,7 +17,7 @@
    server's text. Otherwise the field is absent.
 
    Both models are on OpenRouter, one url and one key (OPENROUTER_API_KEY): the
-   primary is Qwen 4 (35B-A3B), the backup DeepSeek V4 Flash. The backup is asked
+   primary is Qwen 4 Max, the backup DeepSeek V4 Flash. The backup is asked
    ONCE when the primary fails before its first delta: the fetch throws, any
    non-2xx status (400, 401, 403, 429, 5xx), or no first delta within
    FIRST_TOKEN_MS. A reply that finishes with thinking and no text is not a reply:
@@ -38,7 +38,7 @@ var Empower = typeof window !== "undefined" ? (window.Empower = window.Empower |
 
 Empower.novaModel = (function () {
   var OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
-  var QWEN_MODEL = "qwen/qwen4-35b-a3b";
+  var QWEN_MODEL = "qwen/qwen4-max";
   var DEEPSEEK_MODEL = "deepseek/deepseek-v4-flash";   // the backup
   var MAX_TOKENS = 2000;
   var TEMPERATURE = 0.7;
@@ -46,7 +46,7 @@ Empower.novaModel = (function () {
   var BACKUP_LINE = "\nAsking the backup model.\n";   // its own line in the thinking the user is watching
 
   var PROVIDERS = {
-    qwen: { url: OPENROUTER_URL, model: QWEN_MODEL, label: "Qwen 4 on OpenRouter", secret: "OPENROUTER_API_KEY" },
+    qwen: { url: OPENROUTER_URL, model: QWEN_MODEL, label: "Qwen 4 Max on OpenRouter", secret: "OPENROUTER_API_KEY" },
     deepseek: { url: OPENROUTER_URL, model: DEEPSEEK_MODEL, label: "DeepSeek on OpenRouter", secret: "OPENROUTER_API_KEY" }
   };
 
@@ -88,8 +88,8 @@ Empower.novaModel = (function () {
     var p = PROVIDERS[provider];
     if (!p) throw new Error("novaModel.requestBody: provider must be \"qwen\" or \"deepseek\".");
     // OpenRouter streaming probe 2026-12-07, reasoning off, three runs each:
-    // Qwen 4 plain-chat first text at 1564, 293 and 224 ms; needed tool called 3/3,
-    // no tool on small talk 3/3; tool round trip first text at 609 ms.
+    // Qwen 4 Max (Daniel's choice) plain-chat first text at 1647, 1627 and 1365 ms; needed tool
+    // called 3/3, no tool on small talk 3/3; tool round trip first text at 1515 ms.
     // DeepSeek V4 Flash also passed the tool cases. The harness's fixed thinking lines still lead.
     // Temperature 0.7 gives the coaching voice more conversational variety.
     return { model: p.model, messages: messages, stream: true, max_tokens: MAX_TOKENS, temperature: TEMPERATURE, reasoning: { enabled: false } };
