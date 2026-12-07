@@ -46,7 +46,7 @@
   var left = logic.swipesLeft(store.getPasses(), now);
 
   host.innerHTML =
-    '<h1 class="title">Everything this week</h1>' +
+    '<div class="link-row"><h1 class="title">Everything this week</h1><a class="mini-btn mini-btn--action" href="hosting.html">Host an event</a></div>' +
     '<p class="subtitle">' + ui.formatDay(now.toISOString()) + " to " + ui.formatDay(new Date(now.getTime() + 7 * 864e5).toISOString()) + "</p>" +
     (left > 0 ? '<p class="browse-entry"><a class="btn btn--secondary btn--inline" href="events.html">Back to your picks</a></p>' : "") +
     '<div class="browse-grid">' + rest.map(card).join("") + "</div>";
