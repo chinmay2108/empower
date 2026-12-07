@@ -8,7 +8,7 @@
    order:
      { kind: "thinking", text }   reasoning_content / reasoning deltas
      { kind: "text", text }       content deltas
-     { kind: "done", provider: "deepseek" | "openrouter", model, finish }
+     { kind: "done", provider: "qwen" | "deepseek", model, finish }
    finish is the stream's finish_reason ("stop", "length", ...), null when it
    gave none, "other" when it is not a plain lowercase word. When the backup
    answered because the primary failed, done also carries primary_failed: a short
@@ -17,7 +17,7 @@
    server's text. Otherwise the field is absent.
 
    Both models are on OpenRouter, one url and one key (OPENROUTER_API_KEY): the
-   primary is DeepSeek V4 Flash, the backup Qwen 3.7 Flash. The backup is asked
+   primary is Qwen 4 (35B-A3B), the backup DeepSeek V4 Flash. The backup is asked
    ONCE when the primary fails before its first delta: the fetch throws, any
    non-2xx status (400, 401, 403, 429, 5xx), or no first delta within
    FIRST_TOKEN_MS. A reply that finishes with thinking and no text is not a reply:
@@ -38,16 +38,16 @@ var Empower = typeof window !== "undefined" ? (window.Empower = window.Empower |
 
 Empower.novaModel = (function () {
   var OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
-  var DEEPSEEK_MODEL = "deepseek/deepseek-v4-flash";
-  var OPENROUTER_MODEL = "qwen/qwen3.7-flash";   // the backup
+  var QWEN_MODEL = "qwen/qwen4-35b-a3b";
+  var DEEPSEEK_MODEL = "deepseek/deepseek-v4-flash";   // the backup
   var MAX_TOKENS = 2000;
   var TEMPERATURE = 0.7;
   var FIRST_TOKEN_MS = 20000;   // no first delta by then: ask the backup
   var BACKUP_LINE = "\nAsking the backup model.\n";   // its own line in the thinking the user is watching
 
   var PROVIDERS = {
-    deepseek: { url: OPENROUTER_URL, model: DEEPSEEK_MODEL, label: "DeepSeek on OpenRouter", secret: "OPENROUTER_API_KEY" },
-    openrouter: { url: OPENROUTER_URL, model: OPENROUTER_MODEL, label: "OpenRouter", secret: "OPENROUTER_API_KEY" }
+    qwen: { url: OPENROUTER_URL, model: QWEN_MODEL, label: "Qwen 4 on OpenRouter", secret: "OPENROUTER_API_KEY" },
+    deepseek: { url: OPENROUTER_URL, model: DEEPSEEK_MODEL, label: "DeepSeek on OpenRouter", secret: "OPENROUTER_API_KEY" }
   };
 
   class NovaModelError extends Error {
@@ -86,11 +86,11 @@ Empower.novaModel = (function () {
 
   function requestBody(provider, messages) {
     var p = PROVIDERS[provider];
-    if (!p) throw new Error("novaModel.requestBody: provider must be \"deepseek\" or \"openrouter\".");
-    // Both models spend most of the budget on reasoning without this. OpenRouter probe 2026-12-05 (qwen/qwen3.7-flash):
-    // 3441 reasoning chars and 10.7 s for a one-line answer; with it, 0 reasoning and 1.2 s. DeepSeek probe 2026-12-06
-    // (deepseek/deepseek-v4-flash, the five T1.14 questions x2): 10/10 replies in 0.7-7.1 s, 0 thinking. The harness's
-    // fixed thinking lines still lead.
+    if (!p) throw new Error("novaModel.requestBody: provider must be \"qwen\" or \"deepseek\".");
+    // OpenRouter streaming probe 2026-12-07, reasoning off, three runs each:
+    // Qwen 4 plain-chat first text at 1564, 293 and 224 ms; needed tool called 3/3,
+    // no tool on small talk 3/3; tool round trip first text at 609 ms.
+    // DeepSeek V4 Flash also passed the tool cases. The harness's fixed thinking lines still lead.
     // Temperature 0.7 gives the coaching voice more conversational variety.
     return { model: p.model, messages: messages, stream: true, max_tokens: MAX_TOKENS, temperature: TEMPERATURE, reasoning: { enabled: false } };
   }
@@ -227,7 +227,7 @@ Empower.novaModel = (function () {
 
     var first;   // how the primary failed
     try {
-      yield* attempt("deepseek", messages, deps);
+      yield* attempt("qwen", messages, deps);
       return;
     } catch (e) {
       if (!(e instanceof Miss)) throw e;
@@ -237,20 +237,20 @@ Empower.novaModel = (function () {
 
     if (first instanceof Empty) yield { kind: "thinking", text: BACKUP_LINE };
     try {
-      for await (var event of attempt("openrouter", messages, deps)) {
+      for await (var event of attempt("deepseek", messages, deps)) {
         if (event.kind === "done") event = { kind: "done", provider: event.provider, model: event.model, finish: event.finish, primary_failed: primaryFailed };
         yield event;
       }
     } catch (e) {
       if (!(e instanceof Miss)) throw e;
       if (e instanceof Empty) throw noReply(e, first);
-      throw new NovaModelError("upstream_failed", "Both models failed. " + PROVIDERS.deepseek.label + ": " + first.describe() + ". " + PROVIDERS.openrouter.label + ": " + e.describe() + ".",
+      throw new NovaModelError("upstream_failed", "Both models failed. " + PROVIDERS.qwen.label + ": " + first.describe() + ". " + PROVIDERS.deepseek.label + ": " + e.describe() + ".",
         "Try again in a minute. If it keeps failing, check the OpenRouter key's credit.");
     }
   }
 
   return {
-    OPENROUTER_URL: OPENROUTER_URL, DEEPSEEK_MODEL: DEEPSEEK_MODEL, OPENROUTER_MODEL: OPENROUTER_MODEL,
+    OPENROUTER_URL: OPENROUTER_URL, QWEN_MODEL: QWEN_MODEL, DEEPSEEK_MODEL: DEEPSEEK_MODEL,
     MAX_TOKENS: MAX_TOKENS, FIRST_TOKEN_MS: FIRST_TOKEN_MS, BACKUP_LINE: BACKUP_LINE,
     NovaModelError: NovaModelError, requestBody: requestBody, stream: stream
   };

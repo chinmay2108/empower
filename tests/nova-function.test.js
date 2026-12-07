@@ -116,7 +116,7 @@ function stub(opts = {}) {
     if (u.origin === SB && u.pathname === "/rest/v1/records") return opts.records ? opts.records(u) : paged(u, byKind(u, ROWS));
     if (u.origin === SB && u.pathname === "/rest/v1/local_events") return opts.local ? opts.local(u) : paged(u, opts.localRows || []);
     if (String(url) === model.OPENROUTER_URL) {   // one url for both models: the body says which is asked
-      if (JSON.parse(init.body).model === model.OPENROUTER_MODEL) { if (opts.openrouter) return opts.openrouter(init); }
+      if (JSON.parse(init.body).model === model.DEEPSEEK_MODEL) { if (opts.deepseek) return opts.deepseek(init); }
       else return opts.primary ? opts.primary(init) : sseResponse(FIXTURE);
     }
     throw new Error("unexpected fetch: " + url);
@@ -325,7 +325,7 @@ test("chat records reach the model only as NY person/day and waiting aggregates,
     r = await call({ fetchOpts: {
       records: (u) => paged(u, byKind(u, rows)),
       primary: () => json(429, { error: "busy" }),
-      openrouter: () => sseResponse(FIXTURE)
+      deepseek: () => sseResponse(FIXTURE)
     } });
   } finally {
     factSheet.build = originalBuild;
@@ -556,20 +556,20 @@ test("the real deepseek-v4-flash stream through handle: the wire carries the tex
   assert.equal(ev.filter((e) => e.event === "error").length, 0);
   assert.equal(ev.filter((e) => e.event === "done").length, 1);
   assert.equal(ev[ev.length - 1].event, "done");
-  assert.deepEqual(askedModels(r), [model.DEEPSEEK_MODEL]);
-  assert.ok(r.logs.some((l) => l.name === "nova.reply_done" && l.details.provider === "deepseek" && !("primary_failed" in l.details)), JSON.stringify(r.logs));
+  assert.deepEqual(askedModels(r), [model.QWEN_MODEL]);
+  assert.ok(r.logs.some((l) => l.name === "nova.reply_done" && l.details.provider === "qwen" && !("primary_failed" in l.details)), JSON.stringify(r.logs));
 });
 
 test("the primary answers 429 and the backup is up: the text arrives, one done, and nova.reply_done logs primary_failed", async () => {
   const backup = 'data: {"choices":[{"delta":{"content":"Choir practice is on Tuesday."},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n';
-  const r = await call({ fetchOpts: { primary: () => json(429, { error: "slow down " + OPENROUTER }), openrouter: () => sseResponse(backup) } });
+  const r = await call({ fetchOpts: { primary: () => json(429, { error: "slow down " + OPENROUTER }), deepseek: () => sseResponse(backup) } });
   const ev = events(r.text);
-  assert.deepEqual(askedModels(r), [model.DEEPSEEK_MODEL, model.OPENROUTER_MODEL]);
+  assert.deepEqual(askedModels(r), [model.QWEN_MODEL, model.DEEPSEEK_MODEL]);
   assert.equal(ev.filter((e) => e.event === "text").map((e) => e.data.text).join(""), "Choir practice is on Tuesday.");
   assert.deepEqual(ev.filter((e) => e.event === "done" || e.event === "error").map((e) => e.event), ["done"]);
   const done = r.logs.filter((l) => l.name === "nova.reply_done");
   assert.equal(done.length, 1);
-  assert.equal(done[0].details.provider, "openrouter");
+  assert.equal(done[0].details.provider, "deepseek");
   assert.equal(done[0].details.primary_failed, "status 429");
 });
 
@@ -584,7 +584,7 @@ test("a card id that is not on the sheet reaches deps.log and makes no card", as
 /* ---------- a reply with no text ---------- */
 
 test("the real length-empty reply as the primary's with the backup also thinking-only: the wire ends in exactly one error {message, next_step}, no done and no text", async () => {
-  const r = await call({ fetchOpts: { primary: () => sseResponse(LENGTH_EMPTY), openrouter: () => sseResponse(LENGTH_EMPTY) } });
+  const r = await call({ fetchOpts: { primary: () => sseResponse(LENGTH_EMPTY), deepseek: () => sseResponse(LENGTH_EMPTY) } });
   assert.equal(r.res.status, 200);
   const ev = events(r.text);
   const errors = ev.filter((e) => e.event === "error");
@@ -595,28 +595,28 @@ test("the real length-empty reply as the primary's with the backup also thinking
   assert.equal(ev[ev.length - 1].event, "error");
   assert.equal(ev.filter((e) => e.event === "done" || e.event === "text" || e.event === "card").length, 0);
   assert.ok(ev.filter((e) => e.event === "thinking").length > LEAD.length, "the model's thinking was streamed first");
-  assert.deepEqual(askedModels(r), [model.DEEPSEEK_MODEL, model.OPENROUTER_MODEL]);
+  assert.deepEqual(askedModels(r), [model.QWEN_MODEL, model.DEEPSEEK_MODEL]);
   assert.ok(r.logs.some((l) => l.name === "nova.reply_failed" && l.details.code === "no_reply"), JSON.stringify(r.logs));
 });
 
 test("the real length-empty reply as the primary's with the backup: one line says the backup is being asked, then its text and one done", async () => {
   const backup = 'data: {"choices":[{"delta":{"content":"Choir practice is on Tuesday."},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n';
-  const r = await call({ fetchOpts: { primary: () => sseResponse(LENGTH_EMPTY), openrouter: () => sseResponse(backup) } });
+  const r = await call({ fetchOpts: { primary: () => sseResponse(LENGTH_EMPTY), deepseek: () => sseResponse(backup) } });
   const ev = events(r.text);
-  assert.deepEqual(askedModels(r), [model.DEEPSEEK_MODEL, model.OPENROUTER_MODEL]);
+  assert.deepEqual(askedModels(r), [model.QWEN_MODEL, model.DEEPSEEK_MODEL]);
   assert.equal(ev.filter((e) => e.event === "text").map((e) => e.data.text).join(""), "Choir practice is on Tuesday.");
   assert.deepEqual(ev.filter((e) => e.event === "done" || e.event === "error").map((e) => e.event), ["done"]);
   assert.equal(ev[ev.length - 1].event, "done");
   const thinking = ev.filter((e) => e.event === "thinking").map((e) => e.data.text).join("");
   assert.match(thinking, /\nAsking the backup model\.$/, "the backup line stands on its own line, last in the thinking");
-  assert.ok(r.logs.some((l) => l.name === "nova.reply_done" && l.details.provider === "openrouter" && l.details.finish === "stop"), JSON.stringify(r.logs));
+  assert.ok(r.logs.some((l) => l.name === "nova.reply_done" && l.details.provider === "deepseek" && l.details.finish === "stop"), JSON.stringify(r.logs));
 });
 
 /* A stand-in model: yields the given adapter events. */
 const fakeModel = (list) => ({ stream: async function* () { for (const e of list) yield e; } });
 
 test("the handler guard: a model that yields only thinking and then done ends in one error event and logs nova.empty_reply, names only", async () => {
-  const r = await call({ model: fakeModel([{ kind: "thinking", text: "Hmm, let me think." }, { kind: "done", provider: "deepseek", model: "test-model", finish: "length" }]) });
+  const r = await call({ model: fakeModel([{ kind: "thinking", text: "Hmm, let me think." }, { kind: "done", provider: "qwen", model: "test-model", finish: "length" }]) });
   const ev = events(r.text);
   const errors = ev.filter((e) => e.event === "error");
   assert.equal(errors.length, 1);
@@ -625,13 +625,13 @@ test("the handler guard: a model that yields only thinking and then done ends in
   assert.equal(ev[ev.length - 1].event, "error");
   assert.equal(ev.filter((e) => e.event === "done" || e.event === "text").length, 0);
   const logged = r.logs.filter((l) => l.name === "nova.empty_reply");
-  assert.deepEqual(logged.map((l) => l.details), [{ provider: "deepseek", model: "test-model", finish: "length" }]);
+  assert.deepEqual(logged.map((l) => l.details), [{ provider: "qwen", model: "test-model", finish: "length" }]);
   assert.ok(!JSON.stringify(r.logs).includes("let me think"), "no text in the log");
   assert.ok(!r.logs.some((l) => l.name === "nova.reply_done"));
 });
 
 test("the handler guard leaves alone a reply that is only a marker making a card: done, no error", async () => {
-  const r = await call({ model: fakeModel([{ kind: "text", text: "[[progress]]" }, { kind: "done", provider: "deepseek", model: "test-model", finish: "stop" }]) });
+  const r = await call({ model: fakeModel([{ kind: "text", text: "[[progress]]" }, { kind: "done", provider: "qwen", model: "test-model", finish: "stop" }]) });
   const ev = events(r.text);
   assert.deepEqual(ev.filter((e) => e.event === "card").map((e) => e.data), [{ kind: "progress" }]);
   assert.deepEqual(ev.filter((e) => e.event === "done" || e.event === "error").map((e) => e.event), ["done"]);
