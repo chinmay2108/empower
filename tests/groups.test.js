@@ -27,3 +27,24 @@ test("Given the seed groups, Then each one is real: a public https source and th
     assert.ok(!/sample/i.test(g.venue), g.id + " still has a sample venue");
   });
 });
+
+test("Given a group with `weekdays`, Then it meets on each of those days, one session a day, and `weekday` is one of them", () => {
+  const schedule = require("../js/schedule.js");
+  const daily = GROUPS.filter((g) => g.weekdays);
+  assert.ok(daily.length >= 1, "no group lists weekdays");
+  daily.forEach((g) => {
+    assert.ok(Array.isArray(g.weekdays) && g.weekdays.every((d) => Number.isInteger(d) && d >= 0 && d <= 6), g.id + " weekdays");
+    assert.ok(g.weekdays.includes(g.weekday), g.id + " weekday is not in weekdays");
+    const sessions = schedule.upcomingSessions([g], new Date(2026, 11, 7), 7);
+    assert.equal(sessions.length, g.weekdays.length, g.id);
+    assert.deepEqual(sessions.map((s) => new Date(s.startsAt).getDay()).sort(), g.weekdays.slice().sort(), g.id);
+  });
+  const weekly = { id: "gx", weekday: 2, time: "18:30", durationMin: 60 };
+  assert.equal(schedule.upcomingSessions([weekly], new Date(2026, 11, 7), 14).length, 2);
+});
+
+test("Given a synthetic seed group, Then it says so and still has a source, a checked date and a verify note", () => {
+  const synthetic = GROUPS.filter((g) => g.synthetic);
+  assert.deepEqual(synthetic.map((g) => g.name), ["Hot Pot Tasting Night"]);
+  synthetic.forEach((g) => assert.match(g.verify, /^SYNTHETIC/, g.id));
+});

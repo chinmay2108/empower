@@ -51,6 +51,7 @@ const QUESTIONS = require("../data/questions.js");
 const DAY = 86400000;
 const HOUR = 3600000;
 const WEEK_DAYS = 8;           // the Events screen's horizon (js/fact-sheet.js)
+const HOTPOT_ID = "g16";       // Hot Pot Tasting Night, the synthetic demo group; A's tonight
 const KIND_NAMES = ["past", "suggested", "signedUp", "local"];
 const KIND_LABELS = { past: "past", suggested: "suggested this week", signedUp: "signed up", local: "other local events" };
 
@@ -141,9 +142,10 @@ function membersOf(groupId) {
 
 const overlap = (group, interests) => group.interests.filter((i) => interests.indexOf(i) !== -1).length;
 
-/* Groups that fit the interests best come first, ties by id. */
+/* Groups that fit the interests best come first, ties by id. The demo group
+   is never one of the searched pairs; userA signs A up for it directly. */
 function byFit(interests) {
-  return GROUPS.slice().sort((x, y) => overlap(y, interests) - overlap(x, interests) || (x.id < y.id ? -1 : 1));
+  return GROUPS.filter((g) => g.id !== HOTPOT_ID).sort((x, y) => overlap(y, interests) - overlap(x, interests) || (x.id < y.id ? -1 : 1));
 }
 
 /* User A with one past group (past, and passed once so it is not suggested
@@ -165,6 +167,9 @@ function userA(now, pastGroup, signedGroup) {
   const commitments = [commitment("nova-a-past-1", latest, "attended", now)];
   if (earlier) commitments.push(commitment("nova-a-past-2", earlier, "missed", now));
   commitments.push(commitment("nova-a-next", upcoming, "committed", now, friends[0].id));
+  /* Tonight's Hot Pot Tasting Night: the next 7:30 PM session after now, with Jada. */
+  const [hotpot, hotpotLater] = nextSessions(GROUPS.find((g) => g.id === HOTPOT_ID), now);
+  commitments.push(commitment("nova-a-hotpot", hotpot, "committed", now, friends[0].id));
 
   const records = [record("profile", profile)]
     .concat(answers.map((a) => record("answers", a)))
@@ -176,7 +181,10 @@ function userA(now, pastGroup, signedGroup) {
     .concat(friends.map((p, i) => record("connections", {
       id: "nova-a-friend-" + (i + 1), personId: p.id, sessionId: latest.id, groupId: latest.groupId, addedAt: latest.startsAt
     })))
-    .concat([record("passes", { sessionId: upcomingPast.id, groupId: pastGroup.id, at: new Date(now.getTime() - 2 * HOUR).toISOString() })]);
+    .concat([record("passes", { sessionId: upcomingPast.id, groupId: pastGroup.id, at: new Date(now.getTime() - 2 * HOUR).toISOString() })])
+    /* Hot Pot meets every evening, so its other evenings would be suggested beside tonight's
+       sign-up. A pass on one of them keeps the whole group out of "suggested this week". */
+    .concat([record("passes", { sessionId: hotpotLater.id, groupId: HOTPOT_ID, at: new Date(now.getTime() - 2 * HOUR).toISOString() })]);
   return { profile, records };
 }
 

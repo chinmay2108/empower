@@ -12,6 +12,10 @@
    own site or an established calendar, venue or library page.
 
    weekday: 0 = Sunday ... 6 = Saturday
+   weekdays: optional. A group that meets on several days lists them all (js/schedule.js
+     makes a session for each); `weekday` is then one of them.
+   synthetic: true marks a group invented for the demo. Its venue is real; the group,
+     its organizer and its members are not. Its `verify` line starts with SYNTHETIC.
    time: 24-hour "HH:MM", local time
    structure: how much the activity does the talking for you
      "high"   = a shared task carries the conversation (trivia, lessons)
@@ -144,6 +148,14 @@ Empower.SEED_GROUPS = [
     description: "Free weekly pub quiz with prizes, in a bar covered in old press plates in Lower Manhattan.",
     source: "https://www.joinue.com/regulars/00242546-64cd-4d80-9e34-e63a7eaace0b", checked: "2026-12-04",
     verify: "Listing shows Wednesdays at 7:30pm; call ahead to confirm, as the listing itself advises."
+  },
+  {
+    id: "g16", name: "Hot Pot Tasting Night", category: "Food", synthetic: true,
+    interests: ["food", "community", "games"], weekday: 0, weekdays: [0, 1, 2, 3, 4, 5, 6], time: "19:30", durationMin: 90,
+    venue: "The Dolar Shop, 55 3rd Ave", address: "55 3rd Ave, New York, NY 10003", structure: "medium", typicalSize: 6, mode: "talking",
+    description: "A small table of six regulars at an East Village hot pot restaurant, run by a small organizer, where everyone already knows a couple of people. Everyone cooks in the same pot, so there is always something to do with your hands. Reservation for 6, 7:30.",
+    source: "https://dolarshop.com/", checked: "2026-12-07",
+    verify: "SYNTHETIC DEMO GROUP: the group, its organizer and its members are invented for the demo. Only the restaurant is real, and the reservation is not a real booking."
   }
 ];
 

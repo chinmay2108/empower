@@ -28,7 +28,7 @@ Every page loads, in this order: `data/groups.js`, `js/ui.js`, `js/store.js`, `j
 
 | Call | Returns |
 | --- | --- |
-| `upcomingSessions(groups, fromDate, days)` | Dated sessions, soonest first. Session id is `groupId@YYYY-MM-DD`. |
+| `upcomingSessions(groups, fromDate, days)` | Dated sessions, soonest first. Session id is `groupId@YYYY-MM-DD`. A group meets on each day in its optional `weekdays` list, otherwise on its one `weekday`. |
 | `sessionById(groups, id)` | One session, or `null`. |
 | `dateKey(date)` | Local date as `"YYYY-MM-DD"`. |
 
