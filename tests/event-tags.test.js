@@ -145,3 +145,101 @@ test("tagging is deterministic and does not mutate row or raw event", () => {
   assert.deepEqual(tagEvent(row, raw, "luma"), tagEvent(row, raw, "luma"));
   assert.equal(JSON.stringify({ row, raw }), before);
 });
+
+for (const [title, energy, word] of [
+  ["Gentle Yoga", "low", "Gentle Yoga"],
+  ["Senior Cardio Sculpt", "high", "Cardio"],
+  ["Zumba", "high", "Zumba"],
+  ["Holiday Book Swap", "low", "Book Swap"],
+  ["Monday - Volleyball - Chelsea", "high", "Volleyball"],
+  ["Yoga", "medium", "Yoga"]
+]) {
+  test(title + " has " + energy + " energy with its title evidence", () => {
+    const tags = tagEvent({ title }, {}, "nycparks");
+    assert.equal(tags.energy, energy);
+    assert.equal(tags.tag_evidence.energy, "row.title contains '" + word + "'");
+  });
+}
+
+test("performer names get low energy only from comedy words in the venue", () => {
+  const row = { title: "Shivani Dave, Mark Normand", venue: "New York Comedy Club" };
+  const tags = tagEvent(row, {}, "killingtonight");
+  assert.equal(tags.energy, "low");
+  assert.equal(tags.tag_evidence.energy, "row.venue contains 'Comedy'");
+  assert.equal(tagEvent({ ...row, venue: "Somewhere" }, {}, "killingtonight").energy, null);
+});
+
+for (const [energy, words] of [
+  ["low", "gentle yoga,chair yoga,restorative,meditation,mindfulness,tai chi,sound bath,book club,book swap,book exchange,reading,lecture,talk,panel,discussion,exhibit,exhibition,museum,gallery,tour,board game,board games,chess,mahjong,mah jong,trivia,knitting,crochet,craft,crafts,drawing,painting,pottery,film,screening,stand-up,comedy,improv"],
+  ["high", "hiit,bootcamp,boot camp,cardio,zumba,spin,run club,running,5k,10k,race,basketball,soccer,volleyball,football,dance party,kickboxing,boxing,crossfit,circuit"],
+  ["medium", "yoga,pilates,pickleball,walk,walking,hike,hiking,bike,cycling,dance,happy hour,mixer,networking"]
+]) {
+  test("all " + energy + " activity words carry exact evidence, case-insensitively", () => {
+    for (const word of words.split(",")) {
+      const title = word.toUpperCase();
+      const tags = tagEvent({ title }, {}, "luma");
+      assert.equal(tags.energy, energy, word);
+      assert.equal(tags.tag_evidence.energy, "row.title contains '" + title + "'");
+    }
+  });
+}
+
+test("energy respects whole words, negation and the restricted venue scope", () => {
+  for (const title of ["No running required", "Not cardio", "Without yoga", "talkative spinach racecar walkthrough"]) {
+    const tags = tagEvent({ title }, {}, "luma");
+    assert.equal(tags.energy, null, title);
+    assert.equal(Object.hasOwn(tags.tag_evidence, "energy"), false);
+  }
+  for (const venue of ["Yoga Studio", "Museum", "Volleyball Center", "No Comedy Club"]) {
+    assert.equal(tagEvent({ venue }, {}, "luma").energy, null, venue);
+  }
+  for (const venue of ["stand-up", "comedy", "improv"]) {
+    const tags = tagEvent({ venue }, {}, "luma");
+    assert.equal(tags.energy, "low");
+    assert.equal(tags.tag_evidence.energy, "row.venue contains '" + venue + "'");
+  }
+});
+
+test("energy searches explicit claims first, then activities in text order", () => {
+  for (const [row, raw, energy, evidence] of [
+    [{ title: "Gentle yoga, high energy" }, {}, "high", "row.title contains 'high energy'"],
+    [{ title: "Yoga" }, { description: "high energy" }, "high", "raw.description contains 'high energy'"],
+    [{ title: "Gentle Yoga" }, { categories: "Yoga" }, "medium", "raw.categories contains 'Yoga'"],
+    [{ title: "Yoga" }, { description: "running" }, "medium", "row.title contains 'Yoga'"],
+    [{ title: "Running" }, { description: "book swap" }, "high", "row.title contains 'Running'"],
+    [{ title: "High energy and low energy" }, {}, "low", "row.title contains 'low energy'"],
+    [{ title: "An evening" }, { categories: "Cardio" }, "high", "raw.categories contains 'Cardio'"]
+  ]) {
+    const tags = tagEvent(row, raw, "nycparks");
+    assert.equal(tags.energy, energy);
+    assert.equal(tags.tag_evidence.energy, evidence);
+  }
+});
+
+test("Volo games and sports programs use title evidence, never a source default", () => {
+  for (const raw of VOLO.data.discover_daily.filter(x => x.game || x.league.program_type === "PICKUP")) {
+    const row = le.voloItemToRow(raw, NOW);
+    const tags = tagEvent(row, raw, "volo");
+    assert.equal(tags.energy, /pickleball/i.test(row.title) ? "medium" : "high", row.title);
+    assert.match(tags.tag_evidence.energy, /^row\.title contains '/);
+    assert.equal(tagEvent({ title: "An evening" }, raw, "volo").energy, null);
+  }
+});
+
+test("run club title beats a low activity word in the description", () => {
+  const tags = tagEvent({ title: "Tuesday Run Club" }, { description: "Easy pace, then we talk over coffee" }, "nycparks");
+  assert.equal(tags.energy, "high");
+  assert.equal(tags.tag_evidence.energy, "row.title contains 'Run Club'");
+});
+
+test("museum title beats a high activity word in the description", () => {
+  const tags = tagEvent({ title: "Museum Late" }, { description: "dance party after" }, "nycparks");
+  assert.equal(tags.energy, "low");
+  assert.equal(tags.tag_evidence.energy, "row.title contains 'Museum'");
+});
+
+test("description activity supplies energy when the title has no match", () => {
+  const tags = tagEvent({ title: "Tuesday Together" }, { description: "Join our dance party after" }, "nycparks");
+  assert.equal(tags.energy, "high");
+  assert.equal(tags.tag_evidence.energy, "raw.description contains 'dance party'");
+});

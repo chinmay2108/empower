@@ -5,6 +5,7 @@ var Empower = typeof window !== "undefined" ? (window.Empower = window.Empower |
 Empower.eventTags = (function () {
   // Ordered, whole-word keyword rules. Specific activities precede broad social words.
   // Venue keywords are separate: a venue's name is not the event's subject.
+  // A fifth value marks explicit energy claims, which override activity words in any text.
   var RULES = [
     ["category", "comedy", /\b(?:comedy|stand-up|improv)\b/i, "text,venue"],
     ["category", "sports", /\b(?:sports|pickleball|basketball|volleyball|soccer|cornhole|swimming)\b/i, "text"],
@@ -18,9 +19,13 @@ Empower.eventTags = (function () {
     ["category", "social", /\b(?:social|mixer|networking|party|speed dating)\b/i, "text"],
     ["format", "activity", /\b(?:classes|class|workshops?|lessons?|games?|mahjong|mah jong|matches|match|tournament|pickleball|basketball|volleyball|soccer|cornhole|hike|hiking)\b/i, "text"],
     ["format", "mingling", /\b(?:open social|mixer|networking|party|speed dating)\b/i, "text"],
-    ["energy", "low", /\blow[ -]energy\b/i, "text"],
-    ["energy", "medium", /\bmedium[ -]energy\b/i, "text"],
-    ["energy", "high", /\bhigh[ -]energy\b/i, "text"],
+    ["energy", "low", /\blow[ -]energy\b/i, "text", true],
+    ["energy", "medium", /\bmedium[ -]energy\b/i, "text", true],
+    ["energy", "high", /\bhigh[ -]energy\b/i, "text", true],
+    ["energy", "low", /\b(?:gentle yoga|chair yoga|restorative|meditation|mindfulness|tai chi|sound bath|book club|book swap|book exchange|reading|lecture|talk|panel|discussion|exhibit|exhibition|museum|gallery|tour|board games?|chess|mahjong|mah jong|trivia|knitting|crochet|crafts?|drawing|painting|pottery|film|screening|stand-up|comedy|improv)\b/i, "text"],
+    ["energy", "low", /\b(?:stand-up|comedy|improv)\b/i, "venue"],
+    ["energy", "high", /\b(?:hiit|bootcamp|boot camp|cardio|zumba|spin|run club|running|5k|10k|race|basketball|soccer|volleyball|football|dance party|kickboxing|boxing|crossfit|circuit)\b/i, "text"],
+    ["energy", "medium", /\b(?:yoga|pilates|pickleball|walk|walking|hike|hiking|bike|cycling|dance|happy hour|mixer|networking)\b/i, "text"],
     ["setting", "indoor", /\bindoors?\b/i, "text"],
     ["setting", "outdoor", /\boutdoors?\b/i, "text"],
     ["setting", "indoor", /\b(?:field house|gymnasium|recreation center|museum|gallery|room|studio|lounge|bar|cafe|comedy club|comedy cellar)\b/i, "venue"],
@@ -53,19 +58,36 @@ Empower.eventTags = (function () {
     var venue = source === "nycparks" ? raw.location || row.venue : row.venue;
     add(source === "nycparks" ? "raw.location or row.venue" : "row.venue", String(venue || "").replace(/\s*\(in .*\)\s*$/i, ""), "venue");
 
+    function matchRule(rule, text) {
+      if (rule[3].split(",").indexOf(text.scope) === -1) return null;
+      var match = rule[2].exec(text.value);
+      if (!match) return null;
+      // A negative statement is not positive evidence (entry's "no RSVP" is explicit walk-in evidence).
+      if (!(rule[0] === "entry" && rule[1] === "walk-in") &&
+          /\b(?:no|not|without)\s+(?:\w+\s+){0,2}$/i.test(text.value.slice(0, match.index))) return null;
+      return match;
+    }
+    // Only explicit energy claims are rule-first across all fields.
+    RULES.some(function (rule) {
+      if (rule[0] !== "energy" || !rule[4]) return false;
+      return texts.some(function (text) {
+        var match = matchRule(rule, text);
+        if (!match) return false;
+        set("energy", rule[1], text.field + " contains '" + match[0] + "'");
+        return true;
+      });
+    });
+
     Object.keys(out).filter(function (key) { return key !== "tag_evidence" && key !== "cost"; }).forEach(function (field) {
+      if (field === "energy" && out.energy !== null) return;
       for (var i = 0; i < texts.length; i++) {
         var text = texts[i];
         var hits = RULES.filter(function (rule) {
-          if (rule[0] !== field || rule[3].split(",").indexOf(text.scope) === -1) return false;
-          var match = rule[2].exec(text.value);
-          if (!match) return false;
-          // A negative statement is not positive evidence (entry's "no RSVP" is explicit walk-in evidence).
-          return (field === "entry" && rule[1] === "walk-in") || !/\b(?:no|not|without)\s+(?:\w+\s+){0,2}$/i.test(text.value.slice(0, match.index));
+          return rule[0] === field && matchRule(rule, text);
         });
         if (!hits.length) continue;
-        // Category/format use the specific-first table; conflicting scalar claims stay unknown.
-        if (field !== "category" && field !== "format" && hits.some(function (r) { return r[1] !== hits[0][1]; })) break;
+        // Category/format/energy use the specific-first table within the first matching text.
+        if (field !== "category" && field !== "format" && field !== "energy" && hits.some(function (r) { return r[1] !== hits[0][1]; })) break;
         var hit = hits[0];
         set(field, hit[1], text.field + " contains '" + hit[2].exec(text.value)[0] + "'");
         break;
