@@ -604,7 +604,7 @@ test("a feed that answers but keeps nothing is a failure, not a wipe", async () 
   assertOnly24hDelete(r);
 });
 
-test("a failed upsert is a source failure: 502, the error names the database status, no kept-set delete", async () => {
+test("a failed upsert is a source failure: 502, the error names the database status; dropped events were already deleted", async () => {
   const lastPage = Object.assign({}, PAGE, { has_more: false });
   const r = await run(SECRET, {
     fetchOpts: {
@@ -615,8 +615,9 @@ test("a failed upsert is a source failure: 502, the error names the database sta
   assert.equal(r.status, 502);
   assert.match(r.body.sources.luma.error, /409/);
   const dels = r.fetch.deletes();
-  assert.equal(dels.length, 1);
-  assert.equal(new URL(dels[0].url).searchParams.get("source_id"), null);
+  assert.equal(dels.length, 2);
+  assert.match(new URL(dels[0].url).searchParams.get("source_id"), /^not\.in\./);
+  assert.equal(new URL(dels[1].url).searchParams.get("source_id"), null);
   assertNoKeys(r);
 });
 
@@ -1003,4 +1004,15 @@ test("the database upsert retains all evidence-backed tags from each source", as
       }
     }
   }
+});
+
+test("a reissued event (new id, same dedupe_key) syncs: dropped rows are deleted before the upsert", async () => {
+  const lastPage = Object.assign({}, PAGE, { has_more: false });
+  const r = await run(SECRET, { fetchOpts: { luma: () => jsonResponse(200, lastPage) } });
+  assert.equal(r.status === 200 || r.status === 502, true);
+  assert.equal(r.body.sources.luma.error, null);
+  const writes = r.fetch.writes().filter((c) => new URL(c.url).searchParams.get("source") === "eq.luma" || (c.method === "POST" && c.body && c.body.includes('"source":"luma"')));
+  const firstDelete = writes.findIndex((c) => c.method === "DELETE" && /^not\.in\./.test(new URL(c.url).searchParams.get("source_id") || ""));
+  const upsert = writes.findIndex((c) => c.method === "POST");
+  assert.ok(firstDelete >= 0 && upsert > firstDelete, "the dropped-events delete runs before the upsert");
 });

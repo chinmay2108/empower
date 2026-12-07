@@ -199,13 +199,17 @@ Empower.syncLocalEvents = (function () {
     return found;
   }
 
+  // Dropped events are deleted BEFORE the upsert. A source can reissue an event under a new id with the same
+  // venue, start and title (Volo, 2026-12-07); the old row still holds that dedupe_key, so upserting first
+  // fails the whole source with HTTP 409. Rows deleted here are ones the source no longer lists, so deleting
+  // them is right even if the upsert then fails.
   async function writeKept(deps, cfg, source, rows) {
-    await dbCall(deps, cfg, "POST", "?on_conflict=source,source_id",
-      { "content-type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" },
-      JSON.stringify(rows), "upsert");
     var keep = "not.in.(" + rows.map(function (r) { return quoteId(r.source_id); }).join(",") + ")";
     await dbCall(deps, cfg, "DELETE", "?source=eq." + encodeURIComponent(source) + "&source_id=" + encodeURIComponent(keep),
       { Prefer: "return=minimal" }, undefined, "delete of dropped events");
+    await dbCall(deps, cfg, "POST", "?on_conflict=source,source_id",
+      { "content-type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" },
+      JSON.stringify(rows), "upsert");
   }
 
   async function deleteStale(deps, cfg, source, now) {
