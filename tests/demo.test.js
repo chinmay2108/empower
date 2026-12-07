@@ -28,7 +28,7 @@ test("Given a sample user, Then six weeks of history show stages, tags and a sco
     const time = people.timeTogether(friend, d.commitments, GROUPS);
     assert.ok(people.stageRank(people.warmthStage(time, true)) >= people.stageRank("kindling"), key + " stage");
     assert.ok(people.pairTags(friend, d.commitments, GROUPS).includes("Plan makers"), key + " tag");
-    assert.equal(logic.empowerScore(d.meetups, d.answers), 10 + 13, key + " score"); // 1 meetup, 8 + 5 answers
+    assert.equal(logic.empowerScore(d.meetups, d.answers, d.messages, NOW), 10 + 13 + 2, key + " score"); // 1 meetup, 8 + 5 answers, 2 chat days, no waiting
   });
 });
 

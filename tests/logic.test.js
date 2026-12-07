@@ -230,6 +230,85 @@ test("empowerScore: 10 per confirmed meetup, 1 per answered pair, skips and unco
   assert.equal(logic.empowerScore([], []), 0);
 });
 
+const CHAT_NOW = new Date("2026-12-07T17:00:00Z");
+const chatAgo = (hours) => new Date(CHAT_NOW.getTime() - hours * 3600000).toISOString();
+const message = (personId, from, at, text = "Hello") => ({ personId, from, at, text });
+
+test("empowerScore counts one chat day per person per New York date, not per message or UTC date", () => {
+  const messages = [
+    message("jada", "me", "2026-12-06T04:30:00Z"), // Dec 5 in New York
+    message("jada", "me", "2026-12-06T04:45:00Z"),
+    message("jada", "me", "2026-12-06T05:00:00Z"), // Dec 6 in New York
+    message("jada", "me", "2026-12-07T04:30:00Z"), // still Dec 6
+    message("aaron", "me", "2026-12-06T05:00:00Z"),
+    message("app-only", "app", chatAgo(1)),
+    message("incoming-only", "them", chatAgo(1))
+  ];
+  assert.equal(logic.empowerScore([], [], messages, CHAT_NOW), 3);
+  assert.deepEqual(logic.scoreParts([{ confirmed: true }, { confirmed: false }],
+    [{ choice: "a" }, { choice: "skip" }], messages, CHAT_NOW),
+  { meetups: 1, answers: 1, chatDays: 3, waiting: 0 });
+});
+
+test("chat days use New York dates across summer time and the autumn repeated hour", () => {
+  const messages = [
+    message("jada", "me", "2026-07-02T03:59:00Z"),
+    message("jada", "me", "2026-07-02T04:00:00Z"),
+    message("aaron", "me", "2026-11-01T05:30:00Z"),
+    message("aaron", "me", "2026-11-01T06:30:00Z")
+  ];
+  assert.equal(logic.empowerScore([], [], messages, CHAT_NOW), 3);
+});
+
+test("an unanswered question strictly older than 48 hours subtracts two", () => {
+  const messages = [message("jada", "them", chatAgo(48 + 1 / 3600000), "Coffee?  ")];
+  assert.equal(logic.empowerScore([{ confirmed: true }], [], messages, CHAT_NOW), 8);
+  assert.deepEqual(logic.scoreParts([], [], messages, CHAT_NOW),
+    { meetups: 0, answers: 0, chatDays: 0, waiting: 1 });
+  assert.equal(logic.empowerScore([], [], messages, CHAT_NOW), 0);
+});
+
+test("recent questions, the exact 48-hour boundary, and statements have no waiting penalty", () => {
+  const messages = [
+    message("recent", "them", chatAgo(47), "Coffee?"),
+    message("boundary", "them", chatAgo(48), "Coffee?"),
+    message("statement", "them", chatAgo(100), "See you there."),
+    message("app", "app", chatAgo(100), "Coffee?")
+  ];
+  assert.equal(logic.empowerScore([{ confirmed: true }], [], messages, CHAT_NOW), 10);
+  assert.deepEqual(logic.waitingOn(messages, CHAT_NOW), []);
+});
+
+test("waitingOn uses the chronological last message, orders oldest first and floors elapsed days", () => {
+  const messages = [
+    message("answered", "me", chatAgo(10)),
+    message("jada", "them", chatAgo(49), "Coming?"),
+    message("aaron", "them", chatAgo(95), "Coffee? \n"),
+    message("answered", "them", chatAgo(80), "Coming?"),
+    message("jada", "them", chatAgo(120), "An older question?"),
+    message("statement", "them", chatAgo(70), "See you there."),
+    message("statement", "them", chatAgo(90), "Coming?"),
+    message("app-last", "app", chatAgo(60), "A new plan"),
+    message("app-last", "them", chatAgo(90), "Coming?")
+  ];
+  const before = JSON.stringify(messages);
+  assert.deepEqual(logic.waitingOn(messages, CHAT_NOW),
+    [{ personId: "aaron", days: 3 }, { personId: "jada", days: 2 }]);
+  assert.equal(JSON.stringify(messages), before);
+  assert.deepEqual(logic.waitingOn([], CHAT_NOW), []);
+  assert.deepEqual(logic.waitingOn(), []);
+});
+
+test("omitting new score arguments preserves the legacy values and parts shape", () => {
+  const meetups = [{ confirmed: true }, { confirmed: false }];
+  const answers = [{ choice: "a" }, { choice: "b" }, { choice: "skip" }];
+  assert.equal(logic.empowerScore(meetups, answers), 12);
+  assert.equal(logic.empowerScore([], []), 0);
+  assert.deepEqual(logic.scoreParts(meetups, answers), { meetups: 1, answers: 2 });
+  assert.deepEqual(logic.scoreParts([], [], [], CHAT_NOW),
+    { meetups: 0, answers: 0, chatDays: 0, waiting: 0 });
+});
+
 test("Given a meetup logged today with someone, canLogMeetup blocks a second one until tomorrow", () => {
   const meetups = [{ personId: "u001", at: at(2026, 11, 4, 10).toISOString(), confirmed: true }];
   assert.equal(logic.canLogMeetup(meetups, "u001", at(2026, 11, 4, 22)), false);

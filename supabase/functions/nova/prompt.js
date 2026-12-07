@@ -42,7 +42,7 @@ Empower.novaPrompt = (function () {
     "SIGNED UP: sessions the user has committed to, soonest first, with when to leave. Each line ends in [[event:ID]].",
     "OTHER LOCAL EVENTS (not in the app): events from public listings: those matching the question come first, then a mix from each listing; each with its id in plain text (like seatgeek:777), a link and a price. They are not in the app and have no card.",
     "FRIENDS: people the user has met, each line ending in [[friend:ID]].",
-    "PROGRESS: the show-up score and time at groups, with one line ending in [[progress]], then a line per group.",
+    "PROGRESS: the show-up score and time at groups, with one line ending in [[progress]], then a connection record of confirmed meetups, daily questions answered and days chatting in the last 2 weeks; a waiting on a reply from you line when someone is waiting; then a line per group.",
     "A section with nothing in it reads \"- none\". Say so when it matters (\"you have nothing signed up yet\"); never fill an empty section.",
     "The sheet ends with when local events were last refreshed. If it says they may be out of date, say that when you mention local events.",
     "",

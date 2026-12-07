@@ -437,17 +437,21 @@ Empower.logic = (function () {
 
   var MEETUP_POINTS = 10;
   var ANSWER_POINTS = 1;
+  var CHAT_DAY_POINTS = 1;
+  var WAITING_POINTS = -2;
+  var WAITING_HOURS = 48;
+  var CHAT_DAY_FORMAT = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" });
 
   /*
-   * empowerScore(meetups, answers)
-   * The public number on a profile: 10 per confirmed meetup with a match,
-   * plus 1 per daily or onboarding answer (skips don't count). Meetups are
-   * worth much more so the score mostly reflects meeting people in person.
+   * empowerScore(meetups, answers, messages, now)
+   * The public number: confirmed meetups and real answers, plus one per
+   * person/day chatted and minus two per overdue question. Never below zero.
+   * Omitting messages and now keeps the original meetup/answer calculation.
    */
-  function empowerScore(meetups, answers) {
-    var met = (meetups || []).filter(function (m) { return m.confirmed; }).length;
-    var answered = (answers || []).filter(function (a) { return a.choice === "a" || a.choice === "b"; }).length;
-    return met * MEETUP_POINTS + answered * ANSWER_POINTS;
+  function empowerScore(meetups, answers, messages, now) {
+    var parts = scoreParts(meetups, answers, messages, now);
+    return Math.max(0, parts.meetups * MEETUP_POINTS + parts.answers * ANSWER_POINTS +
+      (parts.chatDays || 0) * CHAT_DAY_POINTS + (parts.waiting || 0) * WAITING_POINTS);
   }
 
   var EMBER_LEVELS = [
@@ -467,12 +471,44 @@ Empower.logic = (function () {
     return { level: level, name: EMBER_LEVELS[level].name, next: next ? next.min : null };
   }
 
-  /* scoreParts(meetups, answers): { meetups, answers } that count toward the score, for "3 meetups · 9 answers". */
-  function scoreParts(meetups, answers) {
-    return {
+  /* scoreParts: behavior counts, with chat fields only when messages are supplied. */
+  function scoreParts(meetups, answers, messages, now) {
+    var parts = {
       meetups: (meetups || []).filter(function (m) { return m.confirmed; }).length,
       answers: (answers || []).filter(function (a) { return a.choice === "a" || a.choice === "b"; }).length
     };
+    if (messages === undefined) return parts;
+    var days = new Set();
+    (messages || []).forEach(function (m) {
+      if (m.from !== "me") return;
+      var at = new Date(m.at);
+      if (!isNaN(at.getTime())) days.add(JSON.stringify([m.personId, CHAT_DAY_FORMAT.format(at)]));
+    });
+    parts.chatDays = days.size;
+    parts.waiting = waitingOn(messages, now).length;
+    return parts;
+  }
+
+  /* waitingOn(messages, now): overdue last questions, oldest first.
+     Compare timestamps, not array order; keep text out of the result. */
+  function waitingOn(messages, now) {
+    var latest = Object.create(null);
+    (messages || []).forEach(function (m) {
+      var at = new Date(m.at).getTime();
+      if (isNaN(at)) return;
+      var previous = latest[m.personId];
+      if (!previous || at >= previous.at) latest[m.personId] = { message: m, at: at };
+    });
+    var nowMs = new Date(now).getTime();
+    return Object.keys(latest).map(function (id) { return latest[id]; })
+      .filter(function (entry) {
+        var m = entry.message;
+        return m.from === "them" && typeof m.text === "string" && /\?\s*$/.test(m.text) &&
+          nowMs - entry.at > WAITING_HOURS * 3600000;
+      }).sort(function (a, b) { return a.at - b.at; })
+      .map(function (entry) {
+        return { personId: entry.message.personId, days: Math.floor((nowMs - entry.at) / 86400000) };
+      });
   }
 
   /*
@@ -902,6 +938,7 @@ Empower.logic = (function () {
     canLogMeetup: canLogMeetup,
     emberLevel: emberLevel,
     scoreParts: scoreParts,
+    waitingOn: waitingOn,
     groupLevel: groupLevel,
     levelGap: levelGap,
     stepUpDue: stepUpDue,

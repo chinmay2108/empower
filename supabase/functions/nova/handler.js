@@ -19,9 +19,10 @@
       is 401 { message: "Sign in again", next_step }.
    2. The user's saved data is read with that same Authorization and apikey,
       so the database's row-level rule ("own records") decides what can be
-      read. The function holds no server key and sends none. records: only the
-      eight kinds the sheet needs (never messages, threadPosts or
-      chat_messages); local_events: every kept row, and the newest
+      read. The function holds no server key and sends none. records: the
+      ten kinds the sheet needs (never threadPosts or chat_messages); saved
+      messages become counts and waiting person/day metadata before any sheet
+      helper sees them. local_events: every kept row, and the newest
       last_seen_at is the sheet's refresh time. Both are read page by page.
    3. The question picks a skill (skills.js route, no model call): the sheet
       is built once to read its friends, and built again only when the skill
@@ -48,7 +49,7 @@
 var Empower = typeof window !== "undefined" ? (window.Empower = window.Empower || {}) : {};
 
 Empower.novaHandler = (function () {
-  var KINDS = ["profile", "commitments", "reflections", "connections", "favorites", "meetups", "hostedEvents", "passes"];
+  var KINDS = ["profile", "commitments", "reflections", "connections", "favorites", "meetups", "hostedEvents", "passes", "answers", "messages"];
   var LOCAL_COLUMNS = "source,source_id,title,starts_at,ends_at,venue,url,is_free,min_price_cents,last_seen_at,category,energy,format,setting,cost,recurrence,entry,crowd_size,tag_evidence";
   var PAGE = 1000;       // the most rows the database API returns per request
   var MAX_PAGES = 10;
@@ -220,7 +221,18 @@ Empower.novaHandler = (function () {
 
     var sheet, messages;
     try {
-      var facts = { snap: Empower.sync.fromRows(rows), groups: Empower.SEED_GROUPS, population: Empower.POPULATION,
+      var snap = Empower.sync.fromRows(rows);
+      var savedMessages = snap.messages || [];
+      var nowMs = deps.now.getTime();
+      var recentMessages = savedMessages.filter(function (m) {
+        var at = Date.parse(m.at);
+        return m.from === "me" && at > nowMs - 14 * 86400000 && at <= nowMs;
+      });
+      snap.chat = { chatDays14: Empower.logic.scoreParts([], [], recentMessages, deps.now).chatDays,
+        waiting: Empower.logic.waitingOn(savedMessages, deps.now) };
+      delete snap.messages;
+      delete snap.threadPosts;
+      var facts = { snap: snap, groups: Empower.SEED_GROUPS, population: Empower.POPULATION,
         localEvents: local, now: deps.now, lastSeenAt: newest(local), question: body.text,
         window: Empower.novaSkills.timeWindow(body.text, deps.now) };
       sheet = Empower.factSheet.build(facts);

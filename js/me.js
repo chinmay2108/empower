@@ -21,14 +21,18 @@
   var next = logic.nextCommitment(commitments, now);
 
   /* The Empower score, explained: what it's made of and how far to the next glow. */
-  var SCORE_INFO = "10 points for every meetup you both confirm, plus 1 for each daily question. Others see it on your profile.";
+  var SCORE_INFO = "10 points for every meetup you both confirm, 1 for each daily question, and 1 for each day you chat with someone. A question left unanswered for two days takes 2 off. Others see it on your profile.";
   function scoreCard() {
-    var total = logic.empowerScore(store.getMeetups(), store.getAnswers());
-    var parts = logic.scoreParts(store.getMeetups(), store.getAnswers());
+    var meetups = store.getMeetups();
+    var answers = store.getAnswers();
+    var messages = store.allMessages();
+    var total = logic.empowerScore(meetups, answers, messages, now);
+    var parts = logic.scoreParts(meetups, answers, messages, now);
     var lvl = logic.emberLevel(total);
     return '<div class="card ember-card">' + ui.ember(total, "lg") +
       '<div><p class="card__title">Empower score' + ui.info(SCORE_INFO) + '</p><p class="card__meta">' +
       parts.meetups + (parts.meetups === 1 ? " meetup" : " meetups") + " · " + parts.answers + (parts.answers === 1 ? " answer" : " answers") +
+      " · " + parts.chatDays + " chats" + (parts.waiting > 0 ? " · " + parts.waiting + " waiting on you" : "") +
       (lvl.next ? " · next glow at " + lvl.next : " · fully lit") + "</p></div></div>";
   }
 
