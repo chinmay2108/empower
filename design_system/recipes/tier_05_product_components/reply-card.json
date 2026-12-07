@@ -1,0 +1,53 @@
+{
+  "className": "reply-card",
+  "uses": [
+    "avatar"
+  ],
+  "purpose": "A conversation waiting on your answer, as a compact person card: their photo, their name, how long they have waited and the last thing they said, on one line. The whole card opens the thread.",
+  "base": {
+    "display": "grid",
+    "grid-template-columns": "auto 1fr",
+    "align-items": "center",
+    "gap": "{space.3}",
+    "min-width": "0",
+    "padding": "{space.3}",
+    "color": "inherit",
+    "text-decoration": "none"
+  },
+  "elements": {
+    "body": {
+      "display": "block",
+      "min-width": "0"
+    },
+    "name": {
+      "display": "block",
+      "white-space": "nowrap",
+      "overflow": "hidden",
+      "text-overflow": "ellipsis"
+    },
+    "wait": {
+      "display": "block",
+      "color": "{color.ember.warm}"
+    },
+    "line": {
+      "display": "block",
+      "white-space": "nowrap",
+      "overflow": "hidden",
+      "text-overflow": "ellipsis",
+      "color": "{color.text.secondary}"
+    }
+  },
+  "interaction": {
+    "base": "surface"
+  },
+  "surface": {
+    "base": "panel"
+  },
+  "text": {
+    "__name": "label-strong",
+    "__wait": "caption-strong",
+    "__line": "caption"
+  },
+  "example": "<a class=\"reply-card\" href=\"#\"><img class=\"avatar avatar--photo\" src=\"../img/people/u004.jpg\" alt=\"\"><span class=\"reply-card__body\"><span class=\"reply-card__name\">Maya K.</span><span class=\"reply-card__wait\">Waiting 3 days</span><span class=\"reply-card__line\">Want to grab coffee before the next one?</span></span></a>",
+  "frame": "block"
+}

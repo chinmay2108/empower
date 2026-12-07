@@ -527,6 +527,29 @@ test("emberLevel: spark under 10, warm from 10, glow from 30, blaze from 60", ()
   assert.deepEqual(logic.emberLevel(120), { level: 3, name: "blaze", next: null });
 });
 
+test("awaitingReply lists threads where they spoke last: overdue questions first, then newest", () => {
+  const messages = [
+    message("answered", "them", chatAgo(30), "Coming?"),
+    message("answered", "me", chatAgo(10)),
+    message("jada", "them", chatAgo(49), "Coming?"),
+    message("aaron", "them", chatAgo(95), "Coffee?"),
+    message("fresh", "them", chatAgo(2), "See you Thursday!"),
+    message("older", "me", chatAgo(60)),
+    message("older", "them", chatAgo(50), "Sounds good."),
+    message("app-last", "them", chatAgo(90), "Coming?"),
+    message("app-last", "app", chatAgo(60), "A new plan"),
+    message("future", "them", chatAgo(-5), "Not yet sent")
+  ];
+  const before = JSON.stringify(messages);
+  const found = logic.awaitingReply(messages, CHAT_NOW);
+  assert.deepEqual(found.map((w) => w.personId), ["aaron", "jada", "fresh", "older"]);
+  assert.deepEqual(found.map((w) => w.overdue), [true, true, false, false]);
+  assert.deepEqual(found[0], { personId: "aaron", text: "Coffee?", at: chatAgo(95), days: 3, overdue: true });
+  assert.equal(JSON.stringify(messages), before);
+  assert.deepEqual(logic.awaitingReply([], CHAT_NOW), []);
+  assert.deepEqual(logic.awaitingReply(undefined, CHAT_NOW), []);
+});
+
 test("scoreParts counts confirmed meetups and real answers", () => {
   const meetups = [{ confirmed: true }, { confirmed: false }];
   const answers = [{ choice: "a" }, { choice: "skip" }, { choice: "b" }];
@@ -542,6 +565,20 @@ test("swipesLeft: 3 a week, one used per pass in the last 7 days", () => {
   assert.equal(logic.swipesLeft([pass(1), pass(2), pass(3), pass(4)], WED), 0);
   assert.equal(logic.swipesLeft([pass(8), pass(9), pass(10)], WED), 3); // last week's don't count
   assert.equal(logic.passesThisWeek([pass(1), pass(8)], WED).length, 1);
+});
+
+test("picksPending: on until something is chosen this week or the picks run out", () => {
+  const ago = (days) => new Date(WED.getTime() - days * 864e5).toISOString();
+  const pass = (daysAgo) => ({ sessionId: "s" + daysAgo, groupId: "g01", at: ago(daysAgo) });
+  const made = (startsDaysAgo, createdDaysAgo, status) => ({ id: "c", groupId: "g01", startsAt: ago(startsDaysAgo), createdAt: ago(createdDaysAgo), status: status || "committed" });
+  assert.equal(logic.picksPending([], [], WED), true);
+  assert.equal(logic.picksPending(undefined, undefined, WED), true);
+  assert.equal(logic.picksPending([made(20, 30, "attended")], [pass(1)], WED), true);   // old history only
+  assert.equal(logic.picksPending([made(-2, 30)], [], WED), false);                     // something still ahead
+  assert.equal(logic.picksPending([made(1, 3, "attended")], [], WED), false);           // chosen this week, already been
+  assert.equal(logic.picksPending([made(-2, 1, "cancelled")], [], WED), true);          // a cancelled plan is not a choice
+  assert.equal(logic.picksPending([], [pass(1), pass(2), pass(3)], WED), false);        // no picks left to see
+  assert.equal(logic.picksPending([{ id: "c", startsAt: ago(20), status: "attended" }], [], WED), true); // no createdAt
 });
 
 test("Given a group swiped left, rankPicks offers the next best instead", () => {

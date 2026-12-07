@@ -1,0 +1,15 @@
+{
+  "className": "inbox",
+  "uses": [
+    "action-band",
+    "reply-banner"
+  ],
+  "purpose": "Home's action inbox: the things to do now, stacked as bands that run edge to edge under the greeting. Each band shows only while it applies.",
+  "base": {
+    "display": "grid",
+    "gap": "{space.3}",
+    "margin": "0 calc({space.5} * -1) {space.6}"
+  },
+  "example": "<div class=\"inbox\"><a class=\"action-band action-band--lit\" href=\"#\"><span class=\"action-band__body\"><span class=\"action-band__title\">Select your weekly picks</span><span class=\"action-band__meta\">3 picks are ready for this week.</span></span><svg class=\"action-band__go\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M9 5l7 7-7 7\"/></svg></a><a class=\"action-band\" href=\"#\"><span class=\"action-band__body\"><span class=\"action-band__title\">How was Thursday Trivia?</span><span class=\"action-band__meta\">Post-event check-in. A few taps.</span></span><svg class=\"action-band__go\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M9 5l7 7-7 7\"/></svg></a></div>",
+  "frame": "block"
+}

@@ -2006,6 +2006,77 @@ button:disabled, [aria-disabled="true"] {
   }
 }
 
+/* action-band (tier 5): One thing to do now, as a slim band that runs edge to edge: a title, one line of why, and a chevron. The whole band is the link. Home's action inbox is made of these; the lit one asks for this week's picks. */
+.action-band {
+  cursor: pointer;
+  transition: transform var(--motion-duration-instant) var(--motion-easing-standard), background-color var(--motion-duration-short) var(--motion-easing-standard), border-color var(--motion-duration-short) var(--motion-easing-standard), color var(--motion-duration-short) var(--motion-easing-standard), opacity var(--motion-duration-short) var(--motion-easing-standard);
+  background: var(--color-surface-panel);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--size-row);
+  padding: var(--space-3) var(--space-5);
+  color: inherit;
+  text-decoration: none;
+}
+.action-band__body {
+  display: block;
+  min-width: 0;
+}
+.action-band__title {
+  font-size: var(--type-size-md);
+  font-weight: var(--type-weight-bold);
+  line-height: var(--type-line_height-snug);
+  display: block;
+  margin: 0;
+}
+.action-band__meta {
+  font-size: var(--type-size-sm);
+  font-weight: var(--type-weight-regular);
+  line-height: var(--type-line_height-snug);
+  display: block;
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+.action-band__go {
+  flex: none;
+  width: var(--size-icon-sm);
+  height: var(--size-icon-sm);
+  color: var(--color-ember-warm);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--border-width-strong);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.action-band--lit {
+  background: var(--color-surface-panel);
+  box-shadow: inset 0 0 0 var(--border-width-default) var(--color-ember-warm), 0 0 var(--space-5) var(--color-ember-glow);
+}
+@media (hover: hover) {
+  .action-band:hover:is(a, button, summary, [role="button"]):not(:disabled):not([aria-disabled="true"]) {
+    background-image: linear-gradient(var(--color-state-hover_on_dark), var(--color-state-hover_on_dark));
+  }
+}
+.action-band.is-hover {
+  background-image: linear-gradient(var(--color-state-hover_on_dark), var(--color-state-hover_on_dark));
+}
+.action-band:active:is(a, button, summary, [role="button"]):not(:disabled):not([aria-disabled="true"]), .action-band.is-pressed {
+  background-image: linear-gradient(var(--color-state-pressed_on_dark), var(--color-state-pressed_on_dark));
+  transform: scale(var(--motion-scale-card_pressed));
+}
+@media (prefers-reduced-motion: reduce) {
+  .action-band {
+    transition: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .action-band:active:is(a, button, summary, [role="button"]):not(:disabled):not([aria-disabled="true"]) {
+    transform: none;
+  }
+}
+
 /* brief (tier 5): What to know before you walk in: short headed notes split by hairlines, like a settings list. */
 .brief {
   margin: 0 0 var(--space-6);
@@ -2768,6 +2839,113 @@ button:disabled, [aria-disabled="true"] {
   text-wrap: balance;
 }
 
+/* reply-banner (tier 5): The messages part of Home's action inbox: a banner that runs edge to edge, says people are waiting on an answer, and holds one reply card for each of them in a row you scroll sideways. */
+.reply-banner {
+  background: var(--color-surface-marked);
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4) 0;
+}
+.reply-banner__head {
+  padding: 0 var(--space-5);
+}
+.reply-banner__title {
+  font-size: var(--type-size-md);
+  font-weight: var(--type-weight-bold);
+  line-height: var(--type-line_height-snug);
+  margin: 0;
+}
+.reply-banner__meta {
+  font-size: var(--type-size-sm);
+  font-weight: var(--type-weight-regular);
+  line-height: var(--type-line_height-snug);
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+.reply-banner__people {
+  display: flex;
+  gap: var(--space-3);
+  padding: 0 var(--space-5);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.reply-banner__people > * {
+  flex: none;
+  width: var(--size-card-min);
+}
+.reply-banner__people > *:only-child {
+  flex: 1;
+  width: auto;
+}
+
+/* reply-card (tier 5): A conversation waiting on your answer, as a compact person card: their photo, their name, how long they have waited and the last thing they said, on one line. The whole card opens the thread. */
+.reply-card {
+  cursor: pointer;
+  transition: transform var(--motion-duration-instant) var(--motion-easing-standard), background-color var(--motion-duration-short) var(--motion-easing-standard), border-color var(--motion-duration-short) var(--motion-easing-standard), color var(--motion-duration-short) var(--motion-easing-standard), opacity var(--motion-duration-short) var(--motion-easing-standard);
+  background: var(--color-surface-panel);
+  border-radius: var(--radius-large);
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-3);
+  color: inherit;
+  text-decoration: none;
+}
+.reply-card__body {
+  display: block;
+  min-width: 0;
+}
+.reply-card__name {
+  font-size: var(--type-size-sm);
+  font-weight: var(--type-weight-bold);
+  line-height: var(--type-line_height-snug);
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.reply-card__wait {
+  font-size: var(--type-size-xs);
+  font-weight: var(--type-weight-bold);
+  line-height: var(--type-line_height-snug);
+  display: block;
+  color: var(--color-ember-warm);
+}
+.reply-card__line {
+  font-size: var(--type-size-xs);
+  font-weight: var(--type-weight-regular);
+  line-height: var(--type-line_height-snug);
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--color-text-secondary);
+}
+@media (hover: hover) {
+  .reply-card:hover:is(a, button, summary, [role="button"]):not(:disabled):not([aria-disabled="true"]) {
+    background-image: linear-gradient(var(--color-state-hover_on_dark), var(--color-state-hover_on_dark));
+  }
+}
+.reply-card.is-hover {
+  background-image: linear-gradient(var(--color-state-hover_on_dark), var(--color-state-hover_on_dark));
+}
+.reply-card:active:is(a, button, summary, [role="button"]):not(:disabled):not([aria-disabled="true"]), .reply-card.is-pressed {
+  background-image: linear-gradient(var(--color-state-pressed_on_dark), var(--color-state-pressed_on_dark));
+  transform: scale(var(--motion-scale-card_pressed));
+}
+@media (prefers-reduced-motion: reduce) {
+  .reply-card {
+    transition: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reply-card:active:is(a, button, summary, [role="button"]):not(:disabled):not([aria-disabled="true"]) {
+    transform: none;
+  }
+}
+
 /* score-badge (tier 5): A small pill that shows a match score. */
 .score-badge {
   font-size: var(--type-size-sm);
@@ -2955,6 +3133,13 @@ button:disabled, [aria-disabled="true"] {
 }
 .has-nav .footer-action {
   bottom: calc(var(--size-nav) + env(safe-area-inset-bottom, 0px));
+}
+
+/* inbox (tier 6): Home's action inbox: the things to do now, stacked as bands that run edge to edge under the greeting. Each band shows only while it applies. */
+.inbox {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0 calc(var(--space-5) * -1) var(--space-6);
 }
 
 /* nav (tier 6): Five icon-only tabs with accessible names; the larger gold circle opens Nova, and the current tab is marked for assistive technology. */
@@ -3535,4 +3720,8 @@ button:disabled, [aria-disabled="true"] {
 .sample--surface-key-tile {
   background: var(--color-surface-panel);
   border-radius: var(--radius-large);
+}
+.sample--surface-lit {
+  background: var(--color-surface-panel);
+  box-shadow: inset 0 0 0 var(--border-width-default) var(--color-ember-warm), 0 0 var(--space-5) var(--color-ember-glow);
 }
