@@ -186,8 +186,10 @@ Empower.ui = (function () {
   };
 
   function eventImage(group) {
-    var scene = eventArt[group.id];
-    return scene ? '<img class="event-art" alt="" draggable="false" src="' + root() + 'img/' + scene + '.jpg">' : "";
+    var image = Empower.GROUP_IMAGES && Empower.GROUP_IMAGES[group.id];
+    var file = image && image.file;
+    if (!file && eventArt[group.id]) file = eventArt[group.id] + ".jpg";
+    return file ? '<img class="event-art" alt="" draggable="false" src="' + root() + 'img/' + escapeHtml(file) + '">' : "";
   }
 
   /* hostedImage(event): the artwork for an event you host, from its theme. */
