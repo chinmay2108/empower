@@ -1,10 +1,13 @@
 /* ==========================================================================
    prompt.js: Nova's rules and the messages the model is sent
 
-   buildMessages({ sheet, history, text, skill, memory }) -> the OpenAI "messages" array:
+   buildMessages({ sheet, history, text, skill, memory, skills }) -> the OpenAI "messages" array:
      1. system     Nova's rules (SYSTEM); with a skill (skills.js route's
                    result), then "SKILL FOR THIS QUESTION: <name>" and its
-                   playbook. With no skill it is exactly SYSTEM.
+                   playbook. With no skill it is exactly SYSTEM. With skills
+                   (skills.js SKILLS), every playbook is listed under YOUR
+                   SKILLS for Nova to choose by the whole conversation, and the
+                   keyword match becomes a one-line hint.
      2. user       the fact sheet, in its own labelled message
      3. user/assistant   the conversation so far (history: [{ from: "me" |
                    "agent", text }], the shape of the agent contract)
@@ -76,11 +79,26 @@ Empower.novaPrompt = (function () {
     return text;
   }
 
-  /* The rules, plus the playbook when a skill was picked for this question. */
-  function systemText(skill, remembered) {
+  /* Every playbook, so Nova picks by the whole conversation the way an agent
+     picks a skill, not by one message's keywords. A playbook begun earlier
+     stays in force until its last step: a plain "no" mid bail triage has no
+     keyword, and routing on it alone dropped the playbook (2026-12-07). */
+  function skillsText(skills) {
+    return "\n\nYOUR SKILLS. Read the whole conversation, not only the last message, and follow the one skill that fits it. "
+      + "A skill you started earlier in this conversation stays in force until you reach its last step, even when the latest message is a short reply like \"no\" or \"I really can't\". "
+      + "If no skill fits, answer as their coach.\n"
+      + skills.map(function (k) { return "\nSKILL: " + k.name + "\n" + k.playbook; }).join("\n");
+  }
+
+  /* The rules, every skill when given, and the keyword match as a hint. */
+  function systemText(skill, remembered, skills) {
     var rules = remembered ? MEMORY_SYSTEM : SYSTEM;
+    if (skill !== undefined && skill !== null && (typeof skill !== "object" || !isText(skill.name) || !isText(skill.playbook))) fail("skill must be { name, playbook } (what skills.js route returns), or null.");
+    if (Array.isArray(skills) && skills.length) {
+      var hint = skill ? "\n\nThe latest message's words match the skill \"" + skill.name + "\". Use it if it fits the conversation; a skill already in progress comes first." : "";
+      return rules + skillsText(skills) + hint;
+    }
     if (skill === undefined || skill === null) return rules;
-    if (typeof skill !== "object" || !isText(skill.name) || !isText(skill.playbook)) fail("skill must be { name, playbook } (what skills.js route returns), or null.");
     return rules + "\n\nSKILL FOR THIS QUESTION: " + skill.name + "\n" + skill.playbook;
   }
 
@@ -96,7 +114,7 @@ Empower.novaPrompt = (function () {
       return { role: h.from === "me" ? "user" : "assistant", content: h.text };
     });
     var remembered = memoryText(input.memory);
-    var messages = [{ role: "system", content: systemText(input.skill, remembered) }, { role: "user", content: SHEET_LABEL + sheet }];
+    var messages = [{ role: "system", content: systemText(input.skill, remembered, input.skills) }, { role: "user", content: SHEET_LABEL + sheet }];
     if (remembered) messages.push({ role: "user", content: remembered });
     return messages.concat(past, [{ role: "user", content: input.text }]);
   }

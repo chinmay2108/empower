@@ -321,7 +321,7 @@ Empower.novaHandler = (function () {
       var skill = Empower.novaSkills.route(body.text, sheet.friends, deps.now);
       if (skill && skill.terms.length) sheet = Empower.factSheet.build(Object.assign({ extraTerms: skill.terms }, facts));
       deps.log("nova.skill", { id: skill ? skill.id : "none" });
-      messages = Empower.novaPrompt.buildMessages({ sheet: sheet.text, history: history, text: body.text, skill: skill, memory: remembered });
+      messages = Empower.novaPrompt.buildMessages({ sheet: sheet.text, history: history, text: body.text, skill: skill, memory: remembered, skills: Empower.novaSkills.SKILLS });
     } catch (e) {
       if (isolation(e)) return json(500, PROTECT);
       deps.log("nova.sheet_failed", {});

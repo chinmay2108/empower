@@ -201,3 +201,17 @@ test("memory omits empty profile and recent-chat sections", () => {
   const chatsOnly = prompt.buildMessages({ ...input, memory: { profile: "", summaries: [{ closedAt: "2026-12-07T18:00:00Z", summary: "Walk" }] } });
   assert.ok(!chatsOnly[2].content.includes("PROFILE:"));
 });
+
+test("buildMessages with skills: every playbook is listed and a started skill stays in force", function () {
+  global.window = global;
+  require("../supabase/functions/nova/skills.js");
+  var SK = window.Empower.novaSkills.SKILLS;
+  var p = require("../supabase/functions/nova/prompt.js");
+  var sys = p.buildMessages({ sheet: "-", history: [], text: "no, I really can't", skill: null, skills: SK })[0].content;
+  assert.ok(sys.indexOf("YOUR SKILLS") > 0);
+  SK.forEach(function (k) { assert.ok(sys.indexOf("SKILL: " + k.name) > 0, k.id); });
+  assert.ok(/stays in force until you reach its last step/.test(sys));
+  var hinted = p.buildMessages({ sheet: "-", history: [], text: "I'm tired", skill: SK[0], skills: SK })[0].content;
+  assert.ok(hinted.indexOf("match the skill \"" + SK[0].name + "\"") > 0);
+  assert.strictEqual(hinted.indexOf("SKILL FOR THIS QUESTION"), -1);
+});
