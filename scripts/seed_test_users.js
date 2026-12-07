@@ -43,7 +43,22 @@
 process.env.TZ = "America/New_York";
 
 const DEFAULT_URL = "https://hacfsxaobktuzmfqaulm.supabase.co";
-const EMAILS = { a: "empower-nova-a@example.com", b: "empower-nova-b@example.com" };
+const DEMO_ACCOUNTS = require("../supabase/functions/demo-session/accounts.js");
+const demo = require("../js/demo.js");
+const EMAILS = { a: DEMO_ACCOUNTS.maya, b: DEMO_ACCOUNTS.sam };
+/* The other demo accounts: seeded from Empower.demo.build, the same sample
+   users Me > Demo tools shows, so their records are what the app would save. */
+const DEMO_SEEDED = ["rick", "priya"];
+
+/* Empower.demo.build output as records rows (kind, id, body), the shape js/cloud.js writes. */
+function demoRecords(key, now) {
+  const d = demo.build(key, now, GROUPS, POPULATION, QUESTIONS);
+  const rows = [{ kind: "profile", id: sync.idOf("profile", d.profile), body: d.profile }];
+  for (const kind of ["answers", "commitments", "reflections", "connections", "meetups", "messages"]) {
+    for (const item of d[kind] || []) rows.push({ kind, id: sync.idOf(kind, item), body: item });
+  }
+  return rows;
+}
 
 const logic = require("../js/logic.js");
 const schedule = require("../js/schedule.js");
@@ -374,8 +389,8 @@ async function writeNova(call, userId, nova) {
   const messages = nova.sessions.flatMap((s) => s.messages.map((m) => ({
     user_id: userId, session_id: s.id, role: m.role, text: m.text, created_at: m.at
   })));
-  await call("POST", "/rest/v1/nova_sessions", sessions, minimal);
-  await call("POST", "/rest/v1/nova_messages", messages, minimal);
+  if (sessions.length) await call("POST", "/rest/v1/nova_sessions", sessions, minimal);
+  if (messages.length) await call("POST", "/rest/v1/nova_messages", messages, minimal);
   const backSessions = await call("GET", "/rest/v1/nova_sessions" + filter + "&select=id,closed_at,summary&limit=1000");
   const backMessages = await call("GET", "/rest/v1/nova_messages" + filter + "&select=id&limit=1000");
   if (backSessions.length !== sessions.length || backMessages.length !== messages.length) {
@@ -409,6 +424,12 @@ async function main() {
       ", unsummarized " + nova.unsummarized + "), nova_messages " + nova.messages + ", chat messages " +
       messages.length + ", chat days " + parts.chatDays + ", waiting " + parts.waiting);
   }
+  for (const persona of DEMO_SEEDED) {
+    const user = await ensureUser(call, DEMO_ACCOUNTS[persona]);
+    const rows = await writeRecords(call, user.id, demoRecords(persona, now));
+    await writeNova(call, user.id, { sessions: [] });
+    console.log("demo " + persona + ": records " + rows);
+  }
   console.log("run date " + now.toISOString());
   console.log("user_profile and summaries: written by Nova's close-out on each user's next request");
   return 0;
@@ -421,4 +442,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { buildUserData, assertDisjoint, factSheetFor, snapFromRecords, EMAILS };
+module.exports = { buildUserData, assertDisjoint, factSheetFor, snapFromRecords, EMAILS, demoRecords, DEMO_SEEDED };

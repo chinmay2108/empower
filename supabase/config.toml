@@ -18,3 +18,9 @@ entrypoint = "./functions/hosted-image/index.js"
 # image is made or stored, and answers 401 {message: "Sign in again", next_step}. Deploy 2026-12-07
 # without this entry failed: the CLI looked for index.ts.
 verify_jwt = false
+
+[functions.demo-session]
+entrypoint = "./functions/demo-session/index.js"
+# Off: visitors calling it are signed out by definition. The handler only
+# reaches the accounts in accounts.js and answers 400 for anything else.
+verify_jwt = false

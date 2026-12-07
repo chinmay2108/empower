@@ -83,7 +83,7 @@
     accountSection() +
     '<div class="demo"><p class="eyebrow">Demo tools</p>' +
     '<p class="mt-3"><a class="mini-btn" href="lab.html">Open the Matching Lab</a></p>' +
-    '<p class="small muted mt-4">Load a sample user with six weeks of history (replaces your data in this browser):</p>' +
+    '<p class="small muted mt-4">' + (Empower.cloud && Empower.cloud.enabled() ? "Sign in as a demo user: their own account with six weeks of history, and the real Nova (replaces your data in this browser):" : "Load a sample user with six weeks of history (replaces your data in this browser):") + "</p>" +
     '<div class="chip-row mt-3">' + Empower.demo.list().map(function (d) {
       return '<button type="button" class="mini-btn" data-persona="' + d.key + '">' + d.label.split(":")[0] + "</button>";
     }).join("") + "</div>" +
@@ -96,7 +96,15 @@
     '<button type="button" class="mini-btn" data-demo="reset">Erase my data</button></div></div>';
 
   /* Save a sample user through the store, then reload. */
+  /* A demo user: sign in to their real demo account when the cloud is on (the
+     real Nova answers), else load the sample data into this browser. */
   function loadPersona(key) {
+    if (Empower.cloud && Empower.cloud.enabled() && Empower.cloud.demoSignIn) {
+      if (ui.toast) ui.toast("Signing in as a demo user...");
+      Empower.cloud.demoSignIn(key).then(function () { window.location.href = "../index.html"; },
+        function (err) { if (ui.toast) ui.toast(err.message); Empower.log("me.demo_signin_failed", { persona: key }); });
+      return;
+    }
     store.resetAll();
     var d = Empower.demo.build(key, Empower.clock.now(), store.getGroups(), store.getPopulation(), Empower.QUESTIONS);
     store.saveProfile(d.profile);
