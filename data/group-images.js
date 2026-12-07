@@ -61,6 +61,10 @@ Empower.GROUP_IMAGES = {
   "g15": {
     "file": "groups/g15.jpg",
     "from": "AI: google/gemini-3.1-flash-image"
+  },
+  "g16": {
+    "file": "groups/g07.jpg",
+    "from": "reused from g07 (synthetic demo group, no picture of its own)"
   }
 };
 

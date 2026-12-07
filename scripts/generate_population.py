@@ -46,6 +46,30 @@ SLOTS = ["mon-eve", "tue-eve", "wed-eve", "thu-eve", "fri-eve", "sat-am", "sat-p
 DAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"]
 
 
+# SYNTHETIC DEMO TABLE. Groups marked `synthetic: true` in data/groups.js are
+# invented for the demo. They are left out of the random assignment below, so
+# adding one does not change a single other person, and their members are
+# fixed here instead: ids of existing people, with a high weekly attendance.
+DEMO_ATTENDANCE = 0.9
+DEMO_TABLES = {
+    # Hot Pot Tasting Night: Jada M. and Aaron B. (Maya's friends from trivia, g01),
+    # plus three people Maya does not know. Maria Y. is also in g01, so she knows
+    # Jada and Aaron; Maria, Jordan S. and Rahul P. all play at g12 (Squarrel
+    # Cafe), so the three know each other. Everyone knows at least two others.
+    "g16": ["u001", "u002", "u031", "u013", "u018"],
+}
+
+
+def add_demo_members(users, groups):
+    """Add the fixed members of each synthetic group to existing people."""
+    by_id = {u["id"]: u for u in users}
+    for g in groups:
+        if not g.get("synthetic"):
+            continue
+        for uid in DEMO_TABLES[g["id"]]:
+            by_id[uid]["memberships"].append({"groupId": g["id"], "p": DEMO_ATTENDANCE})
+
+
 def load_groups():
     """Read the seed groups from data/groups.js using Node (needs Node 18+)."""
     out = subprocess.run(["node", "-e", "console.log(JSON.stringify(require('./data/groups.js')))"],
@@ -133,10 +157,12 @@ def scale_to_group_sizes(users, groups):
 
 
 def main():
-    groups = load_groups()
+    every_group = load_groups()
+    groups = [g for g in every_group if not g.get("synthetic")]
     all_interests = sorted({i for g in groups for i in g["interests"]})
     users = [make_user(i, groups, all_interests) for i in range(N_USERS)]
     scale_to_group_sizes(users, groups)
+    add_demo_members(users, every_group)
 
     payload = json.dumps(users, separators=(",", ":"), ensure_ascii=False)
     out = ROOT / "data" / "population.js"
@@ -150,7 +176,7 @@ def main():
     )
 
     per_group = {g["id"]: round(sum(m["p"] for u in users for m in u["memberships"] if m["groupId"] == g["id"]), 1)
-                 for g in groups}
+                 for g in every_group}
     print("wrote %s (%d KB)" % (out.relative_to(ROOT), out.stat().st_size // 1024))
     print("expected Empower members per session:", per_group)
 

@@ -5,8 +5,8 @@ const GROUPS = require("../data/groups.js");
 
 const NYC_ADDRESS = /(Manhattan|New York|Brooklyn|Queens|Bronx|Staten Island), NY( \d{5})?$/;
 
-test("Given the seed groups, Then the ids are exactly g01 to g15", () => {
-  const want = Array.from({ length: 15 }, (_, i) => "g" + String(i + 1).padStart(2, "0"));
+test("Given the seed groups, Then the ids are exactly g01 to g16", () => {
+  const want = Array.from({ length: 16 }, (_, i) => "g" + String(i + 1).padStart(2, "0"));
   assert.deepEqual(GROUPS.map((g) => g.id), want);
 });
 

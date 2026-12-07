@@ -27,7 +27,7 @@ test("slotFor maps times to free-time slots", () => {
 
 test("upcomingSessions makes one session per group meeting in the window", () => {
   const s = sessionsFrom(WED, 7);
-  assert.equal(s.length, 15); // every sample group meets weekly
+  assert.equal(s.length, 22); // 15 weekly groups, plus the 7 evenings of the daily synthetic Hot Pot group (g16)
   assert.ok(s.some((x) => x.id === "g01@2026-11-05"));
   assert.deepEqual(s.map((x) => x.startsAt), [...s.map((x) => x.startsAt)].sort());
 });

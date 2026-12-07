@@ -19,7 +19,8 @@ Empower.schedule = (function () {
   /*
    * upcomingSessions(groups, fromDate, days)
    * Returns one session per group meeting between fromDate (inclusive) and
-   * fromDate + days (exclusive), sorted by start time.
+   * fromDate + days (exclusive), sorted by start time. A group meets on its
+   * `weekdays` when it lists them, otherwise on its one `weekday`.
    * A session id is stable: groupId + "@" + date, e.g. "g01@2026-11-05".
    */
   function upcomingSessions(groups, fromDate, days) {
@@ -29,7 +30,7 @@ Empower.schedule = (function () {
     for (var i = 0; i < days; i++) {
       var day = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
       groups.forEach(function (g) {
-        if (g.weekday !== day.getDay()) return;
+        if ((g.weekdays || [g.weekday]).indexOf(day.getDay()) === -1) return;
         var parts = g.time.split(":");
         var startsAt = new Date(day.getFullYear(), day.getMonth(), day.getDate(),
           Number(parts[0]), Number(parts[1]));
