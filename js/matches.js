@@ -1,8 +1,14 @@
 /* ==========================================================================
    matches.js: Flow 5, People
-   Everyone the user added after a session. A person shows as a match only
-   if they add the user back (Empower.people.willAddBack). People who
-   haven't added back are counted, never named.
+   Two screens on pages/people.html.
+   The tab itself: "Your people" as a row of tiles to swipe through, then the
+   chat list (Empower.logic.chatList), your turn first. A tile or a chat opens
+   the messages (chat.html).
+   The full list (people.html?view=all): favourites, then everyone as the full
+   person card, then familiar faces (Empower.people.familiarFaces).
+   A person shows as a match only if they add the user back
+   (Empower.people.willAddBack). People who haven't added back are counted,
+   never named.
    ========================================================================== */
 
 (function () {
@@ -25,11 +31,17 @@
     return " " + ui.ember(people.scoreOf(person));
   }
 
-  function shelf(heading, cards) {
-    return (heading ? '<h2 class="section-title">' + heading + "</h2>" : "") + '<div class="people-shelf">' + cards.join("") + "</div>";
+  var NOVA_ASK = "I have a question about my people";
+  var showAll = ui.param("view") === "all";
+
+  /* The screen heading with the Nova star beside it: Nova opens ready for a question about your people. */
+  function heading(text) {
+    return '<div class="link-row"><h1 class="title">' + text + "</h1>" +
+      '<a class="mini-btn mini-btn--action" href="agent.html?ask=' + encodeURIComponent(NOVA_ASK) + '" aria-label="Nova: ask about your people">' +
+      ui.actionIcon("nova") + "</a></div>";
   }
 
-  /* A match: the whole card opens their profile; the star and Message sit on top of that. */
+  /* A match as the full card: the card opens their profile; the star and Message sit on top of that. */
   function matchCard(r, favorites) {
     var metAt = logic.metAtName(r.connection, store.getGroups(), store.getHostedEvents());
     var last = store.getMessages(r.person.id).slice(-1)[0];
@@ -67,25 +79,88 @@
   });
   var matches = rows.filter(function (r) { return r.matched; });
   var pending = rows.length - matches.length;
+  var pendingLine = pending ? '<p class="small muted mt-4">' + pending + " more might add you back soon.</p>" : "";
+  var NO_MATCHES = '<div class="empty"><p class="empty__title">No matches yet</p><p class="small">Met someone you liked? Add them after you check in. If they add you too, they\'ll show up here.</p>' +
+    '<p class="mt-4"><a class="btn btn--inline" href="reflect.html">Check in</a></p></div>';
 
-  /* Favourites get their own shelf first; every match is still on the shelf below it. */
-  function render() {
+  /* ---- The tab: your people as tiles, then the chat list ---- */
+
+  /* A person as a tile: tap to open the chat. The dot says it's your turn there. */
+  function tile(r, yourTurn) {
+    var first = r.person.name.split(" ")[0];
+    return '<a class="people-tile" href="chat.html?id=' + r.person.id + '" aria-label="' + ui.escapeHtml("Chat with " + r.person.name + (yourTurn ? ", your turn" : "")) + '">' +
+      ui.avatar(r.person, "lg") + (yourTurn ? '<span class="people-tile__dot" aria-hidden="true"></span>' : "") +
+      '<span class="people-tile__name">' + ui.escapeHtml(first) + "</span></a>";
+  }
+
+  /* When the last message came: the time today, otherwise the day. */
+  function when(iso) {
+    return ui.formatDay(iso) === ui.formatDay(now.toISOString()) ? ui.chatTime(iso) : ui.formatDay(iso).split(", ")[1];
+  }
+
+  /* One conversation: the whole row opens the chat. */
+  function chatRow(row, r) {
+    var text = row.last.audio ? "Voice note" : row.last.text;
+    var preview = (row.last.from === "me" ? "You: " : "") + text;
+    return '<a class="people-row people-row--chat" href="chat.html?id=' + r.person.id + '">' + ui.avatar(r.person) +
+      '<span class="people-row__body"><span class="people-row__name">' + ui.escapeHtml(r.person.name) + scoreBadge(r.person) + "</span>" +
+      '<span class="people-row__meta">' + ui.escapeHtml(preview) + "</span></span>" +
+      '<span class="people-row__aside"><span>' + when(row.last.at) + "</span>" +
+      (row.waitingDays !== null ? '<span class="tag">Waiting ' + row.waitingDays + (row.waitingDays === 1 ? " day" : " days") + "</span>" : "") + "</span></a>";
+  }
+
+  function chatSection(title, list, byId) {
+    return list.length ? '<h2 class="section-title">' + title + "</h2>" + list.map(function (row) { return chatRow(row, byId[row.personId]); }).join("") : "";
+  }
+
+  function renderTab() {
+    var favorites = store.getFavorites();
+    var byId = {};
+    matches.forEach(function (r) { byId[r.person.id] = r; });
+    var chats = logic.chatList(store.allMessages(), now).filter(function (row) { return byId[row.personId]; });
+    var yours = chats.filter(function (row) { return row.turn === "yours"; });
+    var theirs = chats.filter(function (row) { return row.turn === "theirs"; });
+    var yourTurn = yours.map(function (row) { return row.personId; });
+    /* Favourites lead the tiles; everyone else keeps the order they were added in. */
+    var ordered = matches.filter(function (r) { return favorites.indexOf(r.person.id) !== -1; })
+      .concat(matches.filter(function (r) { return favorites.indexOf(r.person.id) === -1; }));
+    var fullList = '<a class="mini-btn" href="people.html?view=all">Full list</a>';
+    if (!matches.length) {
+      host.innerHTML = heading("Your people") + '<div class="mt-3">' + NO_MATCHES + "</div>" + pendingLine +
+        (people.familiarFaces(store.getPopulation(), commitments, store.getConnections(), 3).length ?
+          '<div class="link-row mt-4"><p class="flush small">People you keep seeing are in the full list</p>' + fullList + "</div>" : "");
+      return;
+    }
+    host.innerHTML = heading("Your people") +
+      '<div class="link-row mt-3"><p class="flush small muted">' + matches.length + (matches.length === 1 ? " person" : " people") + "</p>" + fullList + "</div>" +
+      '<div class="people-tiles">' + ordered.map(function (r) { return tile(r, yourTurn.indexOf(r.person.id) !== -1); }).join("") + "</div>" +
+      (chats.length ? chatSection("Your turn", yours, byId) + chatSection("Their turn", theirs, byId) :
+        '<h2 class="section-title">Chat</h2><div class="empty"><p class="empty__title">No chats yet</p>' +
+        '<p class="small">Tap someone above to say hi.</p></div>') +
+      pendingLine;
+  }
+
+  /* ---- The full list: favourites, everyone, familiar faces ---- */
+
+  function grid(heading, cards) {
+    return '<h2 class="section-title">' + heading + '</h2><div class="people-grid">' + cards.join("") + "</div>";
+  }
+
+  function renderAll() {
     var favorites = store.getFavorites();
     var starred = matches.filter(function (r) { return favorites.indexOf(r.person.id) !== -1; });
     var familiar = familiarCards();
-    host.innerHTML =
-      '<h1 class="title">Your people</h1>' +
-      /* Pinned first: Nova, the agent chat (pages/agent.html). */
-      '<a class="people-row" href="agent.html"><div class="avatar" aria-hidden="true">N</div><span class="people-row__body"><span class="people-row__name">Nova</span>' +
-      '<span class="people-row__meta">Ask about your week, the people you\'ve met and how you\'re doing</span></span></a>' +
-      '<div class="link-row"><p class="flush small">Get people together</p><a class="mini-btn mini-btn--action" href="hosting.html">Host an event</a></div>' +
-      (starred.length ? shelf("Favourites", starred.map(function (r) { return matchCard(r, favorites); })) : "") +
-      (matches.length ? shelf(starred.length ? "Everyone" : "", matches.map(function (r) { return matchCard(r, favorites); })) :
-        '<div class="empty"><p class="empty__title">No matches yet</p><p class="small">Met someone you liked? Add them after you check in. If they add you too, they\'ll show up here.</p>' +
-        '<p class="mt-4"><a class="btn btn--inline" href="reflect.html">Check in</a></p></div>') +
-      (familiar.length ? shelf("Familiar faces", familiar) : "") +
-      (pending ? '<p class="small muted mt-4">' + pending + " more might add you back soon.</p>" : "");
+    host.innerHTML = heading("All your people") +
+      (matches.length ?
+        (starred.length ? grid("Favourites", starred.map(function (r) { return matchCard(r, favorites); })) :
+          '<h2 class="section-title">Favourites</h2><p class="small muted">Tap the star on someone to keep them here.</p>') +
+        grid("Everyone", matches.map(function (r) { return matchCard(r, favorites); })) : NO_MATCHES) +
+      (familiar.length ? '<h2 class="section-title">Familiar faces</h2><div class="people-shelf">' + familiar.join("") + "</div>" : "") +
+      pendingLine;
   }
+
+  function render() { if (showAll) renderAll(); else renderTab(); }
+  if (showAll) document.getElementById("topbar").innerHTML = '<a class="back" href="people.html">' + ui.backIcon() + "People</a>";
   render();
   document.addEventListener("empower:favorite", render);
 
@@ -104,5 +179,5 @@
     setTimeout(function () { window.location.reload(); }, 1200);
   });
 
-  Empower.log("people.viewed", { matches: matches.length, pending: pending });
+  Empower.log("people.viewed", { matches: matches.length, pending: pending, view: showAll ? "all" : "tab" });
 })();

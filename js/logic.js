@@ -555,6 +555,33 @@ Empower.logic = (function () {
       });
   }
 
+  /* chatList(messages, now): one row per person with a conversation, for the chat list on People.
+     `[{ personId, last, turn, waitingDays }]`: `last` is the chronological last message; `turn` is
+     "yours" when it came from them or from the app (the next word is yours) and "theirs" when it
+     came from you; `waitingDays` is waitingOn's count for an overdue question, else null.
+     Your turn comes first; inside each turn the newest conversation is first. */
+  function chatList(messages, now) {
+    var latest = Object.create(null);
+    (messages || []).forEach(function (m) {
+      var at = new Date(m.at).getTime();
+      if (isNaN(at) || !m.personId) return;
+      var previous = latest[m.personId];
+      if (!previous || at >= previous.at) latest[m.personId] = { message: m, at: at };
+    });
+    var waiting = Object.create(null);
+    waitingOn(messages, now).forEach(function (w) { waiting[w.personId] = w.days; });
+    return Object.keys(latest).map(function (id) {
+      var entry = latest[id];
+      return { personId: id, last: entry.message, at: entry.at, turn: entry.message.from === "me" ? "theirs" : "yours",
+        waitingDays: id in waiting ? waiting[id] : null };
+    }).sort(function (a, b) {
+      if (a.turn !== b.turn) return a.turn === "yours" ? -1 : 1;
+      return b.at - a.at;
+    }).map(function (row) {
+      return { personId: row.personId, last: row.last, turn: row.turn, waitingDays: row.waitingDays };
+    });
+  }
+
   /*
    * canLogMeetup(meetups, personId, now)
    * One meetup per person per day, so tapping twice can't double count.
@@ -984,6 +1011,7 @@ Empower.logic = (function () {
     scoreParts: scoreParts,
     waitingOn: waitingOn,
     awaitingReply: awaitingReply,
+    chatList: chatList,
     groupLevel: groupLevel,
     levelGap: levelGap,
     stepUpDue: stepUpDue,

@@ -279,6 +279,32 @@ test("recent questions, the exact 48-hour boundary, and statements have no waiti
   assert.deepEqual(logic.waitingOn(messages, CHAT_NOW), []);
 });
 
+test("chatList gives one row per person, your turn first, newest first, with the waiting days", () => {
+  const messages = [
+    message("replied", "them", chatAgo(30), "Sounds good"),
+    message("replied", "me", chatAgo(5), "See you there"),
+    message("fresh", "me", chatAgo(9)),
+    message("fresh", "them", chatAgo(2), "Coffee?"),
+    message("overdue", "them", chatAgo(75), "Are you going Thursday?"),
+    message("planned", "app", chatAgo(50), "Maya goes to Thursday Trivia."),
+    message("older-mine", "me", chatAgo(200), "Hello")
+  ];
+  const before = JSON.stringify(messages);
+  const rows = logic.chatList(messages, CHAT_NOW);
+  assert.deepEqual(rows.map((r) => [r.personId, r.turn, r.waitingDays]), [
+    ["fresh", "yours", null], ["planned", "yours", null], ["overdue", "yours", 3],
+    ["replied", "theirs", null], ["older-mine", "theirs", null]]);
+  assert.equal(rows[0].last.text, "Coffee?");
+  assert.equal(rows[3].last.text, "See you there");
+  assert.equal(JSON.stringify(messages), before);
+  assert.deepEqual(logic.chatList([], CHAT_NOW), []);
+  assert.deepEqual(logic.chatList(), []);
+});
+
+test("chatList skips messages with no person or a broken time", () => {
+  assert.deepEqual(logic.chatList([{ from: "them", at: "not a date", personId: "x", text: "Hi" }, { from: "them", at: chatAgo(1), text: "Hi" }], CHAT_NOW), []);
+});
+
 test("waitingOn uses the chronological last message, orders oldest first and floors elapsed days", () => {
   const messages = [
     message("answered", "me", chatAgo(10)),

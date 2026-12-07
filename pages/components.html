@@ -157,7 +157,7 @@
       <div class="board__family">
         <h3 class="board__name">dim</h3>
         <p class="board__purpose">A mark or icon already at full strength, such as the wordmark: it eases back on hover and further while held.</p>
-        <p class="board__meta">hover opacity: opacity.hover · pressed opacity: opacity.pressed · used by .wordmark, .star, .info__btn, .chat-header__back, .chat-header__who, .voice__play, .people-card__link</p>
+        <p class="board__meta">hover opacity: opacity.hover · pressed opacity: opacity.pressed · used by .wordmark, .star, .info__btn, .chat-header__back, .chat-header__who, .voice__play, .people-card__link, .people-tile</p>
       </div>
       <div class="board__family">
         <h3 class="board__name">card</h3>
@@ -1548,8 +1548,8 @@
       </section>
       <section class="board__family">
         <h3 class="board__name">.people-row</h3>
-        <p class="board__purpose">A person as a row: a square photo, their name, one line of why they are here, and an action. As a link the whole row opens them (the agent's friend card, the pinned Nova row on People).</p>
-        <p class="board__meta">tier 5 · builds on .avatar · surface panel · states surface</p>
+        <p class="board__purpose">A person as a row: a square photo, their name, one line of why they are here, and an action. As a link the whole row opens them (the agent's friend card). The chat kind is one conversation in the chat list on People: the last message on one line, with the time on the right and a tag when their question has waited over two days.</p>
+        <p class="board__meta">tier 5 · builds on .avatar, .tag · surface panel · states surface</p>
         <div class="board__grid">
         <figure class="board__card">
           <figcaption class="board__label">Default</figcaption>
@@ -1568,6 +1568,36 @@
         <figure class="board__card">
           <figcaption class="board__label">Focus</figcaption>
           <div class="board__bed"><a class="people-row is-focus" href="#"><img class="avatar avatar--photo" src="../img/people/u016.jpg" alt=""><span class="people-row__body"><span class="people-row__name">Devon R.</span><span class="people-row__meta">Met at Thursday Trivia at Farm.One</span></span></a></div>
+          <p class="board__delta">outline: border.width.strong solid color.focus.ring · outline-offset: space.hairline</p>
+        </figure>
+        <figure class="board__card">
+          <figcaption class="board__label">Variant: chat</figcaption>
+          <div class="board__bed"><a class="people-row people-row--chat" href="#"><img class="avatar avatar--photo" src="../img/people/u004.jpg" alt=""><span class="people-row__body"><span class="people-row__name">Maya K.</span><span class="people-row__meta">Are you going Thursday? I can save you a seat.</span></span><span class="people-row__aside"><span>Fri, Dec 4</span><span class="tag">Waiting 3 days</span></span></a></div>
+        </figure>
+        </div>
+      </section>
+      <section class="board__family">
+        <h3 class="board__name">.people-tile</h3>
+        <p class="board__purpose">A person as a small round tile: their photo and first name. The whole tile opens the chat with them. A gold dot marks a conversation where it is your turn.</p>
+        <p class="board__meta">tier 5 · builds on .avatar · states dim</p>
+        <div class="board__grid">
+        <figure class="board__card">
+          <figcaption class="board__label">Default</figcaption>
+          <div class="board__bed board__bed--inline"><a class="people-tile" href="#"><img class="avatar avatar--lg avatar--photo" src="../img/people/u004.jpg" alt=""><span class="people-tile__dot" aria-hidden="true"></span><span class="people-tile__name">Maya</span></a></div>
+        </figure>
+        <figure class="board__card">
+          <figcaption class="board__label">Hover</figcaption>
+          <div class="board__bed board__bed--inline"><a class="people-tile is-hover" href="#"><img class="avatar avatar--lg avatar--photo" src="../img/people/u004.jpg" alt=""><span class="people-tile__dot" aria-hidden="true"></span><span class="people-tile__name">Maya</span></a></div>
+          <p class="board__delta">preset dim · opacity: opacity.hover</p>
+        </figure>
+        <figure class="board__card">
+          <figcaption class="board__label">Pressed</figcaption>
+          <div class="board__bed board__bed--inline"><a class="people-tile is-pressed" href="#"><img class="avatar avatar--lg avatar--photo" src="../img/people/u004.jpg" alt=""><span class="people-tile__dot" aria-hidden="true"></span><span class="people-tile__name">Maya</span></a></div>
+          <p class="board__delta">preset dim · opacity: opacity.pressed</p>
+        </figure>
+        <figure class="board__card">
+          <figcaption class="board__label">Focus</figcaption>
+          <div class="board__bed board__bed--inline"><a class="people-tile is-focus" href="#"><img class="avatar avatar--lg avatar--photo" src="../img/people/u004.jpg" alt=""><span class="people-tile__dot" aria-hidden="true"></span><span class="people-tile__name">Maya</span></a></div>
           <p class="board__delta">outline: border.width.strong solid color.focus.ring · outline-offset: space.hairline</p>
         </figure>
         </div>
@@ -1798,6 +1828,17 @@
         <figure class="board__card">
           <figcaption class="board__label">Default</figcaption>
           <div class="board__bed"><div class="people-shelf"><article class="people-card"><div class="people-card__media"><img class="avatar avatar--lg avatar--photo" src="../img/people/u004.jpg" alt=""></div><div class="people-card__body"><p class="people-card__name"><a class="people-card__link" href="#">Maya K.</a></p><p class="people-card__meta">Three sessions together.</p><div class="people-card__actions"><a class="mini-btn mini-btn--action" href="#"><svg class="mini-btn__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-9l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/></svg>Message</a></div></div></article><article class="people-card"><div class="people-card__media"><img class="avatar avatar--lg avatar--photo" src="../img/people/u016.jpg" alt=""></div><div class="people-card__body"><p class="people-card__name"><a class="people-card__link" href="#">Devon R.</a></p><p class="people-card__meta">Met at Thursday Trivia.</p><div class="people-card__actions"><a class="mini-btn mini-btn--action" href="#"><svg class="mini-btn__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-9l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/></svg>Message</a></div></div></article><article class="people-card"><div class="people-card__media"><img class="avatar avatar--lg avatar--photo" src="../img/people/u009.jpg" alt=""></div><div class="people-card__body"><p class="people-card__name"><a class="people-card__link" href="#">Felix C.</a></p><p class="people-card__meta">Coffee before trivia?</p><div class="people-card__actions"><a class="mini-btn mini-btn--action" href="#"><svg class="mini-btn__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-9l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/></svg>Message</a></div></div></article></div></div>
+        </figure>
+        </div>
+      </section>
+      <section class="board__family">
+        <h3 class="board__name">.people-tiles</h3>
+        <p class="board__purpose">Your people as one row of round tiles you swipe sideways, at the top of People. It runs to the screen edge so the next face peeks in.</p>
+        <p class="board__meta">tier 6 · builds on .people-tile</p>
+        <div class="board__grid">
+        <figure class="board__card">
+          <figcaption class="board__label">Default</figcaption>
+          <div class="board__bed"><div class="people-tiles"><a class="people-tile" href="#"><img class="avatar avatar--lg avatar--photo" src="../img/people/u004.jpg" alt=""><span class="people-tile__name">Maya</span></a><a class="people-tile" href="#"><img class="avatar avatar--lg avatar--photo" src="../img/people/u016.jpg" alt=""><span class="people-tile__name">Devon</span></a><a class="people-tile" href="#"><img class="avatar avatar--lg avatar--photo" src="../img/people/u009.jpg" alt=""><span class="people-tile__name">Felix</span></a><a class="people-tile" href="#"><img class="avatar avatar--lg avatar--photo" src="../img/people/u015.jpg" alt=""><span class="people-tile__name">Jada</span></a></div></div>
         </figure>
         </div>
       </section>

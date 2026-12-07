@@ -22,6 +22,9 @@
   var box = document.getElementById("agent-box");
   var sendBtn = document.getElementById("agent-send");
   var stopBtn = document.getElementById("agent-stop");
+  /* A screen can open Nova ready for one kind of question (agent.html?ask=...): the text shows greyed in the empty box. */
+  var askHint = ui.param("ask");
+  if (askHint) box.placeholder = askHint.slice(0, 80);
   var NEAR_BOTTOM_PX = 120;   // closer than this to the bottom counts as "reading the latest"
 
   var history = [];           // finished turns: { from: "me" | "agent", text }

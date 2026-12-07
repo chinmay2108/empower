@@ -93,6 +93,7 @@ In `scoreSession`, Cozy and Social get +2 for high structure and lose points for
 | `scoreParts(meetups, answers, messages?, now?)` | `{ meetups, answers, chatDays, waiting }` behavior counts; without messages, the original `{ meetups, answers }` shape is unchanged. |
 | `waitingOn(messages, now)` | `[{ personId, days }]`, oldest first; `days` is whole elapsed 24-hour days. A thread waits only when its chronological last message is from `"them"`, ends in `?` after trailing whitespace, and is strictly older than 48 hours. |
 | `awaitingReply(messages, now)` | `[{ personId, text, at, days, overdue }]`: every 1:1 thread whose chronological last message is from `"them"`, so the user speaks next. `waitingOn`'s overdue questions come first, oldest first; the rest newest first. Home's action inbox draws one person card for each. |
+| `chatList(messages, now)` | The chat list on People: one row per person with at least one saved message, `[{ personId, last, turn, waitingDays }]`. `last` is the chronological last message. `turn` is `"yours"` when it came from them or from the app and `"theirs"` when it came from the user. `waitingDays` is `waitingOn`'s `days` for that person, else `null`. Your turn first; newest conversation first inside each turn. A message with no `personId` or an unreadable `at` is skipped. |
 | `Empower.store.allMessages()` | All saved 1:1 messages across people, never session thread posts; used for the chat part of the score. |
 | `Empower.ui.ember(score, size)` | The score as a flame plus the number; the flame warms with the level. |
 | `Empower.ui.avatar(person, size)` | The person's photo from `data/photos.js` (`Empower.PHOTOS`, id to file in `img/people/`), or their initials. |
@@ -129,7 +130,7 @@ In `scoreSession`, Cozy and Social get +2 for high structure and lose points for
 | `Empower.people.reply(person, text, turn)` | A rule-based chat reply. Session 9 (agentic UX) could swap this for a model. |
 | `Empower.people.replyToVoice(person, turn)` | What a synthetic person says back to a voice note; warmer people sound warmer. |
 | `Empower.people.introFor(population, session, profile, connections)` | At most one intro per session (E9): a regular there (4+ of the last 8 weeks) who's going, shares an interest, and isn't added yet. `{ person, shared[] }` or `null`. Shown on the day-of plan. |
-| `Empower.people.familiarFaces(population, commitments, connections, minSessions)` | People you keep seeing but haven't added: `[{ person, sessions, last }]` (`last` = latest commitment together, to add them from), 3+ sessions together by default, top 5. Shown on People as "Familiar faces". |
+| `Empower.people.familiarFaces(population, commitments, connections, minSessions)` | People you keep seeing but haven't added: `[{ person, sessions, last }]` (`last` = latest commitment together, to add them from), 3+ sessions together by default, top 5. Shown at the bottom of the full list on People (`people.html?view=all`) as "Familiar faces". |
 | `Empower.people.lastSeenTogether(person, commitments)` / `needsNudge(person, commitments, now)` | Latest session together; `true` once it's been 3 weeks. Stages never cool down; People shows a nudge instead. |
 | `Empower.people.warmGoing(population, session, connections, commitments, groups, profile)` | Matches at Kindling or warmer going to a session, for prep ("Emeka will be there"). |
 | `Empower.people.familiarGoing(population, sessions, connections, commitments, groups, profile)` | `{ sessionId: { count, warm, firstName } }`: people the user has met who are going; `warm` = matches at Kindling or warmer. |
@@ -308,7 +309,7 @@ Keywords pick the answer: `week`, `event`, `plan` give the next committed sessio
 7. The working indicator (the existing typing dots): `aria-label="Nova is typing"`.
 8. The thinking block: a native `<details>` inside the agent's message; its `<summary>` reads "Thinking…" while it fills and "Thought for Ns" once the answer starts.
 9. The error: `role="alert"` with the message, holding a button named "Retry".
-10. The pinned row on the People screen (`pages/people.html`): a link whose accessible name starts with "Nova", to `pages/agent.html`.
+10. The Nova star beside the heading on the People screen (`pages/people.html`): a link whose accessible name starts with "Nova", to `pages/agent.html?ask=<text>`. The agent page shows `ask` (first 80 characters) as the empty message box's placeholder; the box's accessible name stays "Message Nova".
 
 Cards are links inside the agent's message: an event card links to an `.html` page and holds the group's `img.event-art`; a friend card links to `person.html?id=<personId>` and holds the `.avatar`; a progress card holds `.stat` elements. The same test also runs the rendered-value audit (`tests/browser/render-audit.js`) on the screen at 390 and 1280 wide and expects every value to be a design token.
 

@@ -2649,7 +2649,7 @@ button:disabled, [aria-disabled="true"] {
   margin-bottom: var(--space-4);
 }
 
-/* people-row (tier 5): A person as a row: a square photo, their name, one line of why they are here, and an action. As a link the whole row opens them (the agent's friend card, the pinned Nova row on People). */
+/* people-row (tier 5): A person as a row: a square photo, their name, one line of why they are here, and an action. As a link the whole row opens them (the agent's friend card). The chat kind is one conversation in the chat list on People: the last message on one line, with the time on the right and a tag when their question has waited over two days. */
 .people-row {
   cursor: pointer;
   transition: transform var(--motion-duration-instant) var(--motion-easing-standard), background-color var(--motion-duration-short) var(--motion-easing-standard), border-color var(--motion-duration-short) var(--motion-easing-standard), color var(--motion-duration-short) var(--motion-easing-standard), opacity var(--motion-duration-short) var(--motion-easing-standard);
@@ -2692,6 +2692,23 @@ button:disabled, [aria-disabled="true"] {
   margin: 0;
   color: var(--color-text-secondary);
 }
+.people-row__aside {
+  font-size: var(--type-size-xs);
+  font-weight: var(--type-weight-regular);
+  line-height: var(--type-line_height-snug);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-1);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+.people-row--chat .people-row__meta {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 @media (hover: hover) {
   .people-row:hover:is(a, button, summary, [role="button"]):not(:disabled):not([aria-disabled="true"]) {
     background-image: linear-gradient(var(--color-state-hover_on_dark), var(--color-state-hover_on_dark));
@@ -2712,6 +2729,57 @@ button:disabled, [aria-disabled="true"] {
 @media (prefers-reduced-motion: reduce) {
   .people-row:active:is(a, button, summary, [role="button"]):not(:disabled):not([aria-disabled="true"]) {
     transform: none;
+  }
+}
+
+/* people-tile (tier 5): A person as a small round tile: their photo and first name. The whole tile opens the chat with them. A gold dot marks a conversation where it is your turn. */
+.people-tile {
+  cursor: pointer;
+  transition: opacity var(--motion-duration-short) var(--motion-easing-standard);
+  position: relative;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  width: var(--size-avatar-lg);
+  color: inherit;
+  text-decoration: none;
+}
+.people-tile__name {
+  font-size: var(--type-size-xs);
+  font-weight: var(--type-weight-regular);
+  line-height: var(--type-line_height-snug);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-text-secondary);
+}
+.people-tile__dot {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: var(--space-3);
+  height: var(--space-3);
+  border-radius: var(--radius-round);
+  background: var(--color-action-primary);
+  border: var(--border-width-strong) solid var(--color-surface-canvas);
+}
+@media (hover: hover) {
+  .people-tile:hover:is(a, button, summary, [role="button"]):not(:disabled):not([aria-disabled="true"]) {
+    opacity: var(--opacity-hover);
+  }
+}
+.people-tile.is-hover {
+  opacity: var(--opacity-hover);
+}
+.people-tile:active:is(a, button, summary, [role="button"]):not(:disabled):not([aria-disabled="true"]), .people-tile.is-pressed {
+  opacity: var(--opacity-pressed);
+}
+@media (prefers-reduced-motion: reduce) {
+  .people-tile {
+    transition: none;
   }
 }
 
@@ -3268,6 +3336,16 @@ button:disabled, [aria-disabled="true"] {
 .people-shelf > * {
   flex: none;
   width: var(--size-card-person);
+}
+
+/* people-tiles (tier 6): Your people as one row of round tiles you swipe sideways, at the top of People. It runs to the screen edge so the next face peeks in. */
+.people-tiles {
+  display: flex;
+  gap: var(--space-4);
+  margin: var(--space-3) calc(var(--space-5) * -1) 0;
+  padding: var(--space-1) var(--space-5) var(--space-2);
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
 /* topbar (tier 6): The strip at the top with the wordmark or the way back. */
