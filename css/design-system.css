@@ -1424,6 +1424,36 @@ button:disabled, [aria-disabled="true"] {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.chat-header__contact {
+  display: grid;
+  justify-items: center;
+}
+.chat-header__portrait {
+  background: var(--color-surface-sunken);
+  border-radius: var(--radius-medium);
+  box-shadow: var(--shadow-tile_near);
+  overflow: hidden;
+  width: var(--size-avatar-lg);
+  height: var(--size-avatar-lg);
+  position: relative;
+  z-index: var(--layer-raised);
+}
+.chat-header__plate {
+  font-size: var(--type-size-md);
+  font-weight: var(--type-weight-bold);
+  line-height: var(--type-line_height-snug);
+  background: var(--color-surface-panel);
+  border-radius: var(--radius-pill);
+  margin: calc(var(--space-1) * -1) 0 0;
+  padding: var(--space-1) var(--space-4);
+}
+.chat-header--agent {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+}
+.chat-header--agent .chat-header__back {
+  justify-self: start;
+}
 @media (hover: hover) {
   .chat-header__back:hover:is(a, button, summary, [role="button"]):not(:disabled):not([aria-disabled="true"]) {
     opacity: var(--opacity-hover);

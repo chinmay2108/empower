@@ -65,6 +65,20 @@
       "white-space": "nowrap",
       "overflow": "hidden",
       "text-overflow": "ellipsis"
+    },
+    "contact": {
+      "display": "grid",
+      "justify-items": "center"
+    },
+    "portrait": {
+      "width": "{size.avatar.lg}",
+      "height": "{size.avatar.lg}",
+      "position": "relative",
+      "z-index": "{layer.raised}"
+    },
+    "plate": {
+      "margin": "calc({space.1} * -1) 0 0",
+      "padding": "{space.1} {space.4}"
     }
   },
   "interaction": {
@@ -72,16 +86,31 @@
     "__who": "dim"
   },
   "surface": {
-    "base": "bar"
+    "base": "bar",
+    "__portrait": "tile",
+    "__plate": "field-round"
   },
   "text": {
     "__group": "label-strong",
     "__name": "subheading",
-    "__sub": "caption"
+    "__sub": "caption",
+    "__plate": "subheading"
   },
   "example": "<header class=\"chat-header\"><a class=\"chat-header__back\" href=\"#\" aria-label=\"Back to People\"><svg class=\"back__icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M15 5l-7 7 7 7\"/></svg></a><a class=\"chat-header__who\" href=\"#\"><img class=\"avatar avatar--photo\" src=\"../img/people/u010.jpg\" alt=\"\"><span><span class=\"chat-header__name\">Felix C.</span><span class=\"chat-header__sub\">Met at Thursday Trivia at Farm.One</span></span></a></header>",
   "frame": "page",
   "examples": {
-    "__group": "<header class=\"chat-header\"><a class=\"chat-header__back\" href=\"#\" aria-label=\"Back\"><svg class=\"back__icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M15 5l-7 7 7 7\"/></svg></a><span class=\"chat-header__who\"><span class=\"chat-header__group\" aria-hidden=\"true\">TT</span><span><span class=\"chat-header__name\">Thursday Trivia at Farm.One</span><span class=\"chat-header__sub\">Thu, Nov 26</span></span></span></header>"
+    "__group": "<header class=\"chat-header\"><a class=\"chat-header__back\" href=\"#\" aria-label=\"Back\"><svg class=\"back__icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M15 5l-7 7 7 7\"/></svg></a><span class=\"chat-header__who\"><span class=\"chat-header__group\" aria-hidden=\"true\">TT</span><span><span class=\"chat-header__name\">Thursday Trivia at Farm.One</span><span class=\"chat-header__sub\">Thu, Nov 26</span></span></span></header>",
+    "--agent": "<header class=\"chat-header chat-header--agent\"><a class=\"chat-header__back\" href=\"people.html\" aria-label=\"Back to People\"><svg class=\"back__icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M15 5l-7 7 7 7\"/></svg></a><div class=\"chat-header__contact\"><img class=\"chat-header__portrait\" src=\"../img/nova-cat.png\" alt=\"\"><h1 class=\"chat-header__plate\">Nova</h1></div></header>"
+  },
+  "variants": {
+    "layout": {
+      "agent": {
+        "display": "grid",
+        "grid-template-columns": "1fr auto 1fr",
+        "& .chat-header__back": {
+          "justify-self": "start"
+        }
+      }
+    }
   }
 }
