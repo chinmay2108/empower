@@ -21,6 +21,7 @@ import "./skills.js";
 import "./model-adapter.js";
 import "./guard.js";
 import "./memory.js";
+import "./tools.js";
 import "./handler.js";
 
 const NAMES = ["SUPABASE_URL", "OPENROUTER_API_KEY"];

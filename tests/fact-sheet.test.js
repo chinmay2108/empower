@@ -589,3 +589,170 @@ test("local lines append only non-null metadata tags, leaving untagged lines unc
   assert.equal(line([{ ...plain, category: null, energy: null, format: null, setting: null, cost: null,
     recurrence: null, entry: null, crowd_size: null, tag_evidence: {} }]), original);
 });
+
+/* ---------- bounded core sheet; the full sheet remains the default ---------- */
+
+test("default sheet pins the pre-core fixture bytes and hash; core:false is identical", () => {
+  const snap = sampleUser("rick", NOW);
+  const full = build(snap, { localEvents: [] });
+  assert.equal(Buffer.byteLength(full.text), 3259);
+  assert.equal(require("node:crypto").createHash("sha256").update(full.text).digest("hex"),
+    "b89b435f067cc6621f87a3fc22cc932502d9512570f798664e10d7d886eb43e5");
+  assert.deepEqual(build(snap, { localEvents: [], core: false }), full);
+});
+
+function coreFixture() {
+  const snap = copy(sampleUser("rick", NOW));
+  const groups = copy(GROUPS.slice(0, 6));
+  const population = Array.from({ length: 12 }, (_, i) => ({
+    ...copy(POPULATION[i % POPULATION.length]), id: "core-person-" + i,
+    name: "Friend " + i + " with a long descriptive name"
+  }));
+  snap.passes = [];
+  snap.commitments = Array.from({ length: 20 }, (_, i) => ({
+    id: "core-past-" + i, sessionId: "old-" + i, groupId: groups[i % 6].id,
+    startsAt: ago(24 + i * 24), status: "attended"
+  })).concat(Array.from({ length: 15 }, (_, i) => ({
+    id: "core-next-" + i, sessionId: "future-" + i, groupId: groups[i % 6].id,
+    startsAt: ahead(24 + i * 24), status: "committed", leaveAt: "17:30",
+    travelMode: "walk via the scenic route with a friend"
+  })));
+  snap.reflections = snap.commitments.slice(0, 20).map(c => ({
+    commitmentId: c.id, enjoyed: 3, talkedToSomeone: true, wouldReturn: true,
+    note: "A long reflection about the people and activities. ".repeat(8)
+  }));
+  snap.connections = population.map((p, i) => ({
+    personId: p.id, groupId: groups[i % 6].id, sessionId: "old-" + i, addedAt: ago(24 + i)
+  }));
+  snap.chat = { chatDays14: 4, waiting: [{ personId: population[0].id, days: 2 }] };
+  return { snap, groups, population, localEvents: LOCAL, now: NOW, lastSeenAt: ago(2) };
+}
+
+const itemLines = (text, heading) => sections(text)[heading].filter(l => l.startsWith("- ") && !l.startsWith("- more:") && l !== "- none");
+
+test("core bounds a producible large sheet and retains full routing/card data and accurate read counts", () => {
+  const input = coreFixture();
+  const before = copy(input);
+  const full = factSheet.build(input);
+  assert.deepEqual(full.counts, { past: 20, suggested: 3, signedUp: 15, local: 3, friends: 12, progressGroups: 6 });
+  const core = factSheet.build({ ...input, core: true });
+  assert.ok(Buffer.byteLength(core.text) <= 2048);
+  assert.ok(!core.text.includes("OTHER LOCAL EVENTS"));
+  assert.ok(!core.text.includes("Local events last refreshed"));
+  assert.deepEqual(core.kinds, full.kinds);
+  assert.deepEqual(core.friends, full.friends);
+  assert.deepEqual(core.counts, full.counts);
+  assert.equal(core.text.split("\n")[0], full.text.split("\n")[0]);
+  assert.deepEqual(sections(core.text).PROGRESS.slice(0, 2), sections(full.text).PROGRESS.slice(0, 2));
+  assert.ok(core.text.includes("Waiting on a reply from you:"));
+  for (const [heading, min, max] of [["PAST EVENTS", 1, 3], ["FRIENDS", 2, 6], ["SUGGESTED THIS WEEK", 1, 3], ["SIGNED UP", 2, 15]]) {
+    const n = itemLines(core.text, heading).length;
+    assert.ok(n >= min && n <= max, heading + ": " + n);
+  }
+  assert.ok(core.text.includes("[[event:core-next-0]]"));
+  assert.ok(core.text.includes("[[event:core-next-1]]"));
+  for (const [heading, tool] of [["PAST EVENTS", "get_past_events"], ["FRIENDS", "get_person"], ["SIGNED UP", "get_signed_up"], ["PROGRESS", "get_progress"]]) {
+    assert.ok(sections(core.text)[heading].includes("- more: ask with " + tool), heading);
+  }
+  if (itemLines(core.text, "SUGGESTED THIS WEEK").length < full.counts.suggested) {
+    assert.ok(sections(core.text)["SUGGESTED THIS WEEK"].includes("- more: ask with get_suggested"));
+  }
+  assert.deepEqual(factSheet.build({ ...input, core: true }), core);
+  assert.deepEqual(copy(input), before);
+});
+
+test("core stops after the first sufficient trim rather than eagerly reducing later sections", () => {
+  const input = coreFixture();
+  input.snap.profile = null;
+  input.snap.commitments = input.snap.commitments.slice(0, 20);
+  input.snap.reflections = [];
+  input.population = input.population.slice(0, 7).map((p, i) => ({ ...p, name: "F" + i }));
+  input.snap.connections = input.snap.connections.slice(0, 7).map(k => ({ ...k, groupId: null }));
+  input.groups = [];
+  const full = factSheet.build(input);
+  const expected = full.text.slice(0, full.text.indexOf("OTHER LOCAL EVENTS"))
+    + full.text.slice(full.text.indexOf("\nFRIENDS\n") + 1, full.text.indexOf("Local events last refreshed"));
+  const oldPast = sections(full.text)["PAST EVENTS"].filter(Boolean).join("\n");
+  const newPast = itemLines(full.text, "PAST EVENTS").slice(0, 3).join("\n") + "\n- more: ask with get_past_events";
+  const trimmed = expected.replace(oldPast, newPast).trimEnd();
+  assert.ok(Buffer.byteLength(expected) > 2048);
+  assert.ok(Buffer.byteLength(trimmed) <= 2048);
+  const core = factSheet.build({ ...input, core: true });
+  assert.equal(itemLines(core.text, "PAST EVENTS").length, 3);
+  assert.deepEqual(itemLines(core.text, "FRIENDS"), itemLines(full.text, "FRIENDS"));
+  assert.ok(!core.text.includes("get_person"));
+  assert.ok(!core.text.includes("get_progress"));
+});
+
+test("core's final truncation is UTF-8 bounded, preserves minimum items and valid card markers", () => {
+  const input = coreFixture();
+  input.snap.profile.name = "🌌".repeat(3000);
+  input.groups.forEach(g => { g.name = "界🌌".repeat(3000); g.venue = "é".repeat(3000); });
+  input.population.forEach(p => { p.name = "友🌌".repeat(3000); });
+  const core = factSheet.build({ ...input, core: true });
+  assert.ok(Buffer.byteLength(core.text) <= 2048);
+  assert.ok(core.text.startsWith("Facts about "));
+  assert.ok(core.text.includes("…"));
+  assert.ok(!/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/u.test(core.text));
+  for (const heading of HEADINGS.filter(h => !h.startsWith("OTHER LOCAL"))) assert.ok(core.text.includes("\n" + heading + "\n"));
+  for (const [heading, count] of [["PAST EVENTS", 1], ["FRIENDS", 2], ["SUGGESTED THIS WEEK", 1], ["SIGNED UP", 2]]) {
+    assert.equal(itemLines(core.text, heading).length, count);
+  }
+  assert.ok(core.text.includes("[[progress]]"));
+  assert.ok(core.text.includes("[[event:core-next-0]]"));
+  assert.ok(core.text.includes("[[event:core-next-1]]"));
+  assert.equal(sections(core.text).PROGRESS[1].startsWith("- Connection record:"), true);
+  assert.ok(core.text.includes("Waiting on a reply from you:"));
+});
+
+test("core drops one tail item from the longest textual list, keeping the next two signups", () => {
+  const input = coreFixture();
+  input.snap.reflections = [];
+  input.population.forEach((p, i) => { p.name = "F" + i; });
+  input.groups.forEach((g, i) => { g.name = "G" + i; g.venue = "Hall"; });
+  const full = factSheet.build(input);
+  const blocks = [
+    { heading: "PAST EVENTS", lines: itemLines(full.text, "PAST EVENTS"), min: 1, tool: "get_past_events" },
+    { heading: "SUGGESTED THIS WEEK", lines: itemLines(full.text, "SUGGESTED THIS WEEK"), min: 1, tool: "get_suggested" },
+    { heading: "SIGNED UP", lines: itemLines(full.text, "SIGNED UP"), min: 2, tool: "get_signed_up" },
+    { heading: "FRIENDS", lines: itemLines(full.text, "FRIENDS"), min: 2, tool: "get_person" },
+    { heading: "PROGRESS", lines: sections(full.text).PROGRESS.filter(Boolean), tool: "get_progress" }
+  ];
+  const render = () => [full.text.split("\n")[0], "", ...blocks.flatMap(b => [
+    b.heading, ...b.lines, ...(b.trimmed ? ["- more: ask with " + b.tool] : []), ""
+  ])].join("\n").trimEnd();
+  for (const [index, keep] of [[0, 3], [1, 3], [3, 6], [4, 3]]) {
+    if (Buffer.byteLength(render()) <= 2048) break;
+    const b = blocks[index];
+    if (b.lines.length > keep) { b.lines = b.lines.slice(0, keep); b.trimmed = true; }
+  }
+  const removed = [];
+  while (Buffer.byteLength(render()) > 2048) {
+    const candidates = [blocks[0], blocks[3], blocks[1], blocks[2]]
+      .filter(b => b.lines.length > b.min)
+      .sort((a, b) => Buffer.byteLength(b.lines.join("\n")) - Buffer.byteLength(a.lines.join("\n")));
+    assert.ok(candidates.length, "this fixture must fit without truncating content");
+    const b = candidates[0];
+    removed.push(b.heading);
+    b.lines.pop();
+    b.trimmed = true;
+  }
+  assert.equal(removed[0], "SIGNED UP");
+  assert.ok(removed.length > 1);
+  const core = factSheet.build({ ...input, core: true });
+  assert.equal(core.text, render());
+});
+
+test("core adds retrieval footers when minimum-sized sections need content truncation", () => {
+  const input = coreFixture();
+  input.snap.commitments = input.snap.commitments.slice(0, 1).concat(input.snap.commitments.slice(20, 22));
+  input.snap.connections = input.snap.connections.slice(0, 2);
+  input.snap.chat.waiting = [];
+  input.population.forEach(p => { p.name = "🌌".repeat(2000); });
+  input.groups.forEach(g => { g.name = "界".repeat(2000); });
+  const core = factSheet.build({ ...input, core: true });
+  assert.ok(Buffer.byteLength(core.text) <= 2048);
+  for (const tool of ["get_past_events", "get_person", "get_suggested", "get_signed_up", "get_progress"]) {
+    assert.ok(core.text.includes("- more: ask with " + tool), tool);
+  }
+});

@@ -12,6 +12,14 @@ function world(answer = () => [{ user_id: USER }]) {
   return { guard, calls, logs };
 }
 
+test("guard exposes verified ownership as a read-only property", () => {
+  const w = world();
+  assert.equal(w.guard.userId, USER);
+  assert.equal(Object.getOwnPropertyDescriptor(w.guard, "userId").writable, false);
+  assert.equal(Reflect.set(w.guard, "userId", "foreign"), false);
+  assert.equal(w.guard.userId, USER);
+});
+
 test("guard scopes every operation and forces user_id into selected rows", async () => {
   const w = world();
   await w.guard.read("records", "select=kind,body&order=id.asc");

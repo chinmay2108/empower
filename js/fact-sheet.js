@@ -15,6 +15,9 @@
    window (optional, { from, to, label }, from and to ISO times) is the time
    the question asked about: local events starting inside it come first, and
    the local heading line names it.
+   core:true omits local listings/refresh metadata and bounds text to 2048
+   UTF-8 bytes. kinds, friends and counts still describe all read facts,
+   not just the lines retained in the core, for routing and card checks.
    Every past and signed-up line ends in [[event:<commitment id>]], every
    friend line in [[friend:<person id>]], and the progress section carries
    [[progress]]: the card kinds of the agent contract (docs/mechanics.md).
@@ -390,6 +393,109 @@ Empower.factSheet = (function () {
     return [heading].concat(lines.length ? lines : ["- none"], [""]);
   }
 
+  /* Count UTF-8 without depending on Node or a runtime encoder. */
+  function utf8Bytes(s) {
+    var bytes = 0;
+    for (var i = 0; i < s.length; i++) {
+      var c = s.charCodeAt(i);
+      if (c < 128) bytes++;
+      else if (c < 2048) bytes += 2;
+      else if (c >= 0xD800 && c <= 0xDBFF && i + 1 < s.length &&
+        s.charCodeAt(i + 1) >= 0xDC00 && s.charCodeAt(i + 1) <= 0xDFFF) { bytes += 4; i++; }
+      else bytes += 3;
+    }
+    return bytes;
+  }
+
+  function coreText(header, past, suggested, signedUp, friends, progress) {
+    var limit = 2048;
+    var parts = [
+      { heading: HEADINGS.past, lines: past, min: 1, tool: "get_past_events" },
+      { heading: HEADINGS.suggested, lines: suggested, min: 1, tool: "get_suggested" },
+      { heading: HEADINGS.signedUp, lines: signedUp, min: 2, tool: "get_signed_up" },
+      { heading: HEADINGS.friends, lines: friends, min: 2, tool: "get_person" },
+      { heading: HEADINGS.progress, lines: progress.slice(), tool: "get_progress" }
+    ];
+    function render() {
+      var out = [header, ""];
+      parts.forEach(function (p) {
+        var rows = p.lines.length ? p.lines : ["- none"];
+        if (p.trimmed) rows = rows.concat(["- more: ask with " + p.tool]);
+        out = out.concat(section(p.heading, rows));
+      });
+      return out.join("\n").trimEnd();
+    }
+    function cap(p, n) {
+      if (p.lines.length > n) { p.lines = p.lines.slice(0, n); p.trimmed = true; }
+    }
+    var text = render();
+    /* Stop as soon as a stage fits; later sections need not lose detail. */
+    var stages = [[0, 3], [1, 3], [3, 6], [4, 0]];
+    for (var i = 0; utf8Bytes(text) > limit && i < stages.length; i++) {
+      var p = parts[stages[i][0]];
+      if (stages[i][0] === 4) {
+        cap(p, 2 + (p.lines[2] && p.lines[2].indexOf("- Waiting on a reply from you:") === 0 ? 1 : 0));
+      } else cap(p, stages[i][1]);
+      text = render();
+    }
+    /* One whole item at a time, from the longest eligible textual list.
+       The tie order is past, friends, suggested, signed-up. */
+    var lists = [parts[0], parts[3], parts[1], parts[2]];
+    while (utf8Bytes(text) > limit) {
+      var longest = null, most = -1;
+      lists.forEach(function (p) {
+        if (p.lines.length <= p.min) return;
+        var size = p.lines.reduce(function (n, line) { return n + utf8Bytes(line) + 1; }, 0);
+        if (size > most) { most = size; longest = p; }
+      });
+      if (!longest) break;
+      longest.lines = longest.lines.slice(0, -1);
+      longest.trimmed = true;
+      text = render();
+    }
+    /* At the minima, shorten content rather than deleting facts. Keep
+       headings, retrieval footers, summary lines and card markers intact
+       whenever the marker itself fits. Prefix cuts use code points. */
+    while (utf8Bytes(text) > limit) {
+      var target = { line: header, part: null, index: -1 };
+      parts.forEach(function (p, pi) {
+        p.lines.forEach(function (line, index) {
+          if (pi === 4 && index < 2) return;
+          if (utf8Bytes(line) > utf8Bytes(target.line)) target = { line: line, part: p, index: index };
+        });
+      });
+      var line = target.line;
+      var marker = line.match(/ (\[\[(?:event:[^\]]+|friend:[^\]]+|progress)\]\])$/);
+      var suffix = marker ? marker[0] : "";
+      if (!target.part) {
+        var dateSuffix = line.match(/, as of .+\.$/);
+        if (dateSuffix) suffix = dateSuffix[0];
+      }
+      var prefix = target.part ? "- " : "Facts about ";
+      if (line.indexOf("- Waiting on a reply from you:") === 0) prefix = "- Waiting on a reply from you: ";
+      var body = line.slice(prefix.length, suffix ? -suffix.length : undefined);
+      var budget = Math.max(0, utf8Bytes(line) - (utf8Bytes(text) - limit) - utf8Bytes(prefix + "…" + suffix));
+      var end = 0, used = 0;
+      while (end < body.length) {
+        var cp = body.codePointAt(end), width = cp > 0xFFFF ? 2 : 1;
+        var size = cp < 128 ? 1 : cp < 2048 ? 2 : cp > 0xFFFF ? 4 : 3;
+        if (used + size > budget) break;
+        used += size; end += width;
+      }
+      var shortened = prefix + body.slice(0, end) + "…" + suffix;
+      if (utf8Bytes(shortened) >= utf8Bytes(line)) {
+        /* Pathological ids may themselves exceed the whole sheet budget. */
+        shortened = prefix + "…";
+      }
+      if (target.part) {
+        target.part.lines[target.index] = shortened;
+        target.part.trimmed = true;
+      }
+      else header = shortened;
+      text = render();
+    }
+    return text;
+  }
   /*
    * build({ snap, groups, population, localEvents, now, lastSeenAt, question, extraTerms })
    * Returns { text, kinds: { past, suggested, signedUp, local, friends },
@@ -432,6 +538,10 @@ Empower.factSheet = (function () {
       .concat(section(HEADINGS.progress, progress.lines))
       .concat(refreshLines(x.lastSeenAt, now))
       .join("\n");
+    if (x.core === true) {
+      text = coreText("Facts about " + name + ", as of " + when(now) + ".",
+        lines(past), lines(suggested), lines(signedUp), lines(friends), progress.lines);
+    }
 
     return {
       text: text,

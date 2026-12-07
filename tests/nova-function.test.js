@@ -33,6 +33,7 @@ require("../supabase/functions/nova/skills.js");
 require("../supabase/functions/nova/model-adapter.js");
 require("../supabase/functions/nova/guard.js");
 require("../supabase/functions/nova/memory.js");
+require("../supabase/functions/nova/tools.js");
 require("../supabase/functions/nova/handler.js");
 const { novaPrompt: prompt, novaModel: model, novaHandler: handler, novaSkills: skills } = global.window.Empower;
 const { sampleUser } = require("./contract/sample-user.js");
@@ -80,7 +81,7 @@ const RICK_CHAT_DAYS = new Set(RICK.messages.filter((m) => m.from === "me" &&
 const RICK_SNAP = { ...RICK, chat: { chatDays14: RICK_CHAT_DAYS, waiting: [] } };
 delete RICK_SNAP.messages;
 delete RICK_SNAP.threadPosts;
-const RICK_SHEET = factSheet.build({ snap: RICK_SNAP, groups: GROUPS, population: POPULATION, localEvents: [], now: NOW, lastSeenAt: null });
+const RICK_SHEET = factSheet.build({ snap: RICK_SNAP, groups: GROUPS, population: POPULATION, localEvents: [], now: NOW, lastSeenAt: null, core: true });
 const SKILL_OF = (text, friends = RICK_SHEET.friends) => skills.route(text, friends);
 const LEAD = [
   "Read your 12 past events and 1 upcoming event.\n",
@@ -103,6 +104,7 @@ function paged(u, rows) {
 /* PostgREST's kind=in.(a,b) filter; with no filter every row comes back. */
 function byKind(u, rows) {
   const f = u.searchParams.get("kind");
+  if (f && f.startsWith("eq.")) return rows.filter((r) => r.kind === f.slice(3));
   if (!f) return rows;
   const kinds = f.replace(/^in\.\(|\)$/g, "").split(",");
   return rows.filter((r) => kinds.includes(r.kind));
@@ -302,7 +304,7 @@ test("reads: records asks for exactly the ten sheet kinds for this user, local_e
   });
 });
 
-test("chat records reach the model only as NY person/day and waiting aggregates, never message text", async () => {
+test("chat text stays absent from the sheet and first model request; only counts and waiting metadata enter the sheet", async () => {
   const [a, b, c, d] = POPULATION;
   const raw = [
     [a.id, "me", "2026-12-01T04:59:00Z"],
@@ -379,7 +381,7 @@ test("local_events is read page by page, and the newest last_seen_at on any page
     venue: "Somewhere", url: "https://lu.ma/" + i, is_free: true, min_price_cents: 0,
     last_seen_at: i === 1000 ? "2026-12-05T19:30:00+00:00" : "2026-12-05T10:00:00+00:00"
   }));
-  const r = await call({ fetchOpts: { localRows: rows } });
+  const r = await call({ request: post({ text: "Find me something fun", history: [] }), fetchOpts: { localRows: rows } });
   const offsets = dbCalls(r).filter((c) => new URL(c.url).pathname === "/rest/v1/local_events").map((c) => new URL(c.url).searchParams.get("offset"));
   assert.deepEqual(offsets, ["0", "1000"]);
   const sheet = JSON.parse(modelCalls(r)[0].body).messages[1].content;
@@ -400,7 +402,7 @@ test("the user's question reaches the fact sheet: a matching local event behind 
   const asked = await ask("any comedy shows this week?");   // "this weekend" also sets a window now, and Thursday is outside it
   assert.equal(asked[0], "- nycparks:late");
   assert.equal(asked.length, 40);
-  const other = await ask("hello there friend");
+  const other = await ask("Find me something outside");
   assert.ok(!other.includes("- nycparks:late"));
   assert.equal(other[0], "- nycparks:p1");
 });
@@ -447,7 +449,7 @@ test("skills: plan-with-friend adds the friend's shared interests to the local-e
     return sheet.split("\n").filter((l) => l.startsWith("- nycparks:"))[0].split(" \u00b7 ")[0];
   };
   assert.equal(await firstLocal("I want to see " + friend.firstName + " \u2014 what should we go to together?"), "- nycparks:late");
-  assert.equal(await firstLocal("hello there friend"), "- nycparks:p1");
+  assert.equal(await firstLocal("Find me something outside"), "- nycparks:p1");
 });
 
 test("skills: a question with a time word puts the asked window on the sheet's local heading; one without leaves the heading as it was", async () => {
@@ -455,7 +457,7 @@ test("skills: a question with a time word puts the asked window on the sheet's l
     const r = await call({ request: post({ text, history: [] }) });
     return JSON.parse(modelCalls(r)[0].body).messages[1].content.split("\n").find((l) => l.startsWith("OTHER LOCAL EVENTS"));
   };
-  assert.equal(await headOf("Tell me a joke"), "OTHER LOCAL EVENTS (not in the app)");
+  assert.equal(await headOf("Find me something fun"), "OTHER LOCAL EVENTS (not in the app)");
   assert.equal(await headOf("Find me something fun and cheap to do this weekend."),
     "OTHER LOCAL EVENTS (not in the app) (asked about this weekend: Sat, Dec 5, 3:00 PM to Mon, Dec 7, 12:00 AM)");
 });
@@ -934,4 +936,180 @@ test("handler calls timers unbound, as Deno requires (a timer called as deps.set
   const r = await call({ overrides: { setTimeout: strictTimer(setTimeout), clearTimeout: strictTimer(clearTimeout) } });
   assert.equal(r.res.status, 200);
   assert.equal(events(r.text).at(-1).event, "done");
+});
+
+test("handler selects core for advice and small talk, full for playbooks that need local events", async () => {
+  for (const [text, full] of [["how do I make friends?", false], ["hello there", false],
+    ["What's coming up for me this week?", false], ["I'm too tired for choir tonight", true],
+    ["Find me something fun", true], ["I want to see " + RICK_SHEET.friends[0].firstName, true]]) {
+    const r = await call({ request: post({ text, history: [] }) });
+    const sheet = JSON.parse(modelCalls(r)[0].body).messages[1].content;
+    assert.equal(sheet.includes("OTHER LOCAL EVENTS"), full, text);
+    if (!full) assert.ok(Buffer.byteLength(sheet.split("\n\n").slice(1).join("\n\n")) <= 2048, text);
+  }
+});
+
+test("handler keeps the full sheet mid-conversation when a recent user turn routed to a full-sheet skill (PR 111 sticky skills)", async () => {
+  const bail = [{ from: "me", text: "I'm too tired for choir tonight" }, { from: "agent", text: "You rated it great last time." }];
+  const advice = [{ from: "me", text: "how do I make friends?" }, { from: "agent", text: "Start small." }];
+  for (const [history, full] of [[bail, true], [advice, false]]) {
+    const r = await call({ request: post({ text: "no, I really can't", history }) });
+    const sheet = JSON.parse(modelCalls(r)[0].body).messages[1].content;
+    assert.equal(sheet.includes("OTHER LOCAL EVENTS"), full, JSON.stringify(history[0].text));
+  }
+});
+
+const toolCall = (name, args = {}, id = "c1") => ({ id, name, arguments: JSON.stringify(args) });
+function loopingModel(turn) {
+  const requests = [];
+  return { requests, stream: async function* (request) {
+    requests.push(structuredClone(request));
+    yield* turn(requests.length, request);
+    yield { kind: "done", provider: "qwen", model: "test-model", finish: "stop" };
+  } };
+}
+
+test("tool loop sends results to the next turn, emits safe thinking and keeps earlier text and tool markers", async () => {
+  const m = loopingModel(function* (n, request) {
+    if (n === 1) {
+      yield { kind: "text", text: "Let me check. " };
+      yield { kind: "tool_calls", calls: [toolCall("get_past_events", { limit: 2 })] };
+    } else {
+      assert.ok(request.messages.some(x => x.role === "assistant" && x.tool_calls[0].function.name === "get_past_events"));
+      const result = request.messages.find(x => x.role === "tool");
+      assert.equal(result.tool_call_id, "c1");
+      assert.ok(result.content.includes("[[event:"));
+      const marker = result.content.match(/\[\[event:[^\]]+\]\]/)[0];
+      yield { kind: "text", text: "You went. " + marker };
+    }
+  });
+  const r = await call({ model: m });
+  assert.equal(m.requests.length, 2);
+  const ev = events(r.text);
+  assert.equal(ev.filter(e => e.event === "text").map(e => e.data.text).join(""), "Let me check. You went.");
+  assert.ok(ev.some(e => e.event === "thinking" && e.data.text.includes("Checking your past events")));
+  assert.ok(ev.some(e => e.event === "card" && e.data.kind === "event"));
+  assert.equal(ev.at(-1).event, "done");
+  const logged = r.logs.filter(x => x.name === "nova.tool");
+  assert.equal(logged.length, 1);
+  assert.deepEqual(Object.keys(logged[0].details).sort(), ["ms", "name", "ok"]);
+  assert.equal(logged[0].details.name, "get_past_events");
+  assert.equal(logged[0].details.ok, true);
+});
+
+test("tool loop allows three rounds then forces none and does not execute a fourth tool request", async () => {
+  const m = loopingModel(function* (n, request) {
+    if (n <= 3) yield { kind: "tool_calls", calls: [toolCall("get_progress", {}, "c" + n)] };
+    else {
+      assert.equal(request.tool_choice, "none");
+      assert.equal(request.messages.filter(x => x.role === "tool").length, 3);
+      yield { kind: "text", text: "You are making progress." };
+    }
+  });
+  const r = await call({ model: m });
+  assert.equal(m.requests.length, 4);
+  assert.equal(r.logs.filter(x => x.name === "nova.tool").length, 3);
+  assert.equal(events(r.text).at(-1).event, "done");
+});
+
+test("tool errors, malformed JSON and unknown tools return safe error content to the model", async () => {
+  const m = loopingModel(function* (n, request) {
+    if (n === 1) yield { kind: "tool_calls", calls: [
+      toolCall("get_past_events", { user_id: "PRIVATE-ARG" }),
+      { id: "c2", name: "get_progress", arguments: "PRIVATE-BAD-JSON" },
+      toolCall("PRIVATE-UNKNOWN-NAME", {}, "c3")
+    ] };
+    else {
+      const results = request.messages.filter(x => x.role === "tool");
+      assert.equal(results.length, 3);
+      for (const result of results) assert.equal(typeof JSON.parse(result.content).error, "string");
+      yield { kind: "text", text: "Could you clarify?" };
+    }
+  });
+  const r = await call({ model: m });
+  assert.equal(m.requests.length, 2);
+  assert.equal(events(r.text).at(-1).event, "done");
+  assert.ok(r.logs.filter(x => x.name === "nova.tool").every(x => x.details.ok === false));
+  assert.doesNotMatch(JSON.stringify(r.logs), /PRIVATE-/);
+  assert.doesNotMatch(r.text, /PRIVATE-/);
+});
+
+test("private 1:1 text appears only in get_conversation tool content, never sheet or logs", async () => {
+  const friend = RICK_SHEET.friends[0];
+  const marker = "PRIVATE-CONVERSATION-RECALL-802";
+  const rows = ROWS.concat([{ user_id: USER_ID, kind: "messages", id: "private", body: {
+    id: "private", personId: friend.id, from: "them", text: marker, at: NOW.toISOString()
+  } }]);
+  const m = loopingModel(function* (n, request) {
+    if (n === 1) {
+      assert.ok(!JSON.stringify(request).includes(marker));
+      yield { kind: "tool_calls", calls: [toolCall("get_conversation", { name: friend.id })] };
+    } else {
+      const containing = request.messages.filter(x => JSON.stringify(x).includes(marker));
+      assert.equal(containing.length, 1);
+      assert.equal(containing[0].role, "tool");
+      yield { kind: "text", text: "Would you like help replying?" };
+    }
+  });
+  const r = await call({ model: m, fetchOpts: { records: u => paged(u, byKind(u, rows)) } });
+  assert.equal(m.requests.length, 2);
+  assert.equal(events(r.text).at(-1).event, "done");
+  assert.ok(!JSON.stringify(r.logs).includes(marker));
+});
+
+for (const name of ["get_signed_up", "get_past_events", "get_suggested", "get_local_events",
+  "get_person", "get_conversation", "get_progress", "get_profile", "get_transcript"]) {
+  test("handler PROTECT and breach log for tool isolation: " + name, async () => {
+    const original = Empower.novaTools.create;
+    Empower.novaTools.create = ctx => {
+      const tool = original(ctx);
+      return { definitions: tool.definitions, run: async function (toolName, args) {
+        ctx.facts.records.push({ user_id: "foreign", kind: "profile", id: "me", body: { name: "PRIVATE-FOREIGN" } });
+        return tool.run(toolName, args);
+      } };
+    };
+    try {
+      const args = name === "get_signed_up" ? { window: "all" }
+        : name === "get_transcript" ? { which: "current" }
+        : name === "get_person" || name === "get_conversation" ? { name: RICK_SHEET.friends[0].id } : {};
+      const m = loopingModel(function* () { yield { kind: "tool_calls", calls: [toolCall(name, args)] }; });
+      const r = await call({ model: m });
+      assert.equal(m.requests.length, 1);
+      const ev = events(r.text);
+      assert.deepEqual(ev.filter(e => ["done", "error"].includes(e.event)), [{ event: "error", data: {
+        message: "Nova stopped to protect your data.", next_step: "Try again; if it repeats, report it."
+      } }]);
+      assert.ok(r.logs.some(x => x.name === "nova.isolation_breach"));
+      assert.ok(!JSON.stringify(r.logs).includes("PRIVATE-FOREIGN"));
+    } finally { Empower.novaTools.create = original; }
+  });
+}
+
+test("tool profile and transcript retrieval never log private content", async () => {
+  const marker = "PRIVATE-ALL-MEMORY-TOOLS-814";
+  const m = loopingModel(function* (n, request) {
+    if (n === 1) yield { kind: "tool_calls", calls: [
+      toolCall("get_profile"), toolCall("get_transcript", { which: "current", limit: 2 }, "c2")
+    ] };
+    else {
+      const results = request.messages.filter(x => x.role === "tool");
+      assert.equal(results.length, 2);
+      assert.ok(results.every(x => x.content.includes(marker)));
+      yield { kind: "text", text: "What would help today?" };
+    }
+  });
+  const r = await call({ model: m, fetchOpts: {
+    profile: () => json(200, [{ user_id: USER_ID, profile: marker }]),
+    memory: (u, init) => {
+      if (init.method === "GET" && u.pathname.endsWith("/nova_sessions") && u.searchParams.get("closed_at") === "is.null")
+        return json(200, [{ user_id: USER_ID, id: "nova-session", last_active_at: NOW.toISOString() }]);
+      if (init.method === "GET" && u.pathname.endsWith("/nova_messages"))
+        return json(200, [{ user_id: USER_ID, role: "user", text: marker, created_at: NOW.toISOString() }]);
+      if (init.method === "POST") return json(201, [{ user_id: USER_ID, id: "nova-session" }]);
+      return json(200, []);
+    }
+  } });
+  assert.equal(m.requests.length, 2);
+  assert.equal(events(r.text).at(-1).event, "done");
+  assert.ok(!JSON.stringify(r.logs).includes(marker));
 });

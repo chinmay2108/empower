@@ -52,6 +52,18 @@ var Empower = typeof window !== "undefined" ? (window.Empower = window.Empower |
 
 Empower.novaHandler = (function () {
   var KINDS = ["profile", "commitments", "reflections", "connections", "favorites", "meetups", "hostedEvents", "passes", "answers", "messages"];
+  var FULL_SHEET_SKILLS = ["check-in", "plan-with-friend", "find-something"];
+  var TOOL_THINKING = {
+    get_signed_up: "Checking your signed-up sessions…",
+    get_past_events: "Checking your past events…",
+    get_suggested: "Checking this week's suggestions…",
+    get_local_events: "Checking local events…",
+    get_person: "Checking your friend…",
+    get_conversation: "Checking your conversation…",
+    get_progress: "Checking your progress…",
+    get_profile: "Checking what I remember…",
+    get_transcript: "Checking our chat…"
+  };
   var LOCAL_COLUMNS = "source,source_id,title,starts_at,ends_at,venue,url,is_free,min_price_cents,last_seen_at,category,energy,format,setting,cost,recurrence,entry,crowd_size,tag_evidence";
   var PAGE = 1000;       // the most rows the database API returns per request
   var MAX_PAGES = 10;
@@ -164,8 +176,8 @@ Empower.novaHandler = (function () {
   }
 
   /* The reply's contract events, ending in done, or in one error event. */
-  async function* replyEvents(deps, sheet, messages, memory) {
-    var parser = Empower.novaReply.createParser({ kinds: sheet.kinds, log: deps.log, leadingThinking: leadLines(sheet.counts) });
+  async function* replyEvents(deps, sheet, messages, memory, tools, kinds) {
+    var parser = Empower.novaReply.createParser({ kinds: kinds, log: deps.log, leadingThinking: leadLines(sheet.counts) });
     yield* parser.start();
     var finished = null;
     var answered = false;   // a text or a card has gone out
@@ -179,9 +191,42 @@ Empower.novaHandler = (function () {
     }
     try {
       var modelDeps = { env: deps.env, fetch: deps.fetch, setTimeout: deps.setTimeout, clearTimeout: deps.clearTimeout };
-      for await (var event of deps.model.stream({ messages: messages }, modelDeps)) {
-        if (event.kind === "done") finished = event;
-        yield* send(parser.push(event));
+      for (var round = 0; round <= 3; round++) {
+        var calls = [], roundText = "";
+        var request = { messages: messages, tools: tools.definitions };
+        if (round === 3) request.tool_choice = "none";
+        for await (var event of deps.model.stream(request, modelDeps)) {
+          if (event.kind === "tool_calls") { calls = calls.concat(event.calls); continue; }
+          if (event.kind === "done") finished = event;
+          if (event.kind === "text") roundText += event.text;
+          yield* send(parser.push(event));
+        }
+        if (!calls.length) break;
+        if (round === 3) throw new Error("Tool rounds exhausted");
+        messages.push({ role: "assistant", content: roundText || null, tool_calls: calls.map(function (call) {
+          return { id: call.id, type: "function", function: { name: call.name, arguments: call.arguments } };
+        }) });
+        for (var call of calls) {
+          var knownTool = Object.prototype.hasOwnProperty.call(TOOL_THINKING, call.name);
+          yield { type: "thinking", text: knownTool ? TOOL_THINKING[call.name] : "Checking your information…" };
+          var started = performance.now(), result = undefined;
+          try {
+            var args;
+            try { args = JSON.parse(call.arguments); }
+            catch (e) { result = JSON.stringify({ error: "Tool arguments must be valid JSON." }); }
+            if (result === undefined) result = await tools.run(call.name, args);
+          } catch (e) {
+            if (isolation(e)) {
+              if (e.isolationLogged !== true) deps.log("nova.isolation_breach", { table: "nova_tools", op: "read", foreign: 1 });
+              deps.log("nova.tool", { name: knownTool ? call.name : "unknown", ok: false, ms: Math.round(performance.now() - started) });
+              throw e;
+            }
+            result = JSON.stringify({ error: "This information could not be read." });
+          }
+          var ok = !Object.prototype.hasOwnProperty.call(JSON.parse(result), "error");
+          deps.log("nova.tool", { name: knownTool ? call.name : "unknown", ok: ok, ms: Math.round(performance.now() - started) });
+          messages.push({ role: "tool", tool_call_id: call.id, content: result });
+        }
       }
       yield* send(parser.end());
     } catch (e) {
@@ -233,8 +278,9 @@ Empower.novaHandler = (function () {
   async function handle(request, deps) {
     // Timers are always called unbound. Deno's setTimeout throws "Illegal invocation" when called as a
     // method of another object (deps.setTimeout(...)); live 2026-12-07 that made every request a 503.
-    var setT = deps.setTimeout || setTimeout, clearT = deps.clearTimeout || clearTimeout;
+    var setT = deps.setTimeout || setTimeout, clearT = deps.clearTimeout || clearTimeout, fetcher = deps.fetch;
     deps = Object.assign({}, deps, {
+      fetch: function (url, init) { return fetcher.call(undefined, url, init); },
       setTimeout: function (fn, ms) { return setT.call(undefined, fn, ms); },
       clearTimeout: function (t) { return clearT.call(undefined, t); }
     });
@@ -301,7 +347,7 @@ Empower.novaHandler = (function () {
       return problem(502, "Nova could not read your saved data.", "Try again in a minute. If it keeps failing, check the database.");
     }
 
-    var sheet, messages;
+    var sheet, messages, tools, kinds;
     try {
       var snap = Empower.sync.fromRows(rows);
       var savedMessages = snap.messages || [];
@@ -317,9 +363,23 @@ Empower.novaHandler = (function () {
       var facts = { snap: snap, groups: Empower.SEED_GROUPS, population: Empower.POPULATION,
         localEvents: local, now: deps.now, lastSeenAt: newest(local), question: body.text,
         window: Empower.novaSkills.timeWindow(body.text, deps.now) };
-      sheet = Empower.factSheet.build(facts);
-      var skill = Empower.novaSkills.route(body.text, sheet.friends, deps.now);
-      if (skill && skill.terms.length) sheet = Empower.factSheet.build(Object.assign({ extraTerms: skill.terms }, facts));
+      var full = Empower.factSheet.build(facts);
+      var skill = Empower.novaSkills.route(body.text, full.friends, deps.now);
+      if (skill && skill.terms.length) facts = Object.assign({}, facts, { extraTerms: skill.terms });
+      // Nova follows the skill that fits the whole conversation (empower PR 111), so a bail triage begun two turns
+      // ago is still in force on a plain "no". Its playbook needs OTHER LOCAL EVENTS: send the full sheet
+      // when this question or any of the user's last 3 messages routes to a full-sheet skill.
+      var recent = [body.text].concat(history.filter(function (h) { return h.from === "me"; }).slice(-3).map(function (h) { return h.text; }));
+      var needsFull = recent.some(function (t) {
+        var k = Empower.novaSkills.route(t, full.friends, deps.now);
+        return k && FULL_SHEET_SKILLS.indexOf(k.id) !== -1;
+      });
+      sheet = needsFull
+        ? (skill && skill.terms.length ? Empower.factSheet.build(facts) : full)
+        : Empower.factSheet.build(Object.assign({}, facts, { core: true }));
+      kinds = full.kinds;
+      tools = Empower.novaTools.create({ snap: snap, facts: Object.assign({}, facts, { records: rows }),
+        guard: guard, memory: Empower.novaMemory, now: deps.now, kinds: kinds });
       deps.log("nova.skill", { id: skill ? skill.id : "none" });
       messages = Empower.novaPrompt.buildMessages({ sheet: sheet.text, history: history, text: body.text, skill: skill, memory: remembered, skills: Empower.novaSkills.SKILLS });
     } catch (e) {
@@ -328,7 +388,7 @@ Empower.novaHandler = (function () {
       return problem(500, "Nova could not build your fact sheet.", "Check the nova function's logs; this is a bug, not your data.");
     }
     if (closeout.error) return json(500, PROTECT);
-    return sse(replyEvents(deps, sheet, messages, { guard: guard, session: session, text: body.text }), closeout);
+    return sse(replyEvents(deps, sheet, messages, { guard: guard, session: session, text: body.text }, tools, kinds), closeout);
   }
 
   return { KINDS: KINDS, handle: handle };

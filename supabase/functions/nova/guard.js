@@ -84,7 +84,7 @@ Empower.novaGuard = (function () {
       return request(table, "update", queryFor(table, filterQuery), Object.assign({}, patch, { user_id: userId }));
     }
 
-    return { read: read, insert: insert, update: update };
+    return Object.defineProperty({ read: read, insert: insert, update: update }, "userId", { value: userId, enumerable: true });
   }
 
   return { scoped: scoped };
