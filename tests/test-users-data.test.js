@@ -3,8 +3,9 @@
    "now" values. Checks the shape the live checks and the four-kinds test
    depend on: A's four kinds stay apart by group, A has a past and an
    upcoming committed session, every group and person id is real, and B has a
-   record that points at a New York group. Times are New York times, so the
-   zone is set before any date is made. */
+   record that points at a New York group. Chat activity and closed Nova
+   transcripts are rebuilt relative to now, without authored summaries or a
+   user_profile. Times are New York times, so the zone is set first. */
 
 process.env.TZ = "America/New_York";
 
@@ -15,6 +16,11 @@ const { buildUserData, assertDisjoint, factSheetFor } = require("../scripts/seed
 const GROUPS = require("../data/groups.js");
 const POPULATION = require("../data/population.js");
 const sync = require("../js/sync.js");
+const logic = require("../js/logic.js");
+
+const DAY = 86400000;
+const HOUR = 3600000;
+const NY_DAY = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" });
 
 const GROUP_IDS = new Set(GROUPS.map((g) => g.id));
 const PERSON_IDS = new Set(POPULATION.map((p) => p.id));
@@ -98,6 +104,132 @@ for (const now of NOWS) {
     await t.test("A has two connections and at most two passes", () => {
       assert.ok(kindList(a, "connections").length >= 2);
       assert.ok(kindList(a, "passes").length <= 2);
+    });
+
+    await t.test("A has one waiting question from three days ago; B has none", () => {
+      const messages = kindList(a, "messages");
+      const waiting = logic.waitingOn(messages, now);
+      assert.equal(waiting.length, 1);
+      assert.equal(logic.waitingOn(kindList(b, "messages"), now).length, 0);
+      const last = messages.filter((m) => m.personId === waiting[0].personId)
+        .sort((x, y) => new Date(x.at) - new Date(y.at)).at(-1);
+      assert.equal(last.from, "them");
+      assert.ok(last.text.endsWith("?"));
+      assert.equal(now - new Date(last.at), 3 * DAY);
+    });
+
+    await t.test("A chats on four recent New York days; B chats on two", () => {
+      for (const [user, minimum] of [[a, 4], [b, 2]]) {
+        const sent = kindList(user, "messages").filter((m) =>
+          m.from === "me" && new Date(m.at) >= now - 14 * DAY && new Date(m.at) <= now);
+        const calendarDays = new Set(sent.map((m) => NY_DAY.format(new Date(m.at))));
+        const personDays = new Set(sent.map((m) => JSON.stringify([m.personId, NY_DAY.format(new Date(m.at))])));
+        assert.ok(calendarDays.size >= minimum);
+        assert.ok(personDays.size >= minimum);
+      }
+    });
+
+    await t.test("A's scoreParts includes chat days and the waiting thread", () => {
+      const parts = logic.scoreParts(kindList(a, "meetups"), kindList(a, "answers"), kindList(a, "messages"), now);
+      assert.ok(parts.chatDays >= 4);
+      assert.equal(parts.waiting, 1);
+    });
+
+    await t.test("chat threads use only connections and mention their group and next session", () => {
+      for (const user of [a, b]) {
+        const connections = kindList(user, "connections");
+        const messages = kindList(user, "messages");
+        assert.deepEqual(new Set(messages.map((m) => m.personId)), new Set(connections.map((c) => c.personId)));
+        for (const m of messages) {
+          assert.ok(connections.some((c) => c.personId === m.personId));
+          assert.ok(["me", "them"].includes(m.from));
+          assert.ok(new Date(m.at) <= now);
+        }
+        for (const c of connections) {
+          const thread = messages.filter((m) => m.personId === c.personId);
+          assert.ok(thread.some((m) => m.from === "me"));
+          assert.ok(thread.some((m) => m.from === "them"));
+          assert.ok(thread.some((m) => m.text.includes(GROUPS.find((g) => g.id === c.groupId).name)));
+          assert.ok(thread.some((m) => /next|see you/i.test(m.text)));
+          const last = thread.slice().sort((x, y) => new Date(x.at) - new Date(y.at)).at(-1);
+          if (last.from === "them" && last.text.endsWith("?")) {
+            assert.equal(user, a);
+            assert.equal(now - new Date(last.at), 3 * DAY);
+          }
+        }
+      }
+    });
+
+    await t.test("A has two closed Nova sessions; B has one, all idle over twelve hours", () => {
+      assert.equal(a.nova.sessions.length, 2);
+      assert.equal(b.nova.sessions.length, 1);
+      for (const user of [a, b]) {
+        for (const s of user.nova.sessions) {
+          assert.ok(new Date(s.closedAt) < now);
+          assert.ok(new Date(s.closedAt) - new Date(s.lastActiveAt) >= 12 * HOUR);
+          assert.equal(new Date(s.closedAt) - new Date(s.lastActiveAt), 12 * HOUR + 17 * 60000);
+          assert.equal(s.openedAt, s.messages[0].at);
+          assert.equal(s.lastActiveAt, s.messages.at(-1).at);
+          assert.equal(Object.hasOwn(s, "summary"), false);
+        }
+        assert.equal(Object.hasOwn(user.nova, "user_profile"), false);
+      }
+    });
+
+    await t.test("Nova transcripts alternate user and assistant in one-to-two-minute order", () => {
+      for (const user of [a, b]) {
+        for (const s of user.nova.sessions) {
+          s.messages.forEach((m, i) => {
+            assert.equal(m.role, i % 2 ? "assistant" : "user");
+            assert.ok(m.text.trim());
+            if (i) {
+              const gap = new Date(m.at) - new Date(s.messages[i - 1].at);
+              assert.ok(gap >= 60000 && gap <= 120000);
+            }
+          });
+        }
+      }
+    });
+
+    await t.test("Nova session ids are UUID-shaped, unique and stable across run dates", () => {
+      const ids = (d) => [d.a, d.b].flatMap((u) => u.nova.sessions.map((s) => s.id));
+      const current = ids(data);
+      assert.equal(new Set(current).size, 3);
+      for (const id of current) assert.match(id, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+      assert.deepEqual(ids(buildUserData(now)), current);
+      assert.deepEqual(ids(buildUserData(new Date(now.getTime() + DAY))), current);
+    });
+
+    await t.test("Nova histories describe A's group and friend, and B's move and running", () => {
+      const [first, second] = a.nova.sessions;
+      const [weekend] = b.nova.sessions;
+      assert.ok(first.messages.length >= 6 && first.messages.length <= 8);
+      for (const s of [second, weekend]) assert.ok(s.messages.length >= 4 && s.messages.length <= 6);
+      const pastGroup = GROUPS.find((g) => g.id === kindList(a, "connections")[0].groupId);
+      const friendNames = kindList(a, "connections").map((c) => POPULATION.find((p) => p.id === c.personId).name.split(" ")[0]);
+      const words = (s) => s.messages.filter((m) => m.role === "user").map((m) => m.text).join(" ");
+      assert.ok(words(first).includes(pastGroup.name));
+      assert.match(words(first), /nervous|don't really know anyone/i);
+      assert.match(words(first), /mornings.*hard.*work.*late/i);
+      assert.match(words(first), /friend.*same thing/i);
+      assert.ok(words(second).includes(pastGroup.name));
+      assert.ok(friendNames.some((name) => words(second).includes(name)));
+      assert.match(words(second), /keep going/i);
+      assert.match(words(weekend), /new to New York/i);
+      assert.match(words(weekend), /running/i);
+      assert.match(words(weekend), /weekend/i);
+      for (const [s, days] of [[first, 6], [second, 2], [weekend, 4]]) {
+        assert.ok(Math.abs(now - new Date(s.openedAt) - days * DAY) < HOUR);
+      }
+    });
+
+    await t.test("chat and Nova texts contain no email marker or phone number", () => {
+      for (const user of [a, b]) {
+        const texts = kindList(user, "messages").map((m) => m.text)
+          .concat(user.nova.sessions.flatMap((s) => s.messages.map((m) => m.text)));
+        assert.ok(texts.length > 0);
+        for (const text of texts) assert.doesNotMatch(text, /@|\d{3}[-.\s]\d{3}[-.\s]\d{4}/);
+      }
     });
 
     await t.test("every groupId is a group in data/groups.js, for both users", () => {

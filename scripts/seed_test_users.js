@@ -14,6 +14,11 @@
    Each user's saved data is the same rows js/cloud.js writes: one `records`
    row per item, (user_id, kind, id, body). A re-run replaces both users' rows
    with data rebuilt from the run date, so A's upcoming session stays upcoming.
+   Saved data includes warm 1:1 chats (A has four recent chat days and one
+   waiting question; B has two days and none) and closed Nova conversations
+   in nova_sessions/nova_messages. A re-run also clears user_profile and
+   replaces those sessions, leaving summary null: Nova's real close-out
+   writes summaries and synthesizes the profile on each user's next request.
 
    buildUserData(now) is pure and has no network or key; the network part runs
    only when this file is the main module. tests/test-users-data.test.js tests
@@ -148,6 +153,43 @@ function byFit(interests) {
   return GROUPS.filter((g) => g.id !== HOTPOT_ID).sort((x, y) => overlap(y, interests) - overlap(x, interests) || (x.id < y.id ? -1 : 1));
 }
 
+/* Two exchanges on separate recent days; only A's first friend is waiting.
+   Group weekdays are New York weekdays, independent of the machine's zone. */
+function chatRecords(letter, index, person, group, now, days, waiting) {
+  const weekday = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][group.weekday];
+  const first = now.getTime() - days[0] * DAY;
+  const second = now.getTime() - days[1] * DAY;
+  const turns = [
+    ["me", "Hey! Looking forward to " + group.name + " together.", first],
+    ["them", "Same here! It'll be nice to see a familiar face.", first + 120000],
+    ["me", "I'm planning on the next session. See you " + weekday + "?", second],
+    ["them", "Yes! I'll save you a spot.", second + 120000]
+  ];
+  turns.push(waiting ?
+    ["them", "Want to grab coffee before the next one?", now.getTime() - 3 * DAY] :
+    ["me", "Lovely, see you there!", second + 240000]);
+  return turns.map(([from, text, at], i) => record("messages", {
+    id: "nova-" + letter + "-chat-" + index + "-" + (i + 1),
+    personId: person.id, from, text, at: new Date(at).toISOString()
+  }));
+}
+
+/* Transcripts, not authored memories: summaries and user_profile belong to
+   Nova's close-out. Stable session ids let a re-run replace the same data. */
+function closedNovaSession(letter, index, now, daysAgo, texts) {
+  const opened = now.getTime() - daysAgo * DAY;
+  const messages = texts.map((text, i) => ({
+    role: i % 2 ? "assistant" : "user", text, at: new Date(opened + i * 120000).toISOString()
+  }));
+  const lastActiveAt = messages[messages.length - 1].at;
+  return {
+    id: "00000000-0000-4000-8000-00000000" + letter + String(index).padStart(3, "0"),
+    openedAt: messages[0].at, lastActiveAt,
+    closedAt: new Date(new Date(lastActiveAt).getTime() + 12 * HOUR + 17 * 60000).toISOString(),
+    messages
+  };
+}
+
 /* User A with one past group (past, and passed once so it is not suggested
    again) and one signed-up group. Throws if the groups do not suit. */
 function userA(now, pastGroup, signedGroup) {
@@ -185,7 +227,26 @@ function userA(now, pastGroup, signedGroup) {
     /* Hot Pot meets every evening, so its other evenings would be suggested beside tonight's
        sign-up. A pass on one of them keeps the whole group out of "suggested this week". */
     .concat([record("passes", { sessionId: hotpotLater.id, groupId: HOTPOT_ID, at: new Date(now.getTime() - 2 * HOUR).toISOString() })]);
-  return { profile, records };
+  records.push(...chatRecords("a", 1, friends[0], pastGroup, now, [6, 4], true),
+    ...chatRecords("a", 2, friends[1], pastGroup, now, [2, 1], false));
+  const firstName = friends[0].name.split(" ")[0];
+  const nova = { sessions: [
+    closedNovaSession("a", 1, now, 6, [
+      "I'm nervous about my first time at " + pastGroup.name + ". I don't really know anyone.",
+      "That first visit can feel big. You can just show up and let the activity carry some of the conversation.",
+      "Mornings are hard because I work late. I'd love a friend who's into the same thing.",
+      "An evening group sounds kinder to your schedule. You don't have to make a friend in one visit.",
+      "I could try saying hello to whoever is next to me.",
+      "That sounds like a good start. One hello is enough for the first night."
+    ]),
+    closedNovaSession("a", 2, now, 2, [
+      "The last " + pastGroup.name + " session went fine. I talked to " + firstName + ".",
+      "I'm glad you had someone to talk with. What made it easier?",
+      "Having something to do together took the pressure off. I want to keep going.",
+      "That's worth noticing. Going back gives you a chance to pick up that conversation without starting from scratch."
+    ])
+  ] };
+  return { profile, records, nova };
 }
 
 /* User B: a profile, a past session, an upcoming one and one friend, all at
@@ -208,15 +269,25 @@ function userB(now, avoid) {
       record("commitments", commitment("nova-b-next", next, "committed", now)),
       record("connections", { id: "nova-b-friend-1", personId: friend.id, sessionId: past.id, groupId: group.id, addedAt: past.startsAt })
     ]);
-  return { profile, records };
+  records.push(...chatRecords("b", 1, friend, group, now, [7, 2], false));
+  const nova = { sessions: [
+    closedNovaSession("b", 1, now, 4, [
+      "I'm new to New York and I like running. What's good to do on a weekend?",
+      "A relaxed run could be a nice way to find your feet here. Would you rather chat as you go or focus on the run?",
+      "Chatting would be good. I'd like to meet a few people without it feeling like networking.",
+      "That makes sense. A comfortable pace gives you room to talk, and going back can help the faces start to feel familiar."
+    ])
+  ] };
+  return { profile, records, nova };
 }
 
 /*
  * buildUserData(now)
- * Returns { a: { profile, records }, b: { profile, records }, kindsA } where
- * each record is { kind, id, body } (one `records` row) and kindsA is user A's
- * fact-sheet kinds. Searches for the first pair of groups that keeps A's four
- * kinds apart with suggested not empty, so any run date works.
+ * Returns { a: { profile, records, nova }, b: { profile, records, nova }, kindsA }
+ * where each record is { kind, id, body } (one `records` row), nova holds
+ * closed sessions with transcripts, and kindsA is user A's fact-sheet kinds.
+ * Searches for the first group pair keeping A's four kinds apart with
+ * suggested not empty, so any run date works.
  */
 function buildUserData(now) {
   const at = new Date(now);
@@ -285,9 +356,39 @@ async function writeRecords(call, userId, records) {
   return back.length;
 }
 
-function describeA(kinds) {
-  return KIND_NAMES.map((name) => KIND_LABELS[name] + ": " + (kinds[name].map((i) => i.groupId || i.id).join(", ") || "none")).join("; ");
+/* Replace Nova history, leaving real close-out to synthesize the memories. */
+async function writeNova(call, userId, nova) {
+  const filter = "?user_id=eq." + userId;
+  const minimal = { Prefer: "return=minimal" };
+  try {
+    await call("DELETE", "/rest/v1/user_profile" + filter, undefined, minimal);
+  } catch (err) {
+    if (err.status !== 404 && !["PGRST205", "42P01"].includes(err.code) &&
+        !/\b(?:HTTP 404|PGRST205|42P01)\b/.test(err.message || "")) throw err;
+    console.log("user_profile table not found yet: skipped");
+  }
+  await call("DELETE", "/rest/v1/nova_sessions" + filter, undefined, minimal);
+  const sessions = nova.sessions.map((s) => ({
+    id: s.id, user_id: userId, opened_at: s.openedAt, last_active_at: s.lastActiveAt,
+    closed_at: s.closedAt, summary: null
+  }));
+  const messages = nova.sessions.flatMap((s) => s.messages.map((m) => ({
+    user_id: userId, session_id: s.id, role: m.role, text: m.text, created_at: m.at
+  })));
+  await call("POST", "/rest/v1/nova_sessions", sessions, minimal);
+  await call("POST", "/rest/v1/nova_messages", messages, minimal);
+  const backSessions = await call("GET", "/rest/v1/nova_sessions" + filter + "&select=id,closed_at,summary&limit=1000");
+  const backMessages = await call("GET", "/rest/v1/nova_messages" + filter + "&select=id&limit=1000");
+  if (backSessions.length !== sessions.length || backMessages.length !== messages.length) {
+    throw new Error("Nova row counts differ: wrote " + sessions.length + " sessions and " + messages.length +
+      " messages; read back " + backSessions.length + " sessions and " + backMessages.length + " messages.");
+  }
+  return {
+    sessions: backSessions.length, closed: backSessions.filter((s) => s.closed_at !== null).length,
+    unsummarized: backSessions.filter((s) => s.summary === null).length, messages: backMessages.length
+  };
 }
+
 
 async function main() {
   const key = process.env.SB_KEY;
@@ -301,10 +402,16 @@ async function main() {
   const call = api(url, key);
   for (const which of ["a", "b"]) {
     const user = await ensureUser(call, EMAILS[which]);
-    const count = await writeRecords(call, user.id, data[which].records);
-    console.log("user " + which.toUpperCase() + " " + EMAILS[which] + ": " + (user.created ? "created" : "updated") + ", " + count + " records");
+    await writeRecords(call, user.id, data[which].records);
+    const nova = await writeNova(call, user.id, data[which].nova);
+    const messages = data[which].records.filter((r) => r.kind === "messages").map((r) => r.body);
+    const parts = logic.scoreParts([], [], messages, now);
+    console.log("user " + which.toUpperCase() + ": nova_sessions " + nova.sessions + " (closed " + nova.closed +
+      ", unsummarized " + nova.unsummarized + "), nova_messages " + nova.messages + ", chat messages " +
+      messages.length + ", chat days " + parts.chatDays + ", waiting " + parts.waiting);
   }
-  console.log("run date " + now.toISOString() + "; user A: " + describeA(data.kindsA));
+  console.log("run date " + now.toISOString());
+  console.log("user_profile and summaries: written by Nova's close-out on each user's next request");
   return 0;
 }
 
