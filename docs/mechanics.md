@@ -92,6 +92,7 @@ In `scoreSession`, Cozy and Social get +2 for high structure and lose points for
 | `emberLevel(score)` | How the score's ember looks: `{ level, name, next }`; spark 0-9, warm 10-29, glow 30-59, blaze 60+. |
 | `scoreParts(meetups, answers, messages?, now?)` | `{ meetups, answers, chatDays, waiting }` behavior counts; without messages, the original `{ meetups, answers }` shape is unchanged. |
 | `waitingOn(messages, now)` | `[{ personId, days }]`, oldest first; `days` is whole elapsed 24-hour days. A thread waits only when its chronological last message is from `"them"`, ends in `?` after trailing whitespace, and is strictly older than 48 hours. |
+| `awaitingReply(messages, now)` | `[{ personId, text, at, days, overdue }]`: every 1:1 thread whose chronological last message is from `"them"`, so the user speaks next. `waitingOn`'s overdue questions come first, oldest first; the rest newest first. Home's action inbox draws one person card for each. |
 | `Empower.store.allMessages()` | All saved 1:1 messages across people, never session thread posts; used for the chat part of the score. |
 | `Empower.ui.ember(score, size)` | The score as a flame plus the number; the flame warms with the level. |
 | `Empower.ui.avatar(person, size)` | The person's photo from `data/photos.js` (`Empower.PHOTOS`, id to file in `img/people/`), or their initials. |
@@ -191,6 +192,7 @@ This week shows one pick at a time as a card: swipe right (or tap the check) to 
 | `undoPass(passes, sessionId)` | Returns a new list without the most recent pass of that session. Unknown session: list unchanged. Used by Undo on This week. |
 | `UNDO_GRACE_SECONDS` | 8. After the last pass, This week waits this long, with Undo showing, before moving to the full list. |
 | `swipesLeft(passes, now)` | Picks left to see this week: 3 minus passes this week, never below 0. |
+| `picksPending(commitments, passes, now)` | Whether this week's picks are still to select: `true` while a pick is left to see (`swipesLeft` above 0) and nothing is chosen, meaning no commitment still ahead and none made in the last 7 days (cancelled ones do not count). Home lights its weekly-picks band on this. |
 | `Empower.store.getPasses()` / `addPass({ sessionId, groupId, at })` / `removePass(sessionId)` | Picks swiped left. `rankPicks` skips their groups via `extras.passedGroupIds`. |
 | `Empower.store.getFavorites()` / `toggleFavorite(personId)` | Ids of the people the user starred on People. `toggleFavorite` adds or removes one and returns `true` if they're now a favourite. Tested in `tests/favorites.test.js`. |
 
@@ -224,7 +226,7 @@ Rules in `js/sync.js` (pure, tested in `tests/cloud.test.js`). Each saved item i
 
 ## Hosting your own event
 
-Like Partiful, but tied to the loop: you host, people answer, and after it you check in who came, which logs meetups and adds the new people you met. Pages: `hosting.html` (your events), `host.html` (create or edit, `?id=`), `hosted.html?id=` (the event page). All guests are synthetic people from `data/population.js`.
+Like Partiful, but tied to the loop: you host, people answer, and after it you check in who came, which logs meetups and adds the new people you met. Entry: the "Host an event" button beside the heading on the Events tab (`events.html`, `browse.html`). Pages: `hosting.html` (your events), `host.html` (create or edit, `?id=`), `hosted.html?id=` (the event page). All guests are synthetic people from `data/population.js`.
 
 | Call | What it does |
 | --- | --- |

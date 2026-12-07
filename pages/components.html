@@ -31,7 +31,7 @@
         <figure class="board__card">
           <figcaption class="board__label">panel</figcaption>
           <div class="board__bed"><div class="board__surface sample--surface-panel">A block that groups content: the flat slate fill and round corners. No edge, no shadow.</div></div>
-          <p class="board__delta">background: color.surface.panel · border-radius: radius.large · used by .empty, .notice, .bubble, .card, .prompt, .stat, .confirm-row, .event-row, .people-row</p>
+          <p class="board__delta">background: color.surface.panel · border-radius: radius.large · used by .empty, .notice, .bubble, .card, .prompt, .stat, .confirm-row, .event-row, .people-row, .reply-card</p>
         </figure>
         <figure class="board__card">
           <figcaption class="board__label">field</figcaption>
@@ -61,7 +61,7 @@
         <figure class="board__card">
           <figcaption class="board__label">fill</figcaption>
           <div class="board__bed"><div class="board__surface sample--surface-fill">A small filled mark, such as a quiet tag or an avatar with no photo: the panel grey and nothing else.</div></div>
-          <p class="board__delta">background: color.surface.panel · used by .avatar, .tag, .board</p>
+          <p class="board__delta">background: color.surface.panel · used by .avatar, .tag, .action-band, .board</p>
         </figure>
         <figure class="board__card">
           <figcaption class="board__label">sheet</figcaption>
@@ -81,7 +81,7 @@
         <figure class="board__card">
           <figcaption class="board__label">marked</figcaption>
           <div class="board__bed"><div class="board__surface sample--surface-marked">A block singled out from its neighbours, or a choice that is switched on: the ember shade. No outline.</div></div>
-          <p class="board__delta">background: color.surface.marked · used by .card, .event-row</p>
+          <p class="board__delta">background: color.surface.marked · used by .card, .event-row, .reply-banner</p>
         </figure>
         <figure class="board__card">
           <figcaption class="board__label">glow</figcaption>
@@ -113,6 +113,11 @@
           <div class="board__bed"><div class="board__surface sample--surface-key-tile">A big answer you press: the flat indigo fill and large corners.</div></div>
           <p class="board__delta">background: color.surface.panel · border-radius: radius.large · used by .option</p>
         </figure>
+        <figure class="board__card">
+          <figcaption class="board__label">lit</figcaption>
+          <div class="board__bed"><div class="board__surface sample--surface-lit">A band that asks for one thing now: the panel fill ringed in ember orange, with an orange glow around it. Home's weekly-picks band wears it until the picks are selected.</div></div>
+          <p class="board__delta">background: color.surface.panel · box-shadow: inset 0 0 0 border.width.default color.ember.warm, 0 0 space.5 color.ember.glow · used by .action-band</p>
+        </figure>
       </div>
     </section>
 
@@ -137,7 +142,7 @@
       <div class="board__family">
         <h3 class="board__name">surface</h3>
         <p class="board__purpose">A whole row or panel you can press: the same light veil, and a smaller shrink because the thing is bigger.</p>
-        <p class="board__meta">hover background-image: linear-gradient(color.state.hover_on_dark, color.state.hover_on_dark) · pressed background-image: linear-gradient(color.state.pressed_on_dark, color.state.pressed_on_dark) · transform: scale(motion.scale.card_pressed) · used by .option, .event-row, .people-row</p>
+        <p class="board__meta">hover background-image: linear-gradient(color.state.hover_on_dark, color.state.hover_on_dark) · pressed background-image: linear-gradient(color.state.pressed_on_dark, color.state.pressed_on_dark) · transform: scale(motion.scale.card_pressed) · used by .option, .action-band, .event-row, .people-row, .reply-card</p>
       </div>
       <div class="board__family">
         <h3 class="board__name">text</h3>
@@ -1118,12 +1123,12 @@
       </section>
       <section class="board__family">
         <h3 class="board__name">.link-row</h3>
-        <p class="board__purpose">A row with content on the left and an action on the right.</p>
-        <p class="board__meta">tier 4 · waives unused: Not on any screen today. Kept until Daniel decides whether to remove it.</p>
+        <p class="board__purpose">A row with content on the left and an action on the right, such as a screen heading with Host an event beside it.</p>
+        <p class="board__meta">tier 4</p>
         <div class="board__grid">
         <figure class="board__card">
           <figcaption class="board__label">Default</figcaption>
-          <div class="board__bed"><div class="link-row"><p class="flush small">Three sessions with Felix so far</p><a class="mini-btn" href="#">Message</a></div></div>
+          <div class="board__bed"><div class="link-row"><h1 class="title">This week</h1><a class="mini-btn mini-btn--action" href="#">Host an event</a></div></div>
         </figure>
         </div>
       </section>
@@ -1243,6 +1248,37 @@
 
     <section class="board__part">
       <h2 class="board__part-title">Tier 5: Product components</h2>
+      <section class="board__family">
+        <h3 class="board__name">.action-band</h3>
+        <p class="board__purpose">One thing to do now, as a slim band that runs edge to edge: a title, one line of why, and a chevron. The whole band is the link. Home's action inbox is made of these; the lit one asks for this week's picks.</p>
+        <p class="board__meta">tier 5 · surface fill · surface lit on --lit · states surface</p>
+        <div class="board__grid">
+        <figure class="board__card">
+          <figcaption class="board__label">Default</figcaption>
+          <div class="board__bed"><a class="action-band" href="#"><span class="action-band__body"><span class="action-band__title">How was Thursday Trivia?</span><span class="action-band__meta">Post-event check-in. A few taps.</span></span><svg class="action-band__go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></div>
+        </figure>
+        <figure class="board__card">
+          <figcaption class="board__label">Hover</figcaption>
+          <div class="board__bed"><a class="action-band is-hover" href="#"><span class="action-band__body"><span class="action-band__title">How was Thursday Trivia?</span><span class="action-band__meta">Post-event check-in. A few taps.</span></span><svg class="action-band__go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></div>
+          <p class="board__delta">preset surface · background-image: linear-gradient(color.state.hover_on_dark, color.state.hover_on_dark)</p>
+        </figure>
+        <figure class="board__card">
+          <figcaption class="board__label">Pressed</figcaption>
+          <div class="board__bed"><a class="action-band is-pressed" href="#"><span class="action-band__body"><span class="action-band__title">How was Thursday Trivia?</span><span class="action-band__meta">Post-event check-in. A few taps.</span></span><svg class="action-band__go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></div>
+          <p class="board__delta">preset surface · background-image: linear-gradient(color.state.pressed_on_dark, color.state.pressed_on_dark) · transform: scale(motion.scale.card_pressed)</p>
+        </figure>
+        <figure class="board__card">
+          <figcaption class="board__label">Focus</figcaption>
+          <div class="board__bed"><a class="action-band is-focus" href="#"><span class="action-band__body"><span class="action-band__title">How was Thursday Trivia?</span><span class="action-band__meta">Post-event check-in. A few taps.</span></span><svg class="action-band__go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></div>
+          <p class="board__delta">outline: border.width.strong solid color.focus.ring · outline-offset: space.hairline</p>
+        </figure>
+        <figure class="board__card">
+          <figcaption class="board__label">Variant: lit</figcaption>
+          <div class="board__bed"><a class="action-band action-band--lit" href="#"><span class="action-band__body"><span class="action-band__title">Select your weekly picks</span><span class="action-band__meta">3 picks are ready for this week.</span></span><svg class="action-band__go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></div>
+          <p class="board__delta">surface lit · </p>
+        </figure>
+        </div>
+      </section>
       <section class="board__family">
         <h3 class="board__name">.brief</h3>
         <p class="board__purpose">What to know before you walk in: short headed notes split by hairlines, like a settings list.</p>
@@ -1570,6 +1606,43 @@
         </div>
       </section>
       <section class="board__family">
+        <h3 class="board__name">.reply-banner</h3>
+        <p class="board__purpose">The messages part of Home's action inbox: a banner that runs edge to edge, says people are waiting on an answer, and holds one reply card for each of them in a row you scroll sideways.</p>
+        <p class="board__meta">tier 5 · surface marked</p>
+        <div class="board__grid">
+        <figure class="board__card">
+          <figcaption class="board__label">Default</figcaption>
+          <div class="board__bed"><section class="reply-banner"><div class="reply-banner__head"><h2 class="reply-banner__title">Respond to your active messages</h2><p class="reply-banner__meta">2 people are waiting on you.</p></div><div class="reply-banner__people"><a class="reply-card" href="#"><img class="avatar avatar--photo" src="../img/people/u004.jpg" alt=""><span class="reply-card__body"><span class="reply-card__name">Maya K.</span><span class="reply-card__wait">Waiting 3 days</span><span class="reply-card__line">Want to grab coffee before the next one?</span></span></a><a class="reply-card" href="#"><img class="avatar avatar--photo" src="../img/people/u016.jpg" alt=""><span class="reply-card__body"><span class="reply-card__name">Devon R.</span><span class="reply-card__line">See you Thursday!</span></span></a></div></section></div>
+        </figure>
+        </div>
+      </section>
+      <section class="board__family">
+        <h3 class="board__name">.reply-card</h3>
+        <p class="board__purpose">A conversation waiting on your answer, as a compact person card: their photo, their name, how long they have waited and the last thing they said, on one line. The whole card opens the thread.</p>
+        <p class="board__meta">tier 5 · builds on .avatar · surface panel · states surface</p>
+        <div class="board__grid">
+        <figure class="board__card">
+          <figcaption class="board__label">Default</figcaption>
+          <div class="board__bed"><a class="reply-card" href="#"><img class="avatar avatar--photo" src="../img/people/u004.jpg" alt=""><span class="reply-card__body"><span class="reply-card__name">Maya K.</span><span class="reply-card__wait">Waiting 3 days</span><span class="reply-card__line">Want to grab coffee before the next one?</span></span></a></div>
+        </figure>
+        <figure class="board__card">
+          <figcaption class="board__label">Hover</figcaption>
+          <div class="board__bed"><a class="reply-card is-hover" href="#"><img class="avatar avatar--photo" src="../img/people/u004.jpg" alt=""><span class="reply-card__body"><span class="reply-card__name">Maya K.</span><span class="reply-card__wait">Waiting 3 days</span><span class="reply-card__line">Want to grab coffee before the next one?</span></span></a></div>
+          <p class="board__delta">preset surface · background-image: linear-gradient(color.state.hover_on_dark, color.state.hover_on_dark)</p>
+        </figure>
+        <figure class="board__card">
+          <figcaption class="board__label">Pressed</figcaption>
+          <div class="board__bed"><a class="reply-card is-pressed" href="#"><img class="avatar avatar--photo" src="../img/people/u004.jpg" alt=""><span class="reply-card__body"><span class="reply-card__name">Maya K.</span><span class="reply-card__wait">Waiting 3 days</span><span class="reply-card__line">Want to grab coffee before the next one?</span></span></a></div>
+          <p class="board__delta">preset surface · background-image: linear-gradient(color.state.pressed_on_dark, color.state.pressed_on_dark) · transform: scale(motion.scale.card_pressed)</p>
+        </figure>
+        <figure class="board__card">
+          <figcaption class="board__label">Focus</figcaption>
+          <div class="board__bed"><a class="reply-card is-focus" href="#"><img class="avatar avatar--photo" src="../img/people/u004.jpg" alt=""><span class="reply-card__body"><span class="reply-card__name">Maya K.</span><span class="reply-card__wait">Waiting 3 days</span><span class="reply-card__line">Want to grab coffee before the next one?</span></span></a></div>
+          <p class="board__delta">outline: border.width.strong solid color.focus.ring · outline-offset: space.hairline</p>
+        </figure>
+        </div>
+      </section>
+      <section class="board__family">
         <h3 class="board__name">.score-badge</h3>
         <p class="board__purpose">A small pill that shows a match score.</p>
         <p class="board__meta">tier 5</p>
@@ -1656,6 +1729,17 @@
         <figure class="board__card">
           <figcaption class="board__label">Default</figcaption>
           <div class="board__bed board__bed--phone"><div class="has-nav page"><header class="topbar"><a class="back" href="#"><svg class="back__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>This week</a><span class="topbar__meta">Week 3</span></header><p class="eyebrow">Thu, Nov 26</p><h1 class="title">Thursday Trivia.</h1><p class="subtitle">Farm.One, Prospect Heights.</p><div class="card"><p class="card__title">You're going</p><p class="card__meta">With Jada M. and Aaron B.</p></div></div></div>
+        </figure>
+        </div>
+      </section>
+      <section class="board__family">
+        <h3 class="board__name">.inbox</h3>
+        <p class="board__purpose">Home's action inbox: the things to do now, stacked as bands that run edge to edge under the greeting. Each band shows only while it applies.</p>
+        <p class="board__meta">tier 6 · builds on .action-band, .reply-banner</p>
+        <div class="board__grid">
+        <figure class="board__card">
+          <figcaption class="board__label">Default</figcaption>
+          <div class="board__bed"><div class="inbox"><a class="action-band action-band--lit" href="#"><span class="action-band__body"><span class="action-band__title">Select your weekly picks</span><span class="action-band__meta">3 picks are ready for this week.</span></span><svg class="action-band__go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a><a class="action-band" href="#"><span class="action-band__body"><span class="action-band__title">How was Thursday Trivia?</span><span class="action-band__meta">Post-event check-in. A few taps.</span></span><svg class="action-band__go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></div></div>
         </figure>
         </div>
       </section>

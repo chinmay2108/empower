@@ -1,0 +1,61 @@
+{
+  "className": "action-band",
+  "purpose": "One thing to do now, as a slim band that runs edge to edge: a title, one line of why, and a chevron. The whole band is the link. Home's action inbox is made of these; the lit one asks for this week's picks.",
+  "base": {
+    "display": "grid",
+    "grid-template-columns": "1fr auto",
+    "align-items": "center",
+    "gap": "{space.3}",
+    "min-height": "{size.row}",
+    "padding": "{space.3} {space.5}",
+    "color": "inherit",
+    "text-decoration": "none"
+  },
+  "variants": {
+    "tone": {
+      "lit": {}
+    }
+  },
+  "elements": {
+    "body": {
+      "display": "block",
+      "min-width": "0"
+    },
+    "title": {
+      "display": "block",
+      "margin": "0"
+    },
+    "meta": {
+      "display": "block",
+      "margin": "0",
+      "color": "{color.text.secondary}"
+    },
+    "go": {
+      "flex": "none",
+      "width": "{size.icon.sm}",
+      "height": "{size.icon.sm}",
+      "color": "{color.ember.warm}",
+      "fill": "none",
+      "stroke": "currentColor",
+      "stroke-width": "{border.width.strong}",
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round"
+    }
+  },
+  "interaction": {
+    "base": "surface"
+  },
+  "surface": {
+    "base": "fill",
+    "--lit": "lit"
+  },
+  "text": {
+    "__title": "subheading",
+    "__meta": "meta"
+  },
+  "example": "<a class=\"action-band\" href=\"#\"><span class=\"action-band__body\"><span class=\"action-band__title\">How was Thursday Trivia?</span><span class=\"action-band__meta\">Post-event check-in. A few taps.</span></span><svg class=\"action-band__go\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M9 5l7 7-7 7\"/></svg></a>",
+  "examples": {
+    "--lit": "<a class=\"action-band action-band--lit\" href=\"#\"><span class=\"action-band__body\"><span class=\"action-band__title\">Select your weekly picks</span><span class=\"action-band__meta\">3 picks are ready for this week.</span></span><svg class=\"action-band__go\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M9 5l7 7-7 7\"/></svg></a>"
+  },
+  "frame": "block"
+}

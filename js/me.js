@@ -42,31 +42,32 @@
 
   var cloud = Empower.cloud;
 
-  /* Demo accounts seeded in the database, named and ordered by js/cloud.js
-     (cloud.demoPersonas, pinned there to the server's allowlist). Signing in as
-     one is what lets the real Nova answer, so the login screen offers these.
-     Until that lands, the login screen falls back to the local samples in
-     js/demo.js, which are the ones Demo tools has always loaded. */
+  /* Which demo users to offer. With the cloud on, the accounts seeded in the
+     database, named and ordered by js/cloud.js (cloud.demoPersonas, pinned
+     there to the server's allowlist); signing in as one is what lets the real
+     Nova answer. With it off, the local samples in js/demo.js, which are the
+     only ones this browser can build on its own. */
   function canDemoSignIn() {
     return !!(cloud && cloud.enabled() && cloud.demoSignIn && cloud.demoPersonas && cloud.demoPersonas.length);
   }
   function localSamples() {
     return Empower.demo.list().map(function (d) { return { key: d.key, name: d.label.split(":")[0] }; });
   }
-  function demoChoices(where) {
-    if (where !== "login" || !canDemoSignIn()) return localSamples();
+  function demoChoices() {
+    if (!canDemoSignIn()) return localSamples();
     return cloud.demoPersonas.map(function (key) {
       return { key: key, name: key.charAt(0).toUpperCase() + key.slice(1) };
     });
   }
 
   /* The demo-user buttons. Drawn in two places, from this one function so they
-     stay the same: the signed-out Account block (the only screen that asks a
-     visitor for an email) and Demo tools below. `where` picks what a tap does
-     and is logged: "login" signs in as the demo account, "demo-tools" loads the
-     local sample the way it always has. */
+     cannot drift apart: the signed-out Account block (the only screen that asks
+     a visitor for an email) and Demo tools below. The list is whatever a tap can
+     actually deliver — the seeded accounts when we sign in, the local samples
+     when we don't. `where` is recorded on the button and logged, so we can tell
+     which of the two doors a visitor used. */
   function personaButtons(where) {
-    return '<div class="chip-row mt-3">' + demoChoices(where).map(function (d) {
+    return '<div class="chip-row mt-3">' + demoChoices().map(function (d) {
       return '<button type="button" class="mini-btn" data-persona="' + d.key +
         '" data-persona-from="' + where + '">' + ui.escapeHtml(d.name) + "</button>";
     }).join("") + "</div>";
@@ -123,7 +124,7 @@
     accountSection() +
     '<div class="demo"><p class="eyebrow">Demo tools</p>' +
     '<p class="mt-3"><a class="mini-btn" href="lab.html">Open the Matching Lab</a></p>' +
-    '<p class="small muted mt-4">Load a sample user with six weeks of history (replaces your data in this browser):</p>' +
+    '<p class="small muted mt-4">' + (canDemoSignIn() ? "Sign in as a demo user: their own account with six weeks of history, and the real Nova (replaces your data in this browser):" : "Load a sample user with six weeks of history (replaces your data in this browser):") + "</p>" +
     personaButtons("demo-tools") +
     '<p class="small muted mt-4">App time: <strong>' + ui.formatDay(now.toISOString()) + " · " + ui.formatTime(now.toISOString()) + "</strong>" +
     (Empower.clock.isShifted() ? " (shifted)" : "") + "</p>" +
@@ -133,8 +134,28 @@
     '<button type="button" class="mini-btn" data-demo="now">Back to real time</button>' +
     '<button type="button" class="mini-btn" data-demo="reset">Erase my data</button></div></div>';
 
-  /* Save a sample user through the store, then reload. */
-  function loadPersona(key, where) {
+  /* One tap on a demo user, from either row.
+     With the cloud on, sign in to their real demo account so the data comes
+     from the database and the real Nova answers. The tapped button says so
+     while it works, and the row comes back if it fails. Otherwise load the
+     sample data into this browser, the way Demo tools always has. */
+  function loadPersona(key, where, button) {
+    if (canDemoSignIn()) {
+      var row = button ? [].slice.call(button.parentNode.querySelectorAll("[data-persona]")) : [];
+      var label = button ? button.textContent : "";
+      row.forEach(function (b) { b.disabled = true; });
+      if (button) button.textContent = "Signing in…";
+      if (ui.toast) ui.toast("Signing in as a demo user...");
+      Empower.log("me.demo_signin", { persona: key, from: where });
+      cloud.demoSignIn(key).then(function () { window.location.href = "../index.html"; },
+        function (err) {
+          if (ui.toast) ui.toast(err.message);
+          Empower.log("me.demo_signin_failed", { persona: key, from: where });
+          row.forEach(function (b) { b.disabled = false; });
+          if (button) button.textContent = label;
+        });
+      return;
+    }
     store.resetAll();
     var d = Empower.demo.build(key, Empower.clock.now(), store.getGroups(), store.getPopulation(), Empower.QUESTIONS);
     store.saveProfile(d.profile);
@@ -146,27 +167,6 @@
     d.messages.forEach(function (m) { store.addMessage(m); });
     Empower.log("me.persona_loaded", { persona: key, from: where, commitments: d.commitments.length, matches: d.connections.length });
     window.location.reload();
-  }
-
-  /* One tap on a demo-user button.
-     From the login screen, sign in as that demo account so the data comes from
-     the database and the real Nova can answer; js/cloud.js clears this browser,
-     syncs the account down, reloads, and shows its own message if it fails.
-     From Demo tools, and until demoSignIn ships, load the local sample instead. */
-  function enterDemo(button) {
-    var key = button.getAttribute("data-persona");
-    var where = button.getAttribute("data-persona-from");
-    if (where !== "login" || !canDemoSignIn()) { loadPersona(key, where); return; }
-    var buttons = [].slice.call(host.querySelectorAll('[data-persona-from="login"]'));
-    var label = button.textContent;
-    buttons.forEach(function (b) { b.disabled = true; });
-    button.textContent = "Signing in…";
-    Empower.log("me.demo_sign_in", { persona: key });
-    Promise.resolve(cloud.demoSignIn(key)).catch(function (err) {
-      Empower.log("me.demo_sign_in_failed", { persona: key, error: String(err) });
-      buttons.forEach(function (b) { b.disabled = false; });
-      button.textContent = label;
-    });
   }
 
   host.addEventListener("click", function (e) {
@@ -189,7 +189,7 @@
       return;
     }
     var persona = e.target.closest("[data-persona]");
-    if (persona) { enterDemo(persona); return; }
+    if (persona) { loadPersona(persona.getAttribute("data-persona"), persona.getAttribute("data-persona-from"), persona); return; }
     if (e.target.closest('[data-action="step-down"]')) {
       var down = logic.stepDown(logic.stepOf(profile));
       store.saveProfile(Object.assign({}, profile, { step: down, stepChangedAt: now.toISOString() }));

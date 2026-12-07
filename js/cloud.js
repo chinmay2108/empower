@@ -64,6 +64,37 @@ Empower.cloud = (function () {
       .then(function () { Empower.log("cloud.link_sent", {}); });
   }
 
+  /* Sign in to a demo account with no email (supabase/functions/demo-session):
+     forget this browser's session, unsent changes and data first, so nothing
+     from before reaches the demo account, then pull the account's data down.
+     Resolves when the data is here; the caller reloads or navigates. */
+  /* The demo accounts' keys, in button order. The server's allowlist is
+     supabase/functions/demo-session/accounts.js; tests/demo-session.test.js
+     fails if these two lists ever differ. */
+  var DEMO_PERSONAS = ["maya", "rick", "priya", "sam"];
+
+  function demoSignIn(persona) {
+    if (!enabled()) return Promise.reject(new Error("Demo sign-in needs the cloud, which is off in this build."));
+    return window.fetch(CONFIG.url + "/functions/v1/demo-session", {
+      method: "POST",
+      headers: { apikey: CONFIG.anonKey, Authorization: "Bearer " + CONFIG.anonKey, "Content-Type": "application/json" },
+      body: JSON.stringify({ persona: persona })
+    }).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (data) {
+        if (!res.ok || !data.access_token) throw new Error((data.message || "Demo sign-in failed (HTTP " + res.status + ").") + (data.next_step ? " " + data.next_step : ""));
+        return data;
+      });
+    }).then(function (data) {
+      var link = sync.parseAuthHash("#access_token=" + encodeURIComponent(data.access_token) + "&refresh_token=" + encodeURIComponent(data.refresh_token) +
+        (data.expires_at ? "&expires_at=" + data.expires_at : "&expires_in=" + (data.expires_in || 3600)), realNow());
+      store.clearSession();   // signed out first, so resetAll queues nothing for the demo account
+      store.resetAll();
+      store.saveSession(link);
+      Empower.log("cloud.demo_signed_in", { persona: persona });
+      return syncNow(true);
+    });
+  }
+
   function refresh() {
     var s = store.getSession();
     return authFetch("/auth/v1/token?grant_type=refresh_token", { refresh_token: s.refreshToken })
@@ -373,7 +404,7 @@ Empower.cloud = (function () {
       pending: s ? store.getOutbox().length : 0, lastSync: lastSync };
   }
 
-  return { enabled: enabled, init: init, signIn: signIn, signOut: signOut, syncNow: syncNow,
+  return { enabled: enabled, init: init, signIn: signIn, demoSignIn: demoSignIn, demoPersonas: DEMO_PERSONAS, signOut: signOut, syncNow: syncNow,
     send: send, kick: kick, status: status, novaStream: novaStream, hostedImage: hostedImage,
     hostedImagePrefix: CONFIG.url ? CONFIG.url.replace(/\/+$/, "") + "/storage/v1/object/public/hosted-images/" : "" };
 })();

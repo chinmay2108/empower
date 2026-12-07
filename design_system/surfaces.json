@@ -123,6 +123,13 @@
         "background": "{color.surface.panel}",
         "border-radius": "{radius.large}"
       }
+    },
+    "lit": {
+      "purpose": "A band that asks for one thing now: the panel fill ringed in ember orange, with an orange glow around it. Home's weekly-picks band wears it until the picks are selected.",
+      "styles": {
+        "background": "{color.surface.panel}",
+        "box-shadow": "inset 0 0 0 {border.width.default} {color.ember.warm}, 0 0 {space.5} {color.ember.glow}"
+      }
     }
   }
 }

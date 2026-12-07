@@ -362,6 +362,22 @@ Empower.logic = (function () {
     return Math.max(0, SWIPES_PER_WEEK - passesThisWeek(passes, now).length);
   }
 
+  /*
+   * picksPending(commitments, passes, now): whether this week's picks are
+   * still to select. True while the user has a pick left to see and has
+   * nothing chosen: no commitment that is still ahead, and none made in
+   * the last 7 days. Cancelled commitments do not count as chosen.
+   */
+  function picksPending(commitments, passes, now) {
+    if (swipesLeft(passes, now) === 0) return false;
+    var t = new Date(now).getTime();
+    return !(commitments || []).some(function (c) {
+      if (c.status === "cancelled") return false;
+      var made = new Date(c.createdAt).getTime();
+      return new Date(c.startsAt).getTime() > t || (!isNaN(made) && made <= t && t - made < 7 * 86400000);
+    });
+  }
+
   /* Undo a pass: drop the most recent pass of this session, keep everything else.
      Returns a new list; passes with no match come back unchanged. */
   function undoPass(passes, sessionId) {
@@ -487,6 +503,34 @@ Empower.logic = (function () {
     parts.chatDays = days.size;
     parts.waiting = waitingOn(messages, now).length;
     return parts;
+  }
+
+  /*
+   * awaitingReply(messages, now): 1:1 threads whose chronological last
+   * message is from "them", so the next word is the user's: [{ personId, text, at, days, overdue }]. The overdue questions
+   * of waitingOn come first, oldest first; the rest follow, newest first.
+   */
+  function awaitingReply(messages, now) {
+    var latest = Object.create(null);
+    (messages || []).forEach(function (m) {
+      var at = new Date(m.at).getTime();
+      if (isNaN(at)) return;
+      var previous = latest[m.personId];
+      if (!previous || at >= previous.at) latest[m.personId] = { message: m, at: at };
+    });
+    var nowMs = new Date(now).getTime();
+    var overdue = waitingOn(messages, now).map(function (w) { return w.personId; });
+    return Object.keys(latest).map(function (id) { return latest[id]; })
+      .filter(function (entry) { return entry.message.from === "them" && entry.at <= nowMs; })
+      .map(function (entry) {
+        var m = entry.message;
+        return { personId: m.personId, text: typeof m.text === "string" ? m.text : "", at: m.at,
+          days: Math.floor((nowMs - entry.at) / 86400000), overdue: overdue.indexOf(m.personId) !== -1 };
+      }).sort(function (a, b) {
+        if (a.overdue !== b.overdue) return a.overdue ? -1 : 1;
+        var gap = new Date(a.at).getTime() - new Date(b.at).getTime();
+        return (a.overdue ? gap : -gap) || (a.personId < b.personId ? -1 : 1);
+      });
   }
 
   /* waitingOn(messages, now): overdue last questions, oldest first.
@@ -939,6 +983,7 @@ Empower.logic = (function () {
     emberLevel: emberLevel,
     scoreParts: scoreParts,
     waitingOn: waitingOn,
+    awaitingReply: awaitingReply,
     groupLevel: groupLevel,
     levelGap: levelGap,
     stepUpDue: stepUpDue,
@@ -946,6 +991,7 @@ Empower.logic = (function () {
     threadOpen: threadOpen,
     passesThisWeek: passesThisWeek,
     swipesLeft: swipesLeft,
+    picksPending: picksPending,
     undoPass: undoPass,
     UNDO_GRACE_SECONDS: UNDO_GRACE_SECONDS,
     slotsToCheck: slotsToCheck,

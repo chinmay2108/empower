@@ -15,7 +15,7 @@
   var profile = store.getProfile();
   var event = store.getHostedEvent(ui.param("id"));
 
-  ui.renderNav("people");
+  ui.renderNav("events");
   document.getElementById("topbar").innerHTML = '<a class="back" href="hosting.html">' + ui.backIcon() + "Hosting</a>";
 
   if (!profile || !event) {

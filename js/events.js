@@ -40,6 +40,9 @@
   var history = logic.historyFor(profile, commitments, store.getReflections(), groups, now, familiar);
 
   /* Where a card sits in the stack: top, one back, two back. Whole class names, so the design check can see each one. */
+  /* The way into hosting (pages/hosting.html) sits beside the heading on every Events screen. */
+  var HOST_ENTRY = '<a class="mini-btn mini-btn--action" href="hosting.html">Host an event</a>';
+
   var STACK_CLASS = [" is-top", " is-next-1", " is-next-2"];
   var CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   var CROSS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
@@ -69,14 +72,14 @@
   }
 
   if (!picks.length) {
-    host.innerHTML = '<h1 class="title">This week</h1><div class="empty"><p class="empty__title">Nothing left this week</p>' +
+    host.innerHTML = '<div class="link-row"><h1 class="title">This week</h1>' + HOST_ENTRY + '</div><div class="empty"><p class="empty__title">Nothing left this week</p>' +
       '<p class="small">That\'s the week. New picks tomorrow.</p><p class="mt-4"><a class="btn btn--inline" href="browse.html">See everything</a></p></div>';
     Empower.log("events.viewed", { picks: [] });
     return;
   }
 
   host.innerHTML =
-    '<h1 class="title">This week' + ui.info("Swipe right if you're in, left to see another. You get 3 picks a week. Undo brings back the one you just passed.") + "</h1>" +
+    '<div class="link-row"><h1 class="title">This week' + ui.info("Swipe right if you're in, left to see another. You get 3 picks a week. Undo brings back the one you just passed.") + "</h1>" + HOST_ENTRY + "</div>" +
     '<p class="subtitle">' + ui.formatDay(now.toISOString()) + " to " + ui.formatDay(new Date(now.getTime() + 7 * 864e5).toISOString()) + "</p>" +
     '<div class="deck" id="deck">' + picks.map(swipeCard).reverse().join("") + "</div>" +
     '<div class="deck__actions"><button type="button" class="btn btn--secondary deck__btn" data-swipe="left" aria-label="Pass">' + CROSS + "Pass</button>" +
