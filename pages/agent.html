@@ -13,9 +13,12 @@
 </head>
 <body data-root="../" class="chat-page chat-page--agent">
   <main class="page">
-    <header class="chat-header">
+    <header class="chat-header chat-header--agent">
       <a class="chat-header__back" href="people.html" aria-label="Back to People"><svg class="back__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
-      <div class="chat-header__who"><div class="avatar" aria-hidden="true">N</div><span><span class="chat-header__name">Nova</span><span class="chat-header__sub">Your week, your people, your progress</span></span></div>
+      <div class="chat-header__contact">
+        <img class="chat-header__portrait" src="../img/nova-cat.png" alt="">
+        <h1 class="chat-header__plate">Nova</h1>
+      </div>
     </header>
     <!-- The conversation. Filled by js/agent-page.js; it lives in memory and clears when you leave. -->
     <section>
