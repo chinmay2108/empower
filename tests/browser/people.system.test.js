@@ -16,6 +16,16 @@ const MATCHES = CONNECTIONS.map((k) => POPULATION.find((p) => p.id === k.personI
   .filter((p) => people.willAddBack(p, PROFILE, 0, PROFILE.createdAt));
 const ago = (hours) => new Date(Date.now() - hours * 3600000).toISOString();
 
+// A trivia regular Rick hasn't added, and three Thursdays they both went: a familiar face.
+const regular = POPULATION.find((x) => x.memberships.some((m) => m.groupId === "g01" && m.p > 0.6));
+const SHARED = (() => {
+  const out = [];
+  for (let w = regular.joinedWeek; out.length < 3 && w < 60; w++) {
+    if (people.attends(regular, "g01", w)) out.push({ id: "ff" + w, groupId: "g01", startsAt: new Date(2026, 0, 4 + w * 7 + 4, 19).toISOString(), status: "attended" });
+  }
+  return out;
+})();
+
 async function openPhone(data, query) {
   const opened = await openWith(Object.assign({ profile: PROFILE }, data));
   await opened.page.setViewportSize({ width: 390, height: 844 });
@@ -96,6 +106,26 @@ test("The full list shows everyone as full cards, and a star moves someone into 
     await page.waitForURL(new RegExp("chat\\.html\\?id=" + MATCHES[1].id));
     await page.goto(pageUrl("people.html"));
     assert.match(await page.locator(".people-tile").first().getAttribute("href"), new RegExp(MATCHES[1].id));
+    assert.deepEqual(errors, []);
+  } finally { await close(); }
+});
+
+test("Given familiar faces and no matches, Then the tab points to the full list, where they sit at the bottom and can be added", async () => {
+  const { page, errors, close } = await openPhone({ connections: [], commitments: SHARED });
+  try {
+    await page.waitForSelector("text=No matches yet");
+    assert.equal(await page.getByText("Familiar faces").count(), 0, "not on the tab");
+    await page.getByRole("link", { name: "Full list" }).click();
+    await page.waitForURL(/people\.html\?view=all/);
+    assert.deepEqual(await page.locator(".section-title").allInnerTexts(), ["Familiar faces"]);
+    const before = await page.locator("[data-add]").count();
+    assert.ok(before >= 1, "at least one familiar face");
+    const id = await page.locator("[data-add]").first().getAttribute("data-add");
+    await page.locator("[data-add]").first().click();
+    await page.waitForFunction((pid) => Empower.store.getConnections().some((k) => k.personId === pid), id);
+    await page.waitForLoadState("load");
+    await page.waitForFunction((pid) => !document.querySelector('[data-add="' + pid + '"]'), id);
+    assert.match(page.url(), /view=all/, "adding keeps you on the full list");
     assert.deepEqual(errors, []);
   } finally { await close(); }
 });
