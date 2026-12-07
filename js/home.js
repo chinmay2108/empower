@@ -78,7 +78,7 @@
   function inbox() {
     var bands = "";
     if (picksPending) {
-      bands += band("picks", "pages/events.html", "Select your weekly picks",
+      bands += band("picks", "pages/events.html?view=picks", "Select your weekly picks",
         picksLeft === 3 ? "Three for this week. It takes a minute." : picksLeft + " left to look at this week.", true);
     }
     bands += replyBanner(waiting);
@@ -92,7 +92,7 @@
   /* Once the picks are selected, they sit below the plan as a quiet band. */
   function picksRow() {
     if (!profile || picksPending) return "";
-    return '<div class="inbox">' + band("picks-done", "pages/events.html", "Your weekly picks",
+    return '<div class="inbox">' + band("picks-done", "pages/events.html?view=picks", "Your weekly picks",
       picksLeft ? "You're set for this week. See what else is on." : "You've seen this week's picks. Browse everything.") + "</div>";
   }
 
