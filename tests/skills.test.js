@@ -26,9 +26,10 @@ const DEMO = [
   ["find-something", ["Find me something fun and cheap to do this weekend.", "I'm bored, what should I do tonight?", "Any good comedy shows around?"]]
 ];
 
-test("SKILLS is data: four stable ids, each with a name, triggers (or the friend rule) and a playbook", () => {
-  assert.deepEqual(skills.SKILLS.map((s) => s.id).sort(), ["check-in", "find-something", "plan-with-friend", "whats-coming-up"]);
+test("SKILLS is data: five stable ids, each with a name, triggers (or the friend rule) and a playbook", () => {
+  assert.deepEqual(skills.SKILLS.map((s) => s.id).sort(), ["advice", "check-in", "find-something", "plan-with-friend", "whats-coming-up"]);
   assert.equal(skills.SKILLS[0].id, "check-in");
+  assert.equal(skills.SKILLS[1].id, "advice");
   skills.SKILLS.forEach((s) => {
     assert.ok(typeof s.name === "string" && s.name.length > 0, s.id);
     assert.ok(typeof s.playbook === "string" && s.playbook.length > 40, s.id);
@@ -51,12 +52,24 @@ for (const [want, phrases] of DEMO) {
 }
 
 for (const phrase of [
+  "How do I make friends in a new city?",
+  "what do I say to Jada after choir?",
+  "any tips for keeping in touch with people?",
+  "how can i get closer to Aaron"
+]) {
+  test("advice takes priority over plans: " + JSON.stringify(phrase), () => {
+    assert.equal(id(phrase), "advice");
+  });
+}
+
+for (const phrase of [
   "ugh I'm so tired, I don't think I'm going to make it tonight",
   "can't make it tonight, I'm sick",
   "I'm nervous about seeing Jada tomorrow",
   "too tired for choir tomorrow",
   "honestly I'm kind of nervous, I don't really know anyone there",
-  "trivia felt awkward last week"
+  "trivia felt awkward last week",
+  "I'm nervous, any tips?"
 ]) {
   test("check-in takes priority: " + JSON.stringify(phrase), () => {
     assert.equal(id(phrase), "check-in");
