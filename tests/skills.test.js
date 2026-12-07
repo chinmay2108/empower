@@ -186,7 +186,7 @@ test("playbooks hold the shape the brief asks for", () => {
   assert.match(book("plan-with-friend"), /invite/i);
   assert.match(book("plan-with-friend"), /never invent/i);
   assert.match(book("find-something"), /exactly 3/i);
-  assert.ok(book("find-something").includes("Want more like these?"));
+  assert.ok(book("find-something").includes("No question, no offer."));
 });
 
 /* ---------- time windows ---------- */
@@ -248,4 +248,13 @@ test("check-in: a plain no does not end the triage before three pushes", () => {
 test("check-in: tired is not a real reason, it gets the pushes", () => {
   const p = skills.SKILLS.find((s) => s.id === "check-in").playbook;
   assert.ok(p.includes("Being tired, wiped or exhausted is NOT a real reason"));
+});
+
+test("basics: no playbook asks Nova to end on a question, and the persona bans closing offers and invented counts", () => {
+  global.window = global;
+  require("../supabase/functions/nova/persona.js");
+  const P = window.Empower.novaPersona.PERSONA;
+  for (const k of window.Empower.novaSkills.SKILLS) assert.ok(!/End with (at most )?one short question/.test(k.playbook), k.id);
+  assert.match(P, /Never end with an offer/);
+  assert.match(P, /Say "again", "twice", "in a row" or a number only when the sheet shows it/);
 });

@@ -82,12 +82,16 @@ Empower.novaHandler = (function () {
 
   /* Start the deadline with close-out, not after the foreground reads. Keep
      isolation as a separate signal so a late breach also stops an open stream. */
+  var CLOSEOUT_WAIT_MS = 1500;
+
   function startCloseOut(guard, deps) {
     var state = { done: false, error: null };
     var signal;
     state.breach = new Promise(function (resolve) { signal = resolve; });
     var timer;
-    var deadline = new Promise(function (resolve) { timer = deps.setTimeout(resolve, 6000); });
+    // Wait at most 1.5 s for the close-out, then let it finish in the background:
+    // waiting 6 s made the first reply after a pause take ~11 s (2026-12-07).
+    var deadline = new Promise(function (resolve) { timer = deps.setTimeout(resolve, CLOSEOUT_WAIT_MS); });
     state.promise = Empower.novaMemory.closeOut(guard, deps.model, deps, deps.now).catch(function (e) {
       if (isolation(e)) {
         // The guard already logged the breach without any private row data.

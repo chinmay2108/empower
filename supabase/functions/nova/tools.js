@@ -21,9 +21,9 @@ Empower.novaTools = (function () {
   var DESCRIPTIONS = {
     get_signed_up: "Read your signed-up events in a New York calendar window.", get_past_events: "Read your past events and reflections, newest first.",
     get_suggested: "Read the Events screen's suggestions without ranking them.", get_local_events: "Read public local events filtered by New York day, energy or category.",
-    get_person: "Read facts about one of your friends.", get_conversation: "Read your latest 20 messages with one of your friends, oldest first.",
+    get_person: "Read facts about one of your friends.", get_conversation: "Read the user's private app messages with one friend (latest 20, oldest first). Not your chats with Nova.",
     get_progress: "Read your attendance and connection progress.", get_profile: "Recall your saved profile and recent Nova summaries.",
-    get_transcript: "Read the latest turns of your current or previous Nova conversation."
+    get_transcript: "Read your own chats with the user: current is this conversation, previous is the last one. Use it when they ask what you two talked about."
   };
   function validDay(day) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;

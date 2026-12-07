@@ -862,10 +862,10 @@ test("handler a never-resolving closeOut starts the reply after a fake six-secon
     if (init.method === "POST") return json(201, [{ user_id: USER_ID, id: "session" }]);
     return json(200, []);
   } }, overrides: {
-    setTimeout: (fn, ms) => { timers.push(ms); if (ms === 6000) queueMicrotask(fn); return 1; },
+    setTimeout: (fn, ms) => { timers.push(ms); if (ms === 1500) queueMicrotask(fn); return 1; },
     clearTimeout: () => {}, background: p => background.push(p)
   } });
-  assert.ok(timers.includes(6000));
+  assert.ok(timers.includes(1500));
   assert.equal(background.length, 1);
   assert.ok(background[0] instanceof Promise);
   assert.equal(events(r.text).at(-1).event, "done");
@@ -909,7 +909,7 @@ test("handler background closeOut isolation breach emits one PROTECT error while
   const logs = [];
   const res = await handler.handle(post(), {
     env: ENV, now: NOW, model, log: (name, details) => logs.push({ name, details }),
-    setTimeout: (fn, ms) => { if (ms === 6000) queueMicrotask(fn); return 1; }, clearTimeout: () => {},
+    setTimeout: (fn, ms) => { if (ms === 1500) queueMicrotask(fn); return 1; }, clearTimeout: () => {},
     fetch: (url, init) => {
       if (new URL(url).pathname.endsWith("/user_profile") && ++profileReads === 1) {
         return new Promise(resolve => { release = () => resolve(json(200, [{ user_id: "foreign", profile: "private" }])); });
