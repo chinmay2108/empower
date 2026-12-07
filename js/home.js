@@ -1,7 +1,11 @@
 /* ==========================================================================
    home.js: Home page
-   Priority order: set up profile > today's plan > sessions to check in >
-   next commitment > nudge to pick something. Then progress stats.
+   Under the greeting sits the action inbox: bands that run edge to edge,
+   each shown only while it applies. Weekly picks to select (lit orange),
+   messages waiting on an answer (one person card each), and the post-event
+   check-in when one is due. Below it: set up profile > today's plan >
+   next commitment > an event you host, the weekly picks once selected,
+   the daily question, then progress stats.
    ========================================================================== */
 
 (function () {
@@ -31,6 +35,67 @@
       '</span><span class="event-row__meta">' + meta + "</span></span></a>";
   }
 
+  /* ---------- The action inbox ---------- */
+
+  var GO_ICON = '<svg class="action-band__go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+
+  /* One slim band: the whole band is the link. */
+  function band(kind, href, title, meta, lit) {
+    return '<a class="action-band' + (lit ? " action-band--lit" : "") + '" data-inbox="' + kind + '" href="' + href + '">' +
+      '<span class="action-band__body"><span class="action-band__title">' + title + '</span><span class="action-band__meta">' + meta +
+      "</span></span>" + GO_ICON + "</a>";
+  }
+
+  /* People whose message is the last word in a thread the user can open. */
+  function waitingPeople() {
+    var connected = store.getConnections().map(function (k) { return k.personId; });
+    return logic.awaitingReply(store.allMessages(), now).map(function (w) {
+      var person = store.getPopulation().find(function (p) { return p.id === w.personId; });
+      return person && connected.indexOf(person.id) !== -1 ? { person: person, wait: w } : null;
+    }).filter(Boolean);
+  }
+
+  function replyBanner(list) {
+    if (!list.length) return "";
+    var first = list[0].person.name.split(" ")[0];
+    return '<section class="reply-banner" data-inbox="messages"><div class="reply-banner__head">' +
+      '<h2 class="reply-banner__title">Respond to your active messages</h2><p class="reply-banner__meta">' +
+      (list.length === 1 ? ui.escapeHtml(first) + " is waiting on your answer." : list.length + " people are waiting on your answer.") +
+      '</p></div><div class="reply-banner__people">' + list.map(function (item) {
+        var w = item.wait;
+        return '<a class="reply-card" href="pages/chat.html?id=' + encodeURIComponent(item.person.id) + '">' + ui.avatar(item.person) +
+          '<span class="reply-card__body"><span class="reply-card__name">' + ui.escapeHtml(item.person.name) + "</span>" +
+          (w.overdue ? '<span class="reply-card__wait">Waiting ' + w.days + " days</span>" : "") +
+          '<span class="reply-card__line">' + (w.text ? ui.escapeHtml(w.text) : "Voice note") + "</span></span></a>";
+      }).join("") + "</div></section>";
+  }
+
+  var picksLeft = logic.swipesLeft(store.getPasses(), now);
+  var picksPending = !!profile && logic.picksPending(commitments, store.getPasses(), now);
+  var waiting = profile ? waitingPeople() : [];
+  var checkIns = [];
+
+  function inbox() {
+    var bands = "";
+    if (picksPending) {
+      bands += band("picks", "pages/events.html?view=picks", "Select your weekly picks",
+        picksLeft === 3 ? "Three for this week. It takes a minute." : picksLeft + " left to look at this week.", true);
+    }
+    bands += replyBanner(waiting);
+    if (checkIns.length) {
+      bands += band("checkin", "pages/reflect.html", "How was " + ui.escapeHtml(store.getGroup(checkIns[0].groupId).name) + "?",
+        checkIns.length === 1 ? "Post-event check-in. A few taps." : checkIns.length + " check-ins to do. A few taps each.");
+    }
+    return bands ? '<div class="inbox">' + bands + "</div>" : "";
+  }
+
+  /* Once the picks are selected, they sit below the plan as a quiet band. */
+  function picksRow() {
+    if (!profile || picksPending) return "";
+    return '<div class="inbox">' + band("picks-done", "pages/events.html?view=picks", "Your weekly picks",
+      picksLeft ? "You're set for this week. See what else is on." : "You've seen this week's picks. Browse everything.") + "</div>";
+  }
+
   var html = "";
   if (!profile) {
     html = '<div class="card card--accent"><p class="card__title">Start in two minutes</p>' +
@@ -51,11 +116,7 @@
       html += card("event-row--today", "pages/prep.html?c=" + c.id, g.name + " · " + ui.formatTime(c.startsAt),
         (c.leaveAt ? "Head out at " + ui.formatHHMM(c.leaveAt) + ". " : "") + "Everything you need is in here.", "Today", g, "Get ready");
     });
-    if (toCheck.length || toRate.length) {
-      var first = toCheck[0] || toRate[0];
-      html += card("", "pages/reflect.html", "How was " + store.getGroup(first.groupId).name + "?",
-        "How'd it go? Tell us in a tap.", "After your last session", store.getGroup(first.groupId), "Tell us");
-    }
+    checkIns = toCheck.concat(toRate.filter(function (c) { return toCheck.indexOf(c) === -1; }));
     if (next && !today.some(function (c) { return c.id === next.id; })) {
       html += card("", "pages/prep.html?c=" + next.id, store.getGroup(next.groupId).name,
         ui.formatDay(next.startsAt) + " · " + ui.formatTime(next.startsAt), "Next up", store.getGroup(next.groupId), "See the plan");
@@ -75,21 +136,10 @@
           (hostedPhase === "live" ? "Happening now" : ui.formatDay(hosted.startsAt) + " · " + ui.formatTime(hosted.startsAt)) + " · " + going + " going",
         "You're hosting", null, hostedPhase === "ended" ? "Check in" : "See who's coming", ui.hostedImage(hosted));
     }
-    if (!html) {
-      /* Three different pieces of event artwork, so the invitation shows what is on offer. */
-      var art = [];
-      groups.forEach(function (g) {
-        var img = ui.eventImage(g);
-        if (img && art.indexOf(img) === -1 && art.length < 3) art.push(img);
-      });
-      html = '<div class="featured"><div class="featured__art">' + art.join("") + "</div>" +
-        '<div class="featured__body"><p class="featured__title">Your weekly picks</p>' +
-        '<a class="btn" href="pages/events.html">See my picks</a></div></div>';
-    }
   }
   var DAY_NAMES = { mon: "Monday", tue: "Tuesday", wed: "Wednesday", thu: "Thursday", fri: "Friday", sat: "Saturday", sun: "Sunday" };
   var PART_NAMES = { eve: "evenings", day: "daytimes", am: "mornings", pm: "afternoons" };
-  host.innerHTML = slotCard() + html + dailyCard();
+  host.innerHTML = inbox() + slotCard() + html + picksRow() + dailyCard();
 
   /* ---------- "Still free Thursday evenings?" ---------- */
 
@@ -166,5 +216,6 @@
   document.getElementById("home-date").textContent = ui.formatDay(now.toISOString());
   if (profile) document.getElementById("home-greeting").textContent = "Hi, " + profile.name + ".";
   ui.renderNav("home");
-  Empower.log("home.viewed", { hasProfile: !!profile, commitments: commitments.length });
+  Empower.log("home.viewed", { hasProfile: !!profile, commitments: commitments.length,
+    inbox: { picks: picksPending, messages: waiting.length, checkIns: checkIns.length } });
 })();

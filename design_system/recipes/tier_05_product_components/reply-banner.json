@@ -1,0 +1,45 @@
+{
+  "className": "reply-banner",
+  "purpose": "The messages part of Home's action inbox: a banner that runs edge to edge, says people are waiting on an answer, and holds one reply card for each of them in a row you scroll sideways.",
+  "base": {
+    "display": "grid",
+    "gap": "{space.3}",
+    "padding": "{space.4} 0"
+  },
+  "elements": {
+    "head": {
+      "padding": "0 {space.5}"
+    },
+    "title": {
+      "margin": "0"
+    },
+    "meta": {
+      "margin": "0",
+      "color": "{color.text.secondary}"
+    },
+    "people": {
+      "display": "flex",
+      "gap": "{space.3}",
+      "padding": "0 {space.5}",
+      "overflow-x": "auto",
+      "scrollbar-width": "none",
+      "& > *": {
+        "flex": "none",
+        "width": "{size.card.min}"
+      },
+      "& > *:only-child": {
+        "flex": "1",
+        "width": "auto"
+      }
+    }
+  },
+  "surface": {
+    "base": "marked"
+  },
+  "text": {
+    "__title": "subheading",
+    "__meta": "meta"
+  },
+  "example": "<section class=\"reply-banner\"><div class=\"reply-banner__head\"><h2 class=\"reply-banner__title\">Respond to your active messages</h2><p class=\"reply-banner__meta\">2 people are waiting on you.</p></div><div class=\"reply-banner__people\"><a class=\"reply-card\" href=\"#\"><img class=\"avatar avatar--photo\" src=\"../img/people/u004.jpg\" alt=\"\"><span class=\"reply-card__body\"><span class=\"reply-card__name\">Maya K.</span><span class=\"reply-card__wait\">Waiting 3 days</span><span class=\"reply-card__line\">Want to grab coffee before the next one?</span></span></a><a class=\"reply-card\" href=\"#\"><img class=\"avatar avatar--photo\" src=\"../img/people/u016.jpg\" alt=\"\"><span class=\"reply-card__body\"><span class=\"reply-card__name\">Devon R.</span><span class=\"reply-card__line\">See you Thursday!</span></span></a></div></section>",
+  "frame": "block"
+}
