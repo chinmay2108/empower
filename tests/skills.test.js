@@ -244,3 +244,8 @@ test("check-in: a plain no does not end the triage before three pushes", () => {
   assert.ok(p.includes("A plain no with no new reason"));
   assert.ok(p.includes("until you have pushed three times"));
 });
+
+test("check-in: tired is not a real reason, it gets the pushes", () => {
+  const p = skills.SKILLS.find((s) => s.id === "check-in").playbook;
+  assert.ok(p.includes("Being tired, wiped or exhausted is NOT a real reason"));
+});
