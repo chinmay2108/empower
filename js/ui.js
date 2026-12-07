@@ -192,12 +192,15 @@ Empower.ui = (function () {
     return file ? '<img class="event-art" alt="" draggable="false" src="' + root() + 'img/' + escapeHtml(file) + '">' : "";
   }
 
-  /* hostedImage(event): the artwork for an event you host, from its theme. */
+  /* hostedImage(event): a saved project photo, otherwise the themed artwork. */
   function hostedImage(event) {
+    var prefix = Empower.cloud && Empower.cloud.hostedImagePrefix;
+    if (prefix && typeof event.imageUrl === "string" && event.imageUrl.indexOf(prefix) === 0) {
+      return '<img class="event-art" alt="" draggable="false" src="' + escapeHtml(event.imageUrl) + '">';
+    }
     var scene = Empower.logic ? Empower.logic.hostedArt(event.interest) : "market";
     return '<img class="event-art" alt="" draggable="false" src="' + root() + 'img/' + scene + '.jpg">';
   }
-
   /* renderNav(activeKey): put <nav id="nav"></nav> at the end of <body>. */
   function renderNav(activeKey) {
     var host = document.getElementById("nav");

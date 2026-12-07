@@ -283,6 +283,35 @@ Empower.cloud = (function () {
     return { abort: function () { over = true; controller.abort(); } };
   }
 
+  /* One photo per hosted event. Reuse token() so expired sessions refresh just
+     as they do for Nova. Failures resolve as data; the page keeps its art. */
+  function hostedImage(event) {
+    function fail(status, message, nextStep) {
+      Empower.log("cloud.hosted_image", { ok: false, status: status });
+      return { error: { message: message, next_step: nextStep } };
+    }
+    if (!session()) return Promise.resolve(fail(401, "Sign in again", "Sign in from Me > Account, then reopen your event."));
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      return Promise.resolve(fail(null, "You are offline.", "Reconnect, then reopen your event."));
+    }
+    return token().then(function (t) {
+      return fetch(CONFIG.url + "/functions/v1/hosted-image", { method: "POST",
+        headers: { apikey: CONFIG.anonKey, Authorization: "Bearer " + t, "Content-Type": "application/json" },
+        body: JSON.stringify({ eventId: event.id, title: event.title, about: event.about || "", interest: event.interest || "" }) });
+    }).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (body) {
+        if (res.ok && body && typeof body.url === "string" && body.url) {
+          Empower.log("cloud.hosted_image", { ok: true });
+          return { url: body.url };
+        }
+        return fail(res.status, body && typeof body.message === "string" ? body.message : "Your event image could not be made.",
+          body && typeof body.next_step === "string" ? body.next_step : "Reopen your event later to try again.");
+      });
+    }).catch(function () {
+      return fail(null, "Your event image could not be reached.", "Check your connection and sign-in, then reopen your event.");
+    });
+  }
+
   /* ---- Activity log ------------------------------------------------------------ */
 
   function flushLog(keepalive) {
@@ -345,7 +374,8 @@ Empower.cloud = (function () {
   }
 
   return { enabled: enabled, init: init, signIn: signIn, signOut: signOut, syncNow: syncNow,
-    send: send, kick: kick, status: status, novaStream: novaStream };
+    send: send, kick: kick, status: status, novaStream: novaStream, hostedImage: hostedImage,
+    hostedImagePrefix: CONFIG.url ? CONFIG.url.replace(/\/+$/, "") + "/storage/v1/object/public/hosted-images/" : "" };
 })();
 
 Empower.cloud.init();
