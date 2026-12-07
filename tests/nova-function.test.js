@@ -31,6 +31,8 @@ const novaReply = require("../js/nova-reply.js");
 require("../supabase/functions/nova/prompt.js");
 require("../supabase/functions/nova/skills.js");
 require("../supabase/functions/nova/model-adapter.js");
+require("../supabase/functions/nova/guard.js");
+require("../supabase/functions/nova/memory.js");
 require("../supabase/functions/nova/handler.js");
 const { novaPrompt: prompt, novaModel: model, novaHandler: handler, novaSkills: skills } = global.window.Empower;
 const { sampleUser } = require("./contract/sample-user.js");
@@ -70,7 +72,7 @@ RICK.favorites = [RICK.connections[RICK.connections.length - 1].personId];
 /* The records table as the app writes it (sync.diff gives each item's row),
    including answers and messages, read only into privacy-safe chat aggregates. */
 const ROWS = sync.KINDS.flatMap((kind) => sync.diff(kind, kind === "profile" ? null : [], RICK[kind]))
-  .map((op) => ({ kind: op.kind, id: op.id, body: op.body }));
+  .map((op) => ({ user_id: USER_ID, kind: op.kind, id: op.id, body: op.body }));
 
 const RICK_CHAT_DAYS = new Set(RICK.messages.filter((m) => m.from === "me" &&
   Date.parse(m.at) > NOW.getTime() - 14 * 86400000 && Date.parse(m.at) <= NOW.getTime())
@@ -115,6 +117,16 @@ function stub(opts = {}) {
     if (u.origin === SB && u.pathname === "/auth/v1/user") return opts.auth ? opts.auth() : json(200, { id: USER_ID, aud: "authenticated" });
     if (u.origin === SB && u.pathname === "/rest/v1/records") return opts.records ? opts.records(u) : paged(u, byKind(u, ROWS));
     if (u.origin === SB && u.pathname === "/rest/v1/local_events") return opts.local ? opts.local(u) : paged(u, opts.localRows || []);
+    if (u.origin === SB && /\/rest\/v1\/nova_(sessions|messages)$/.test(u.pathname)) {
+      if (opts.memory) return opts.memory(u, init);
+      if (init.method === "POST") {
+        const rows = JSON.parse(init.body);
+        return json(201, (Array.isArray(rows) ? rows : [rows]).map(r => ({ id: "nova-session", ...r })));
+      }
+      if (init.method === "PATCH") return json(200, [{ user_id: USER_ID, ...JSON.parse(init.body) }]);
+      if (u.pathname.endsWith("/nova_messages")) return json(200, opts.memoryRows || []);
+      return json(200, []);
+    }
     if (String(url) === model.OPENROUTER_URL) {   // one url for both models: the body says which is asked
       if (JSON.parse(init.body).model === model.DEEPSEEK_MODEL) { if (opts.deepseek) return opts.deepseek(init); }
       else return opts.primary ? opts.primary(init) : sseResponse(FIXTURE);
@@ -275,7 +287,7 @@ test("reads: records asks for exactly the ten sheet kinds for this user, local_e
   const local = db.filter((c) => new URL(c.url).pathname === "/rest/v1/local_events");
   assert.equal(records.length, 1);
   assert.equal(local.length, 1);
-  assert.equal(db.length, 2, "no other table or view: " + db.map((c) => c.url).join(" "));
+  assert.ok(db.every(c => /\/rest\/v1\/(records|local_events|nova_sessions|nova_messages)$/.test(new URL(c.url).pathname)));
 
   const q = new URL(records[0].url).searchParams;
   assert.deepEqual(q.get("kind").replace(/^in\.\(|\)$/g, "").split(",").sort(), READ_KINDS.slice().sort());
@@ -283,7 +295,7 @@ test("reads: records asks for exactly the ten sheet kinds for this user, local_e
   r.calls.forEach((c) => assert.ok(!/threadPosts|chat_messages/i.test(c.url), "asked for an excluded message kind: " + c.url));
 
   [...authCalls(r), ...db].forEach((c) => {
-    assert.equal(c.method, "GET", c.url);
+    if (c.url.includes("/records?") || c.url.includes("/local_events?") || c.url.endsWith("/auth/v1/user")) assert.equal(c.method, "GET", c.url);
     assert.equal(c.headers.authorization, "Bearer " + TOKEN, c.url);
     assert.equal(c.headers.apikey, APIKEY, c.url);
   });
@@ -308,7 +320,7 @@ test("chat records reach the model only as NY person/day and waiting aggregates,
     id: "privacy-" + i, personId, from, at, text: "UNIQUE_PRIVATE_MESSAGE_" + i + "?"
   })).reverse();   // the literal last message is chronological, not the last array item
   const markers = raw.map((m) => m.text);
-  const rows = ROWS.filter((r) => r.kind !== "messages").concat(raw.map((m) => ({ kind: "messages", id: m.id, body: m })));
+  const rows = ROWS.filter((r) => r.kind !== "messages").concat(raw.map((m) => ({ user_id: USER_ID, kind: "messages", id: m.id, body: m })));
   const expectedChat = { chatDays14: 4, waiting: [{ personId: a.id, days: 3 }] };
   const seen = [];
   const originalBuild = factSheet.build;
@@ -456,6 +468,76 @@ test("a database read that fails (an error status, a body that is not a list, or
     assertJsonError(r, 502);
     assert.equal(modelCalls(r).length, 0);
     assert.ok(!r.text.includes(TOKEN) && !r.text.includes(APIKEY) && !JSON.stringify(r.logs).includes(TOKEN));
+  }
+});
+
+test("memory stores both turns after a full reply, before done", async () => {
+  const r = await call();
+  const writes = dbCalls(r).filter(c => c.method === "POST" && new URL(c.url).pathname.endsWith("/nova_messages"));
+  assert.equal(writes.length, 1);
+  const rows = JSON.parse(writes[0].body);
+  const reply = events(r.text).filter(e => e.event === "text").map(e => e.data.text).join("");
+  assert.deepEqual(rows.map(row => [row.role, row.text, row.user_id]), [["user", QUESTION, USER_ID], ["assistant", reply, USER_ID]]);
+  assert.equal(events(r.text).at(-1).event, "done");
+  assert.ok(dbCalls(r).some(c => c.method === "PATCH" && JSON.parse(c.body).last_active_at === NOW.toISOString()));
+});
+
+test("memory stored transcript replaces body.history when present", async () => {
+  const history = [{ from: "me", text: "stored question" }, { from: "agent", text: "stored reply" }];
+  const r = await call({ request: post({ text: QUESTION, history: [{ from: "me", text: "browser history" }] }), fetchOpts: {
+    memoryRows: history.slice().reverse().map((r, i) => ({ id: 2 - i, user_id: USER_ID, role: r.from === "me" ? "user" : "assistant", text: r.text }))
+  } });
+  assert.deepEqual(JSON.parse(modelCalls(r)[0].body).messages, prompt.buildMessages({ sheet: RICK_SHEET.text, history, text: QUESTION, skill: SKILL_OF(QUESTION) }));
+});
+
+test("memory write failure preserves the full reply and logs only stage and status", async () => {
+  const r = await call({ fetchOpts: { memory: (u, init) => {
+    if (u.pathname.endsWith("/nova_messages") && init.method === "POST") return json(503, { message: "private failure" });
+    if (init.method === "POST") return json(201, [{ id: "nova-session", user_id: USER_ID }]);
+    return json(200, []);
+  } } });
+  assert.equal(events(r.text).at(-1).event, "done");
+  assert.equal(r.text, (await call()).text);
+  assert.deepEqual(r.logs.filter(l => l.name === "nova.memory_failed"), [{ name: "nova.memory_failed", details: { stage: "record", status: 503 } }]);
+});
+
+test("a foreign records row stops Nova with 500 and a content-free breach log", async () => {
+  const r = await call({ fetchOpts: { records: () => json(200, [{ user_id: "foreign-user", kind: "profile", id: "me", body: { name: "private name" } }]) } });
+  assert.deepEqual(assertJsonError(r, 500), { message: "Nova stopped to protect your data.", next_step: "Try again; if it repeats, report it." });
+  assert.equal(modelCalls(r).length, 0);
+  assert.deepEqual(r.logs.filter(l => l.name === "nova.isolation_breach"), [{ name: "nova.isolation_breach", details: { table: "records", op: "read", foreign: 1 } }]);
+  assert.ok(!JSON.stringify([r.text, r.logs]).includes("private name"));
+});
+
+test("memory isolation breaches stop before streaming and replace done with one error during recording", async () => {
+  for (const stage of ["session", "transcript", "record"]) {
+    const r = await call({ fetchOpts: { memory: (u, init) => {
+      const target = stage === "session" ? u.pathname.endsWith("/nova_sessions") && init.method === "GET"
+        : u.pathname.endsWith("/nova_messages") && init.method === (stage === "record" ? "POST" : "GET");
+      if (target) return json(200, [{ user_id: "foreign", text: "private" }]);
+      if (init.method === "POST") return json(201, [{ id: "nova-session", user_id: USER_ID }]);
+      return json(200, []);
+    } } });
+    if (stage === "record") {
+      assert.equal(r.res.status, 200);
+      assert.deepEqual(events(r.text).filter(e => ["done", "error"].includes(e.event)), [{ event: "error", data: { message: "Nova stopped to protect your data.", next_step: "Try again; if it repeats, report it." } }]);
+    } else assertJsonError(r, 500);
+    assert.equal(r.logs.filter(l => l.name === "nova.isolation_breach").length, 1);
+    assert.equal(r.logs.filter(l => l.name === "nova.memory_failed").length, 0);
+  }
+});
+
+test("memory session and transcript failures fall back to browser history without breaking the reply", async () => {
+  for (const stage of ["session", "transcript"]) {
+    const history = [{ from: "me", text: "browser context" }];
+    const r = await call({ request: post({ text: QUESTION, history }), fetchOpts: { memory: (u, init) => {
+      if (stage === "session" ? u.pathname.endsWith("/nova_sessions") : u.pathname.endsWith("/nova_messages")) return json(503, {});
+      if (init.method === "POST") return json(201, [{ id: "nova-session", user_id: USER_ID }]);
+      return json(200, []);
+    } } });
+    assert.equal(events(r.text).at(-1).event, "done");
+    assert.deepEqual(JSON.parse(modelCalls(r)[0].body).messages, prompt.buildMessages({ sheet: RICK_SHEET.text, history, text: QUESTION, skill: SKILL_OF(QUESTION) }));
+    assert.ok(r.logs.some(l => l.name === "nova.memory_failed" && l.details.stage === stage && l.details.status === 503));
   }
 });
 
@@ -704,6 +786,14 @@ globalThis.fetch = async (url, init = {}) => {
   if (u.pathname === "/auth/v1/user") return Response.json({ id: input.userId });
   if (u.pathname === "/rest/v1/records") return Response.json(Number(u.searchParams.get("offset")) ? [] : input.rows);
   if (u.pathname === "/rest/v1/local_events") return Response.json([]);
+  if (u.pathname.startsWith("/rest/v1/nova_")) {
+    if (init.method === "POST") {
+      const rows = JSON.parse(init.body);
+      return Response.json((Array.isArray(rows) ? rows : [rows]).map(r => ({ id: "nova-session", ...r })));
+    }
+    if (init.method === "PATCH") return Response.json([{ user_id: input.userId, ...JSON.parse(init.body) }]);
+    return Response.json([]);
+  }
   if (String(url) === input.openrouterUrl) { sent.push(JSON.parse(init.body)); return new Response(input.fixture, { status: 200 }); }
   throw new Error("unexpected fetch " + url);
 };
