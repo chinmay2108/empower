@@ -1,5 +1,5 @@
 /* ==========================================================================
-   skills.js: Nova's skills, four playbooks with check-in first
+   skills.js: Nova's skills, five playbooks with check-in first
 
    Empower.novaSkills = { SKILLS, route(text, friends, now), timeWindow(text, now) }.
    A skill is a playbook: how to shape the reply to one kind of question, so a
@@ -26,8 +26,8 @@
    midnight). No such word: null.
 
    When several skills match the order is the order of SKILLS: check-in,
-   then plan-with-friend, then whats-coming-up, then find-something. A trigger
-   is a whole word or phrase, case and punctuation ignored. Pure: no Deno, no network.
+   then advice, then plan-with-friend, then whats-coming-up, then find-something.
+   A trigger is a whole word or phrase, case and punctuation ignored. Pure: no Deno, no network.
    ========================================================================== */
 
 var Empower = typeof window !== "undefined" ? (window.Empower = window.Empower || {}) : {};
@@ -49,6 +49,24 @@ Empower.novaSkills = (function () {
         "3. If nothing is signed up in that time, tell them resting is fine, and name their next signed-up session, or one SUGGESTED THIS WEEK pick, as something to look forward to.",
         "4. Do not list OTHER LOCAL EVENTS. At most one optional line may offer a single low-key one (seated or gentle: games, a talk, a book swap, gentle yoga, a show) with its title, day, time and link as the sheet writes them, framed as optional.",
         "5. Illness, safety, an emergency, money stress or a family need: say it is the right call and skip steps 2 to 4. A crisis: follow HOW YOU COACH.",
+        "End with at most one short question."
+      ].join("\n")
+    },
+    {
+      id: "advice",
+      name: "Give coaching advice",
+      triggers: ["advice", "tips", "any tips",
+        "how do i", "how can i", "how should i",
+        "what do i say", "what should i say", "help me",
+        "make friends", "making friends", "get closer", "be more social",
+        "talk to", "start a conversation", "keep in touch"],
+      playbook: [
+        "The user is asking for advice. Coach them with this workflow, in about 120 words or fewer, with no event list:",
+        "1. Name what they are trying to do in one short line, in their words.",
+        "2. If you do not know what they have already tried or how they see it, ask that one question first and stop there. Otherwise go on.",
+        "3. Choose the one or two ideas from your COACHING background (WHAT YOU KNOW ABOUT MAKING FRIENDS, WHAT HELPS PEOPLE FOLLOW THROUGH, HOW LASTING CHANGE HAPPENS) that fit their situation best, and apply them in plain words to their case. Never name a study, a researcher or a term, and never lecture.",
+        "4. Tie the advice to their own sheet: a session they are signed up for, a person they have met, something they rated well. Use an [[event:ID]] or [[friend:ID]] marker only exactly as the sheet writes it.",
+        "5. Give one concrete next step they can take this week, small enough to do even on a tired day.",
         "End with at most one short question."
       ].join("\n")
     },
