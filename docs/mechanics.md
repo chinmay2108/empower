@@ -42,15 +42,18 @@ Every page loads, in this order: `data/groups.js`, `js/ui.js`, `js/store.js`, `j
 | `historyFor(profile, commitments, reflections, groups, now, familiarBySession)` | The `history` scoreSession needs: attended groups and slots, visits per group (`visitsByGroup`), regular group count, latest "would go back" per group, hidden groups ("probably not" twice), slots to check, familiar faces. |
 | `rankPicks(sessions, groups, profile, commitments, now, limit, extras)` | Top picks, one per group: `[{ session, group, score, reasons }]`. Skips hidden groups and groups 2+ steps above the user. `extras`: `{ reflections, familiarBySession }`. |
 | `explain(reasons)` | One sentence for "why this fits you". |
+| `whyRecommended(pick)` | The text behind the info badge on a recommended event on the Events tab, from one `rankPicks` pick: "Recommended because" and its top two reasons, or a plain line when there are none. The only place that text is written, so a why written by Nova can replace it without touching the screen. |
 | `findConflict(commitments, session, groups)` | The overlapping commitment, or `null`. |
 | `suggestLeaveTime(startsAt, travelMode)` | `"HH:MM"` (walk 25, bus 30, bike or drive 20 minutes before). |
 | `cancellationOutcome(commitment, now)` | `"cancelled"` if 24h+ ahead, else `"missed"`. |
 | `canCheckIn(commitment, group, now)` | From 30 minutes before the start to 12 hours after the end. |
 | `effectiveStatus(commitment, group, now)` | Treats an unmarked commitment as `"missed"` once the check-in window closes. |
 | `todaysCommitments(commitments, now)`, `nextCommitment(commitments, now)` | For Home. |
+| `upcomingCommitments(commitments, now, days)` | What the user is booked for on the Events tab: committed sessions starting after now and within `days` days (14 if left out), soonest first. |
 | `awaitingReflection(commitments, reflections)` | Attended sessions not rated yet. |
 | `lastNoteFor(commitments, reflections, commitment)` | The most recent non-empty note from another session at the same group, as `{ note, startsAt }`, or `null`. Shown on the rating form as "Last time you wrote". |
 | `progressByGroup(commitments, groups)`, `totalHours(...)` | Sessions and hours per group, from attended sessions. |
+| `eventStats(commitments, reflections, connections, groups)` | The user's own record for the Events tab, facts not a score: `{ attended, favourite, mostMet, wentBack }`. `favourite` is `{ group, great, rated }`, the group rated highest on average (Good or better); `mostMet` is `{ group, people }`, the group where they added the most people; `wentBack` is `{ group, visits, times }`, their most-visited group and every return visit across groups. Each part is `null` until there is something to say. |
 | `showUpScore(commitments, groups, now)` | `{ attended, total }` over the last 10 resolved commitments. |
 
 ### Quiz, comfort step and daily question
@@ -132,6 +135,7 @@ In `scoreSession`, Cozy and Social get +2 for high structure and lose points for
 | `Empower.people.lastSeenTogether(person, commitments)` / `needsNudge(person, commitments, now)` | Latest session together; `true` once it's been 3 weeks. Stages never cool down; People shows a nudge instead. |
 | `Empower.people.warmGoing(population, session, connections, commitments, groups, profile)` | Matches at Kindling or warmer going to a session, for prep ("Emeka will be there"). |
 | `Empower.people.familiarGoing(population, sessions, connections, commitments, groups, profile)` | `{ sessionId: { count, warm, firstName } }`: people the user has met who are going; `warm` = matches at Kindling or warmer. |
+| `Empower.people.friendsGoing(population, sessions, connections)` | `{ sessionId: [person, ...] }`: the people the user has added who are going to each session, for the faces under an event on the Events tab. Sessions with nobody they know are left out. |
 | `Empower.people.timeTogether(person, commitments, groups)` | `{ sessions, hours, plans, weekendSessions, byGroup }` with one person. Sessions you both attended count; a commitment made together from chat (`withPersonId`) counts as both there. |
 | `Empower.people.warmthStage(time, matched)` | `"spark"` (matched), `"kindling"` (3 sessions), `"warm"` (10 hours and a plan made together), `"glow"` (50 hours), `"bonfire"` (90 hours), or `"none"`. Unmatched people stop at kindling. |
 | `Empower.people.stageRank(stage)` | Position of a stage, to check whether it went up. |

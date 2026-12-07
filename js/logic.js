@@ -590,6 +590,19 @@ Empower.logic = (function () {
     return text.charAt(0).toUpperCase() + text.slice(1) + ".";
   }
 
+  /*
+   * whyRecommended(pick): the text behind the info badge on a recommended
+   * event, from one pick of rankPicks ({ session, group, score, reasons }).
+   * It is the only place that text is written: the Events tab asks this
+   * and nothing else, so a why written by Nova can replace the body later
+   * without touching the screen.
+   */
+  function whyRecommended(pick) {
+    var reasons = (pick && pick.reasons) || [];
+    if (!reasons.length) return "Something new to try. Nothing in your record points for or against it yet.";
+    return "Recommended because " + reasons.slice(0, 2).join(", and ") + ".";
+  }
+
   /* ---------- Commitments ---------- */
 
   function activeCommitments(commitments) {
@@ -677,6 +690,20 @@ Empower.logic = (function () {
     }).sort(byStart)[0] || null;
   }
 
+  /*
+   * upcomingCommitments(commitments, now, days): what the user is booked
+   * for, soonest first: committed sessions that start after now and within
+   * the next `days` days (14 if left out).
+   */
+  function upcomingCommitments(commitments, now, days) {
+    var t = new Date(now).getTime();
+    var end = t + (days || 14) * 86400000;
+    return (commitments || []).filter(function (c) {
+      var start = new Date(c.startsAt).getTime();
+      return c.status === "committed" && start > t && start <= end;
+    }).sort(byStart);
+  }
+
   /* Attended commitments without a reflection yet, newest first. */
   function awaitingReflection(commitments, reflections) {
     var done = reflections.map(function (r) { return r.commitmentId; });
@@ -727,6 +754,64 @@ Empower.logic = (function () {
   function totalHours(commitments, groups) {
     return Math.round(progressByGroup(commitments, groups)
       .reduce(function (sum, r) { return sum + r.hours; }, 0) * 10) / 10;
+  }
+
+  /*
+   * eventStats(commitments, reflections, connections, groups)
+   * The user's own record, for the Events tab. Facts about what they did,
+   * never a score. Each part is null until there is something to say:
+   *   attended:  how many sessions they went to
+   *   favourite: { group, great, rated } the group they rated highest on
+   *              average (Good or better), with how many Greats; ties go
+   *              to the group rated more often, then the lower group id
+   *   mostMet:   { group, people } the group where they added the most
+   *              people, counting each person once
+   *   wentBack:  { group, visits, times } their most-visited group once
+   *              they have been twice or more; times counts every return
+   *              visit across all groups
+   */
+  function eventStats(commitments, reflections, connections, groups) {
+    var byGroup = {};
+    (groups || []).forEach(function (g) { byGroup[g.id] = g; });
+    var byCommitment = {};
+    (commitments || []).forEach(function (c) { byCommitment[c.id] = c; });
+    var attended = (commitments || []).filter(function (c) { return c.status === "attended" && byGroup[c.groupId]; });
+    var firstId = function (a, b) { return a < b ? -1 : 1; };
+
+    var ratings = {};
+    (reflections || []).forEach(function (r) {
+      var c = byCommitment[r.commitmentId];
+      if (!c || c.status !== "attended" || !byGroup[c.groupId] || !(r.enjoyed >= 1)) return;
+      var row = ratings[c.groupId] = ratings[c.groupId] || { sum: 0, rated: 0, great: 0 };
+      row.sum += r.enjoyed; row.rated += 1;
+      if (r.enjoyed >= 3) row.great += 1;
+    });
+    var best = Object.keys(ratings).filter(function (id) { return ratings[id].sum / ratings[id].rated >= 2; })
+      .sort(function (a, b) {
+        var gap = ratings[b].sum / ratings[b].rated - ratings[a].sum / ratings[a].rated;
+        return gap || ratings[b].rated - ratings[a].rated || firstId(a, b);
+      })[0];
+
+    var met = {};
+    (connections || []).forEach(function (k) {
+      if (!k.personId || !byGroup[k.groupId]) return;
+      met[k.groupId] = met[k.groupId] || {};
+      met[k.groupId][k.personId] = true;
+    });
+    var metCount = function (id) { return Object.keys(met[id]).length; };
+    var social = Object.keys(met).sort(function (a, b) { return metCount(b) - metCount(a) || firstId(a, b); })[0];
+
+    var visits = {};
+    attended.forEach(function (c) { visits[c.groupId] = (visits[c.groupId] || 0) + 1; });
+    var times = Object.keys(visits).reduce(function (sum, id) { return sum + visits[id] - 1; }, 0);
+    var regular = Object.keys(visits).sort(function (a, b) { return visits[b] - visits[a] || firstId(a, b); })[0];
+
+    return {
+      attended: attended.length,
+      favourite: best ? { group: byGroup[best], great: ratings[best].great, rated: ratings[best].rated } : null,
+      mostMet: social ? { group: byGroup[social], people: metCount(social) } : null,
+      wentBack: times > 0 ? { group: byGroup[regular], visits: visits[regular], times: times } : null
+    };
   }
 
   /*
@@ -917,6 +1002,7 @@ Empower.logic = (function () {
     pitch: pitch,
     rankPicks: rankPicks,
     explain: explain,
+    whyRecommended: whyRecommended,
     findConflict: findConflict,
     suggestLeaveTime: suggestLeaveTime,
     cancellationOutcome: cancellationOutcome,
@@ -924,10 +1010,12 @@ Empower.logic = (function () {
     effectiveStatus: effectiveStatus,
     todaysCommitments: todaysCommitments,
     nextCommitment: nextCommitment,
+    upcomingCommitments: upcomingCommitments,
     awaitingReflection: awaitingReflection,
     lastNoteFor: lastNoteFor,
     progressByGroup: progressByGroup,
     totalHours: totalHours,
+    eventStats: eventStats,
     showUpScore: showUpScore,
     traitsFromAnswers: traitsFromAnswers,
     startingStep: startingStep,
