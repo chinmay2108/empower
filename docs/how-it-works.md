@@ -36,6 +36,7 @@ Code: `rankPicks` and `scoreSession` in `js/logic.js`.
 - **Cancelling:** 24 hours or more before the start, nothing counts against you. Later than that counts as missed.
 - **Check-in:** opens 30 minutes before the start and closes 12 hours after the end. If nobody checks in by then, it counts as missed.
 - **Show-up score:** of your last 10 sessions that were attended or missed, how many you attended. Early cancellations don't count.
+- **Empower score (public):** 10 per confirmed meetup, 1 per real daily/onboarding answer, and 1 per person per New York calendar day you send a chat message. App messages and session thread posts do not count. Subtract 2 for each conversation whose last message is a question from the other person left unanswered for more than 48 hours; the total never falls below 0. Nova sees these behavior counts and who is waiting, never the public number.
 
 Code: `findConflict`, `suggestLeaveTime`, `cancellationOutcome`, `canCheckIn`, `effectiveStatus`, `showUpScore` in `js/logic.js`.
 

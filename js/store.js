@@ -295,6 +295,9 @@ Empower.store = (function () {
     },
 
     /* ---- Messages: { personId, from: "me" | "them" | "app", text, at, sessionId? } ---- */
+    allMessages: function () {
+      return read(KEYS.messages, []);
+    },
     getMessages: function (personId) {
       return read(KEYS.messages, []).filter(function (m) { return m.personId === personId; });
     },

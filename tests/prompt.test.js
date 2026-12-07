@@ -59,6 +59,26 @@ test("SYSTEM describes the sheet's real format: opening line, headings, none, pl
   assert.match(prompt.SYSTEM, /plain text/);
 });
 
+test("SYSTEM describes the connection record and optional waiting reply lines under PROGRESS", () => {
+  const description = prompt.SYSTEM.split("\n").find((line) => line.startsWith("PROGRESS:"));
+  assert.match(description, /connection record/i);
+  assert.match(description, /waiting.*reply/i);
+  assert.match(description, /when|if|optional/i);
+  assert.match(description, /\[\[progress\]\]/);
+});
+
+test("behavior coaching builds friendship without making a score the motive", () => {
+  const coaching = prompt.SYSTEM.split("HOW YOU COACH\n")[1].split("\nRULES")[0];
+  assert.ok(coaching.includes("Every session counts toward friendship, even an awkward one."));
+  assert.ok(!coaching.includes("counts toward the score"));
+  const newLines = [
+    '- Seeing someone a second time outside the group is the strongest next step. When they have a friend from a session, suggest a small, specific plan: coffee after the next one, or walking out together.',
+    '- If PROGRESS shows someone waiting on a reply from them, mention it lightly and help them answer; a short reply keeps the connection alive.',
+    '- Celebrate the return with their own record ("third time at trivia", "you\'ve chatted with Jada three days this week"), never with a number or points, and never say a suggestion is meant to raise a score.'
+  ];
+  assert.ok(coaching.includes(newLines.join("\n") + "\n- It is still their call."));
+});
+
 test("SYSTEM says the local events matching the question come first, then a mix from each listing (not soonest first)", () => {
   assert.match(prompt.SYSTEM, /OTHER LOCAL EVENTS[^\n]*matching the question come first, then a mix from each listing/);
   assert.ok(!/OTHER LOCAL EVENTS[^\n]*soonest first/.test(prompt.SYSTEM));

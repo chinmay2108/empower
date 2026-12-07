@@ -61,18 +61,24 @@ const ENV = {
 };
 const NO_MODEL_ENV = { SUPABASE_URL: SB, SUPABASE_ANON_KEY: PUBLISHABLE };
 
-const EIGHT = ["profile", "commitments", "reflections", "connections", "favorites", "meetups", "hostedEvents", "passes"];
+const READ_KINDS = ["profile", "commitments", "reflections", "connections", "favorites", "meetups", "hostedEvents", "passes", "answers", "messages"];
 
 /* Rick's saved data, with one favourite so the favourites row shape is used. */
 const RICK = sampleUser("rick", NOW);
 RICK.favorites = [RICK.connections[RICK.connections.length - 1].personId];
 
 /* The records table as the app writes it (sync.diff gives each item's row),
-   messages and answers included: the function must not ask for them. */
+   including answers and messages, read only into privacy-safe chat aggregates. */
 const ROWS = sync.KINDS.flatMap((kind) => sync.diff(kind, kind === "profile" ? null : [], RICK[kind]))
   .map((op) => ({ kind: op.kind, id: op.id, body: op.body }));
 
-const RICK_SHEET = factSheet.build({ snap: RICK, groups: GROUPS, population: POPULATION, localEvents: [], now: NOW, lastSeenAt: null });
+const RICK_CHAT_DAYS = new Set(RICK.messages.filter((m) => m.from === "me" &&
+  Date.parse(m.at) > NOW.getTime() - 14 * 86400000 && Date.parse(m.at) <= NOW.getTime())
+  .map((m) => JSON.stringify([m.personId, new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York" }).format(new Date(m.at))]))).size;
+const RICK_SNAP = { ...RICK, chat: { chatDays14: RICK_CHAT_DAYS, waiting: [] } };
+delete RICK_SNAP.messages;
+delete RICK_SNAP.threadPosts;
+const RICK_SHEET = factSheet.build({ snap: RICK_SNAP, groups: GROUPS, population: POPULATION, localEvents: [], now: NOW, lastSeenAt: null });
 const SKILL_OF = (text, friends = RICK_SHEET.friends) => skills.route(text, friends);
 const LEAD = [
   "Read your 12 past events and 1 upcoming event.\n",
@@ -262,7 +268,7 @@ test("missing SUPABASE_URL: 500 with a next step, and nothing is fetched", async
 
 /* ---------- the reads ---------- */
 
-test("reads: records asks for exactly the eight kinds for this user, local_events likewise, each with the caller's own Authorization and apikey", async () => {
+test("reads: records asks for exactly the ten sheet kinds for this user, local_events likewise, each with the caller's own Authorization and apikey", async () => {
   const r = await call();
   const db = dbCalls(r);
   const records = db.filter((c) => new URL(c.url).pathname === "/rest/v1/records");
@@ -272,15 +278,72 @@ test("reads: records asks for exactly the eight kinds for this user, local_event
   assert.equal(db.length, 2, "no other table or view: " + db.map((c) => c.url).join(" "));
 
   const q = new URL(records[0].url).searchParams;
-  assert.deepEqual(q.get("kind").replace(/^in\.\(|\)$/g, "").split(",").sort(), EIGHT.slice().sort());
+  assert.deepEqual(q.get("kind").replace(/^in\.\(|\)$/g, "").split(",").sort(), READ_KINDS.slice().sort());
   assert.equal(q.get("user_id"), "eq." + USER_ID);
-  r.calls.forEach((c) => assert.ok(!/messages|threadPosts|chat_messages/i.test(c.url), "asked for a message kind: " + c.url));
+  r.calls.forEach((c) => assert.ok(!/threadPosts|chat_messages/i.test(c.url), "asked for an excluded message kind: " + c.url));
 
   [...authCalls(r), ...db].forEach((c) => {
     assert.equal(c.method, "GET", c.url);
     assert.equal(c.headers.authorization, "Bearer " + TOKEN, c.url);
     assert.equal(c.headers.apikey, APIKEY, c.url);
   });
+});
+
+test("chat records reach the model only as NY person/day and waiting aggregates, never message text", async () => {
+  const [a, b, c, d] = POPULATION;
+  const raw = [
+    [a.id, "me", "2026-12-01T04:59:00Z"],
+    [a.id, "me", "2026-12-01T05:01:00Z"],
+    [a.id, "me", "2026-12-01T06:00:00Z"],
+    [b.id, "me", "2026-12-01T05:01:00Z"],
+    [b.id, "me", NOW.toISOString()],
+    [c.id, "me", new Date(NOW.getTime() - 14 * 86400000).toISOString()],
+    [d.id, "me", new Date(NOW.getTime() - 15 * 86400000).toISOString()],
+    [d.id, "me", new Date(NOW.getTime() + 1).toISOString()],
+    [a.id, "them", "2026-12-02T19:00:00Z"],
+    [b.id, "them", "2026-12-01T19:00:00Z"],
+    [c.id, "them", "2026-11-30T19:00:00Z"],
+    [c.id, "app", "2026-12-01T19:00:00Z"]
+  ].map(([personId, from, at], i) => ({
+    id: "privacy-" + i, personId, from, at, text: "UNIQUE_PRIVATE_MESSAGE_" + i + "?"
+  })).reverse();   // the literal last message is chronological, not the last array item
+  const markers = raw.map((m) => m.text);
+  const rows = ROWS.filter((r) => r.kind !== "messages").concat(raw.map((m) => ({ kind: "messages", id: m.id, body: m })));
+  const expectedChat = { chatDays14: 4, waiting: [{ personId: a.id, days: 3 }] };
+  const seen = [];
+  const originalBuild = factSheet.build;
+  let r;
+  factSheet.build = function (args) {
+    assert.equal(Object.hasOwn(args.snap, "messages"), false, "raw messages must be removed before build");
+    assert.equal(Object.hasOwn(args.snap, "threadPosts"), false, "thread posts must be removed before build");
+    assert.deepEqual(args.snap.chat, expectedChat);
+    markers.forEach((marker) => assert.ok(!JSON.stringify(args).includes(marker), "private text entered fact-sheet build"));
+    seen.push(args.snap.chat);
+    return originalBuild(args);
+  };
+  try {
+    r = await call({ fetchOpts: {
+      records: (u) => paged(u, byKind(u, rows)),
+      primary: () => json(429, { error: "busy" }),
+      openrouter: () => sseResponse(FIXTURE)
+    } });
+  } finally {
+    factSheet.build = originalBuild;
+  }
+  assert.equal(r.res.status, 200, r.text);
+  assert.ok(seen.length > 0, "the real fact sheet consumed the safe snapshot");
+  assert.deepEqual(global.window.Empower.logic.waitingOn(raw, NOW), expectedChat.waiting);
+  assert.ok(dbCalls(r).some((call) => new URL(call.url).searchParams.get("kind")?.includes("messages")), "messages were actually read");
+  assert.equal(modelCalls(r).length, 2, "privacy holds for both primary and backup requests");
+  for (const request of modelCalls(r)) {
+    const messages = JSON.parse(request.body).messages;
+    const sheet = messages.map((m) => m.content).join("\n");
+    assert.match(sheet, /- Connection record: \d+ confirmed meetups, \d+ daily questions answered, chatted with people on 4 days in the last 2 weeks\./);
+    assert.ok(sheet.includes("- Waiting on a reply from you: " + a.name + " (3 days)."), sheet);
+    markers.forEach((marker) => assert.ok(!request.body.includes(marker), "private message entered model request"));
+  }
+  markers.forEach((marker) => assert.ok(!JSON.stringify(r.logs).includes(marker), "private message entered logs"));
+  assert.deepEqual(events(r.text).filter((e) => e.event === "done" || e.event === "error").map((e) => e.event), ["done"]);
 });
 
 test("no request ever carries a key it should not: the caller's token and apikey go only to Supabase, the OpenRouter key only to OpenRouter, the server keys nowhere", async () => {
@@ -666,7 +729,7 @@ test("index.js boots as Deno loads it (strict ES modules, under UTC, the shim fi
     fs.writeFileSync(path.join(dir, "package.json"), '{ "type": "module" }\n');   // every .js is a strict ES module, as in Deno
     const input = {
       now: NOW.toISOString(), userId: USER_ID, fnUrl: FN_URL, openrouterUrl: model.OPENROUTER_URL, fixture: FIXTURE,
-      rows: ROWS.filter((r) => EIGHT.includes(r.kind)), env: { SUPABASE_URL: SB, OPENROUTER_API_KEY: OPENROUTER },
+      rows: ROWS.filter((r) => READ_KINDS.includes(r.kind)), env: { SUPABASE_URL: SB, OPENROUTER_API_KEY: OPENROUTER },
       headers: { authorization: "Bearer " + TOKEN, apikey: APIKEY, "content-type": "application/json" },
       body: { text: QUESTION, history: [] }
     };

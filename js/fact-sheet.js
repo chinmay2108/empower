@@ -104,6 +104,13 @@ Empower.factSheet = (function () {
       connections: list(s.connections),
       favorites: list(s.favorites),
       meetups: list(s.meetups),
+      answers: list(s.answers),
+      chat: {
+        chatDays14: s.chat && typeof s.chat.chatDays14 === "number" ? s.chat.chatDays14 : 0,
+        waiting: list(s.chat && s.chat.waiting).map(function (w) {
+          return { personId: w.personId, days: w.days };
+        })
+      },
       hostedEvents: list(s.hostedEvents),
       passes: list(s.passes)
     };
@@ -330,16 +337,25 @@ Empower.factSheet = (function () {
     });
   }
 
-  /* Show-up score, total hours and hours per group: the app's own progress rules. */
-  function progressLines(rules, snap, groups, now) {
+  /* Attendance, connection record and time at groups: the app's own progress rules. */
+  function progressLines(rules, snap, groups, byPerson, now) {
     var score = rules.logic.showUpScore(snap.commitments, groups, now);
     var rows = rules.logic.progressByGroup(snap.commitments, groups);
     var total = rules.logic.totalHours(snap.commitments, groups);
     var first = "- Show-up score: " + (score.total ? score.attended + " of the last " + plural(score.total, "session") + " attended"
       : "no sessions have happened yet") + ". Total time at groups: " + plural(total, "hour") + ". [[progress]]";
+    var parts = rules.logic.scoreParts(snap.meetups, snap.answers);
+    var lines = [first, "- Connection record: " + parts.meetups + " confirmed meetups, " + parts.answers
+      + " daily questions answered, chatted with people on " + snap.chat.chatDays14 + " days in the last 2 weeks."];
+    var waiting = snap.chat.waiting.filter(function (w) {
+      return byPerson[w.personId] && clean(byPerson[w.personId].name);
+    }).map(function (w) {
+      return clean(byPerson[w.personId].name) + " (" + plural(w.days, "day") + ")";
+    });
+    if (waiting.length) lines.push("- Waiting on a reply from you: " + waiting.join(", ") + ".");
     return {
       groups: rows.length,
-      lines: [first].concat(rows.map(function (r) {
+      lines: lines.concat(rows.map(function (r) {
         return "- " + clean(r.group.name) + ": " + plural(r.sessions, "session") + ", " + plural(r.hours, "hour");
       }))
     };
@@ -393,7 +409,7 @@ Empower.factSheet = (function () {
     var asked = askedWindow(x.window);
     var local = localEvents(list(x.localEvents), now, x.question, x.extraTerms, asked);
     var friends = friendList(rules, snap, groups, byPerson, now);
-    var progress = progressLines(rules, snap, groups, now);
+    var progress = progressLines(rules, snap, groups, byPerson, now);
 
     var lines = function (rows) { return rows.map(function (r) { return r.line; }); };
     var items = function (rows) { return rows.map(function (r) { return r.item; }); };

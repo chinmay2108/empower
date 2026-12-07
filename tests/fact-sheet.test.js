@@ -228,6 +228,67 @@ test("a snap that carries chat messages and thread posts: none of their text rea
   snap.messages.forEach((m) => assert.ok(!out.includes(m.text), m.text));
 });
 
+test("PROGRESS adds a connection record after the unchanged show-up line, without an Empower total", () => {
+  const snap = rickSnap();
+  const first = sections(build(snap).text).PROGRESS[0];
+  snap.meetups = [{ confirmed: true }, { confirmed: false }, { confirmed: true }];
+  snap.answers = [{ choice: "a" }, { choice: "b" }, { choice: "skip" }, { choice: null }];
+  snap.chat = { chatDays14: 5, waiting: [] };
+  const lines = sections(build(snap).text).PROGRESS;
+  assert.equal(lines[0], first);
+  assert.equal(lines[1], "- Connection record: 2 confirmed meetups, 2 daily questions answered, chatted with people on 5 days in the last 2 weeks.");
+  assert.doesNotMatch(lines.slice(1).join("\n"), /\b(?:score|points|Empower)\b/i);
+  assert.ok(!lines.some((line) => line.startsWith("- Waiting on a reply from you:")));
+});
+
+test("PROGRESS handles missing answers and chat, keeping the requested literal plurals", () => {
+  const snap = { meetups: [{ confirmed: true }] };
+  assert.equal(sections(build(snap).text).PROGRESS[1],
+    "- Connection record: 1 confirmed meetups, 0 daily questions answered, chatted with people on 0 days in the last 2 weeks.");
+});
+
+test("PROGRESS waiting names match FRIENDS, keep incoming order and omit unknown people", () => {
+  const snap = rickSnap();
+  const firstId = snap.connections[0].personId;
+  const secondId = snap.connections[1].personId;
+  const population = copy(POPULATION);
+  population.find((p) => p.id === firstId).name = " Jada [M.]\n";
+  population.find((p) => p.id === secondId).name = "Aaron B.";
+  snap.chat = { chatDays14: 1, waiting: [
+    { personId: firstId, days: 3 },
+    { personId: "private-unknown-person-id", days: 2 },
+    { personId: secondId, days: 1 }
+  ] };
+  const sheet = build(snap, { population });
+  const lines = sections(sheet.text).PROGRESS;
+  assert.equal(lines[2], "- Waiting on a reply from you: Jada M. (3 days), Aaron B. (1 day).");
+  assert.ok(friendLine(sheet.text, firstId).startsWith("- Jada M. ·"));
+  assert.ok(friendLine(sheet.text, secondId).startsWith("- Aaron B. ·"));
+  assert.ok(!sheet.text.includes("private-unknown-person-id"));
+  assert.doesNotMatch(lines.slice(1).join("\n"), /\b(?:score|points|Empower)\b/i);
+  snap.chat.waiting = [{ personId: "private-unknown-person-id", days: 2 }];
+  assert.ok(!build(snap).text.includes("Waiting on a reply from you:"));
+});
+
+test("chat facts strictly project counts and waiting metadata, never private message text", () => {
+  const snap = rickSnap();
+  const marker = "PRIVATE-CHAT-MARKER-92517";
+  const personId = snap.connections[0].personId;
+  snap.messages = [{ personId, from: "them", text: marker + "?", at: ago(80) }];
+  snap.threadPosts = [{ text: marker }];
+  snap.chat = { chatDays14: 4, text: marker, messages: snap.messages,
+    waiting: [{ personId, days: 3, text: marker, message: { text: marker } }] };
+  const sheet = build(snap);
+  assert.ok(sheet.text.includes("chatted with people on 4 days in the last 2 weeks."));
+  assert.ok(sheet.text.includes("Waiting on a reply from you:"));
+  assert.ok(!JSON.stringify(sheet).includes(marker));
+  Object.defineProperty(snap, "messages", { get() { throw new Error("messages must never be read"); } });
+  Object.defineProperty(snap, "threadPosts", { get() { throw new Error("threadPosts must never be read"); } });
+  Object.defineProperty(snap.chat, "text", { get() { throw new Error("extra chat text must never be read"); } });
+  Object.defineProperty(snap.chat.waiting[0], "text", { get() { throw new Error("extra waiting text must never be read"); } });
+  assert.doesNotThrow(() => build(snap));
+});
+
 test("the refresh line always, and a staleness line when the last refresh is over 24 hours old or missing", () => {
   const stale = /out of date/i;
   const fresh = build(rickSnap(), { lastSeenAt: ago(2) }).text;

@@ -88,9 +88,11 @@ In `scoreSession`, Cozy and Social get +2 for high structure and lose points for
 | Call | What it decides |
 | --- | --- |
 | `Empower.store.getMeetups()` / `addMeetup({ personId, at, confirmed })` | Private meetups with a match, outside sessions. |
-| `empowerScore(meetups, answers)` | The public score: 10 per confirmed meetup, 1 per answered pair. Skips and unconfirmed meetups don't count. |
+| `empowerScore(meetups, answers, messages?, now?)` | The public score: 10 per confirmed meetup, 1 per real answer, 1 per distinct person/New York calendar day with a sent (`"me"`) message, minus 2 per waiting thread; minimum 0. App messages and session thread posts earn nothing. Without messages/now, the original meetup/answer formula is unchanged. |
 | `emberLevel(score)` | How the score's ember looks: `{ level, name, next }`; spark 0-9, warm 10-29, glow 30-59, blaze 60+. |
-| `scoreParts(meetups, answers)` | `{ meetups, answers }` counted in the score, for "3 meetups · 9 answers". |
+| `scoreParts(meetups, answers, messages?, now?)` | `{ meetups, answers, chatDays, waiting }` behavior counts; without messages, the original `{ meetups, answers }` shape is unchanged. |
+| `waitingOn(messages, now)` | `[{ personId, days }]`, oldest first; `days` is whole elapsed 24-hour days. A thread waits only when its chronological last message is from `"them"`, ends in `?` after trailing whitespace, and is strictly older than 48 hours. |
+| `Empower.store.allMessages()` | All saved 1:1 messages across people, never session thread posts; used for the chat part of the score. |
 | `Empower.ui.ember(score, size)` | The score as a flame plus the number; the flame warms with the level. |
 | `Empower.ui.avatar(person, size)` | The person's photo from `data/photos.js` (`Empower.PHOTOS`, id to file in `img/people/`), or their initials. |
 | `canLogMeetup(meetups, personId, now)` | `false` if a meetup with that person was already logged today. |
