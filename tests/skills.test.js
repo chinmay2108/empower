@@ -76,6 +76,43 @@ for (const phrase of [
   });
 }
 
+for (const phrase of [
+  "I think I'm going to bail on trivia",
+  "I'm not going to make it tonight",
+  "I can't go to choir",
+  "I want to cancel on Jada",
+  "I'm going to flake on Thursday",
+  "I'm going to skip it",
+  "I really don't want to go"
+]) {
+  test("bail-triage triggers route to check-in: " + JSON.stringify(phrase), () => {
+    assert.equal(id(phrase), "check-in");
+  });
+}
+
+test("check-in playbook is the bail-triage workflow, in order, with each step's anchor words", () => {
+  const p = skills.SKILLS.find((s) => s.id === "check-in").playbook;
+  const anchors = [
+    /Reason first/, /ONE question/,
+    /Transportation/, /leave-by/, /Never invent a train line/i,
+    /Tired/, /first hour/,
+    /Nervous/, /FRIENDS/,
+    /Money/,
+    /Real reasons/,
+    /three times in a row/i, /Count your own earlier pushes/,
+    /Graceful exit/, /apolog/i, /offer to set up the next one/i, /next session/i,
+    /nothing is signed up/i
+  ];
+  let last = -1;
+  anchors.forEach((a) => assert.match(p, a, String(a)));
+  ["Reason first", "Transportation", "Tired", "Nervous", "Money", "Real reasons", "three times in a row", "Graceful exit"].forEach((w) => {
+    const at = p.indexOf(w);
+    assert.ok(at > last, w + " out of order");
+    last = at;
+  });
+  assert.ok(!/study|researcher/i.test(p.replace(/no study names/i, "")), "no study names");
+});
+
 test("event playbooks defer to coaching when the user is not asking for plans", () => {
   ["plan-with-friend", "whats-coming-up", "find-something"].forEach((sid) => {
     assert.ok(skills.SKILLS.find((s) => s.id === sid).playbook.startsWith("Use this playbook only if the user is asking"), sid);

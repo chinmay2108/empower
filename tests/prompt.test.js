@@ -79,6 +79,12 @@ test("behavior coaching builds friendship without making a score the motive", ()
   assert.ok(coaching.includes(newLines.join("\n")));
 });
 
+test("SYSTEM: encourage at most three times in a row, and help send a graceful apology", () => {
+  assert.ok(prompt.SYSTEM.includes("three times in a row"));
+  assert.ok(!prompt.SYSTEM.includes("at most twice in a row"));
+  assert.match(prompt.SYSTEM, /can't make it[^\n]*apology[^\n]*next time/);
+});
+
 test("SYSTEM asks for the user's account before judging and quotes only their own words", () => {
   assert.ok(prompt.SYSTEM.includes("ask how it went before you give your take"));
   assert.ok(prompt.SYSTEM.includes("Quote their own words back"));
