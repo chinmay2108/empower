@@ -40,18 +40,56 @@
   var SLOT_LABELS = { "sat-am": "Sat morning", "sat-pm": "Sat afternoon", "sun-am": "Sun morning", "sun-pm": "Sun afternoon" };
   function slotLabel(s) { return SLOT_LABELS[s] || s.slice(0, 3).replace(/^./, function (x) { return x.toUpperCase(); }) + " evening"; }
 
-  /* Account: sign in to sync this data across devices (js/cloud.js).
-     Hidden until the team connects a Supabase project. */
   var cloud = Empower.cloud;
+
+  /* Demo accounts that are seeded in the database (js/cloud.js demoSignIn).
+     Signing in as one is what lets the real Nova answer, so the login screen
+     offers these. Until that lands, the login screen falls back to the local
+     samples in js/demo.js, which are the three Demo tools has always loaded. */
+  var DEMO_ACCOUNTS = [
+    { key: "maya", name: "Maya" }, { key: "rick", name: "Rick" },
+    { key: "priya", name: "Priya" }, { key: "sam", name: "Sam" }
+  ];
+  function canDemoSignIn() { return !!(cloud && cloud.enabled() && cloud.demoSignIn); }
+  function localSamples() {
+    return Empower.demo.list().map(function (d) { return { key: d.key, name: d.label.split(":")[0] }; });
+  }
+  function demoChoices(where) {
+    return where === "login" && canDemoSignIn() ? DEMO_ACCOUNTS : localSamples();
+  }
+
+  /* The demo-user buttons. Drawn in two places, from this one function so they
+     stay the same: the signed-out Account block (the only screen that asks a
+     visitor for an email) and Demo tools below. `where` picks what a tap does
+     and is logged: "login" signs in as the demo account, "demo-tools" loads the
+     local sample the way it always has. */
+  function personaButtons(where) {
+    return '<div class="chip-row mt-3">' + demoChoices(where).map(function (d) {
+      return '<button type="button" class="mini-btn" data-persona="' + d.key +
+        '" data-persona-from="' + where + '">' + ui.escapeHtml(d.name) + "</button>";
+    }).join("") + "</div>";
+  }
+
+  /* Account: sign in to sync this data across devices (js/cloud.js).
+     Hidden until the team connects a Supabase project.
+     Signed out, this is the app's login screen, so it offers both ways in:
+     an emailed sign-in link, or a demo user in one tap. */
   function accountSection() {
     if (!cloud || !cloud.enabled()) return "";
     var st = cloud.status();
     if (!st.signedIn) {
       return '<h2 class="section-title">Account</h2>' +
-        '<p class="small muted">Sign in to keep your data on every device.</p>' +
-        '<div class="field"><label class="label" for="email">Email</label>' +
+        '<p class="small muted">Two ways in. Take either one.</p>' +
+        '<p class="eyebrow mt-4">Sign in with email</p>' +
+        '<p class="small muted">Keeps your data on every device.</p>' +
+        '<div class="field mt-3"><label class="label" for="email">Email</label>' +
         '<input class="input" type="email" id="email" autocomplete="email" placeholder="you@example.com"></div>' +
-        '<p class="mt-3"><button type="button" class="btn" data-action="sign-in">Email me a sign-in link</button></p>';
+        '<p><button type="button" class="btn" data-action="sign-in">Email me a sign-in link</button></p>' +
+        '<p class="eyebrow mt-4">Try a demo user</p>' +
+        '<p class="small muted">No email, no sign-up. One tap' + (canDemoSignIn()
+          ? " signs you in as a demo account with six weeks of history, and replaces your data in this browser."
+          : " loads a sample user with six weeks of history (replaces your data in this browser).") + "</p>" +
+        personaButtons("login");
     }
     return '<h2 class="section-title">Account</h2>' +
       '<ul class="facts"><li><span>Signed in</span><span>' + ui.escapeHtml(st.email || "") + "</span></li></ul>" +
@@ -84,9 +122,7 @@
     '<div class="demo"><p class="eyebrow">Demo tools</p>' +
     '<p class="mt-3"><a class="mini-btn" href="lab.html">Open the Matching Lab</a></p>' +
     '<p class="small muted mt-4">Load a sample user with six weeks of history (replaces your data in this browser):</p>' +
-    '<div class="chip-row mt-3">' + Empower.demo.list().map(function (d) {
-      return '<button type="button" class="mini-btn" data-persona="' + d.key + '">' + d.label.split(":")[0] + "</button>";
-    }).join("") + "</div>" +
+    personaButtons("demo-tools") +
     '<p class="small muted mt-4">App time: <strong>' + ui.formatDay(now.toISOString()) + " · " + ui.formatTime(now.toISOString()) + "</strong>" +
     (Empower.clock.isShifted() ? " (shifted)" : "") + "</p>" +
     (next ? '<p class="mt-3"><button type="button" class="mini-btn" data-demo="to-next">Jump to my next session</button></p>' : "") +
@@ -96,7 +132,7 @@
     '<button type="button" class="mini-btn" data-demo="reset">Erase my data</button></div></div>';
 
   /* Save a sample user through the store, then reload. */
-  function loadPersona(key) {
+  function loadPersona(key, where) {
     store.resetAll();
     var d = Empower.demo.build(key, Empower.clock.now(), store.getGroups(), store.getPopulation(), Empower.QUESTIONS);
     store.saveProfile(d.profile);
@@ -106,8 +142,29 @@
     d.connections.forEach(function (k) { store.addConnection(k); });
     d.meetups.forEach(function (m) { store.addMeetup(m); });
     d.messages.forEach(function (m) { store.addMessage(m); });
-    Empower.log("me.persona_loaded", { persona: key, commitments: d.commitments.length, matches: d.connections.length });
+    Empower.log("me.persona_loaded", { persona: key, from: where, commitments: d.commitments.length, matches: d.connections.length });
     window.location.reload();
+  }
+
+  /* One tap on a demo-user button.
+     From the login screen, sign in as that demo account so the data comes from
+     the database and the real Nova can answer; js/cloud.js clears this browser,
+     syncs the account down, reloads, and shows its own message if it fails.
+     From Demo tools, and until demoSignIn ships, load the local sample instead. */
+  function enterDemo(button) {
+    var key = button.getAttribute("data-persona");
+    var where = button.getAttribute("data-persona-from");
+    if (where !== "login" || !canDemoSignIn()) { loadPersona(key, where); return; }
+    var buttons = [].slice.call(host.querySelectorAll('[data-persona-from="login"]'));
+    var label = button.textContent;
+    buttons.forEach(function (b) { b.disabled = true; });
+    button.textContent = "Signing in…";
+    Empower.log("me.demo_sign_in", { persona: key });
+    Promise.resolve(cloud.demoSignIn(key)).catch(function (err) {
+      Empower.log("me.demo_sign_in_failed", { persona: key, error: String(err) });
+      buttons.forEach(function (b) { b.disabled = false; });
+      button.textContent = label;
+    });
   }
 
   host.addEventListener("click", function (e) {
@@ -130,7 +187,7 @@
       return;
     }
     var persona = e.target.closest("[data-persona]");
-    if (persona) { loadPersona(persona.getAttribute("data-persona")); return; }
+    if (persona) { enterDemo(persona); return; }
     if (e.target.closest('[data-action="step-down"]')) {
       var down = logic.stepDown(logic.stepOf(profile));
       store.saveProfile(Object.assign({}, profile, { step: down, stepChangedAt: now.toISOString() }));
