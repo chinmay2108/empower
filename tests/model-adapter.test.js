@@ -30,6 +30,7 @@ const OK = "sk" + "-or-v1-" + "o".repeat(40);
 const KEYS = [OK];
 const BOTH = { OPENROUTER_API_KEY: OK };
 const DEEPSEEK = "deepseek/deepseek-v4-flash";
+const QWEN = "qwen/qwen4-35b-a3b";
 /* Both providers share one url and one key, so a call is told apart by its model. */
 const models = (deps) => deps.calls.map((c) => c.body.model);
 const MESSAGES = [
@@ -119,10 +120,10 @@ const assertModelError = (error, code) => {
 
 /* ---------- constants and request ---------- */
 
-test("the constants: one endpoint, the DeepSeek primary and the Qwen 3.7 Flash backup, a token budget big enough for reasoning, 20 s first-token wait", () => {
+test("the constants: one endpoint, the Qwen 4 primary and the DeepSeek backup, a token budget big enough for reasoning, 20 s first-token wait", () => {
   assert.equal(model.OPENROUTER_URL, "https://openrouter.ai/api/v1/chat/completions");
   assert.equal(model.DEEPSEEK_MODEL, DEEPSEEK);
-  assert.equal(model.OPENROUTER_MODEL, "qwen/qwen3.7-flash");
+  assert.equal(model.QWEN_MODEL, QWEN);
   assert.ok(model.MAX_TOKENS >= 1500);
   assert.equal(model.FIRST_TOKEN_MS, 20000);
   assert.equal(model.QWEN_URL, undefined, "Qwen Cloud is gone");
@@ -130,7 +131,7 @@ test("the constants: one endpoint, the DeepSeek primary and the Qwen 3.7 Flash b
 });
 
 test("both bodies carry reasoning { enabled: false } and no enable_thinking", () => {
-  for (const provider of ["deepseek", "openrouter"]) {
+  for (const provider of ["qwen", "deepseek"]) {
     const b = model.requestBody(provider, MESSAGES);
     assert.deepEqual(b.reasoning, { enabled: false }, provider);
     assert.ok(!("enable_thinking" in b), provider);
@@ -138,17 +139,17 @@ test("both bodies carry reasoning { enabled: false } and no enable_thinking", ()
 });
 
 test("both model requests send temperature 0.7 for conversational coaching", () => {
-  for (const provider of ["deepseek", "openrouter"]) assert.equal(model.requestBody(provider, MESSAGES).temperature, 0.7, provider);
+  for (const provider of ["qwen", "deepseek"]) assert.equal(model.requestBody(provider, MESSAGES).temperature, 0.7, provider);
 });
 
 test("requestBody: the model of the provider, the messages, stream true, max_tokens, temperature", () => {
   assert.deepEqual(model.requestBody("deepseek", MESSAGES), { model: DEEPSEEK, messages: MESSAGES, stream: true, max_tokens: model.MAX_TOKENS, temperature: 0.7, reasoning: { enabled: false } });
-  assert.deepEqual(model.requestBody("openrouter", MESSAGES), { model: "qwen/qwen3.7-flash", messages: MESSAGES, stream: true, max_tokens: model.MAX_TOKENS, temperature: 0.7, reasoning: { enabled: false } });
-  assert.throws(() => model.requestBody("qwen", MESSAGES), /provider/);
+  assert.deepEqual(model.requestBody("qwen", MESSAGES), { model: QWEN, messages: MESSAGES, stream: true, max_tokens: model.MAX_TOKENS, temperature: 0.7, reasoning: { enabled: false } });
+  assert.throws(() => model.requestBody("openrouter", MESSAGES), /provider/);
   assert.throws(() => model.requestBody("gaetway", MESSAGES), /provider/);
 });
 
-test("the primary call: POST to OpenRouter with the bearer key and model deepseek/deepseek-v4-flash, no Gaetway header", async () => {
+test("the primary call: POST to OpenRouter with the bearer key and model qwen/qwen4-35b-a3b, no Gaetway header", async () => {
   const deps = makeDeps(BOTH, [ok()]);
   await run(deps);
   assert.equal(deps.calls.length, 1);
@@ -158,19 +159,20 @@ test("the primary call: POST to OpenRouter with the bearer key and model deepsee
   assert.equal(init.headers.Authorization, "Bearer " + OK);
   assert.equal(init.headers["X-Gaetway-Agent"], undefined);
   assert.equal(init.headers["Content-Type"], "application/json");
-  assert.deepEqual(body, model.requestBody("deepseek", MESSAGES));
+  assert.equal(body.model, QWEN);
+  assert.deepEqual(body, model.requestBody("qwen", MESSAGES));
 });
 
 /* ---------- streaming ---------- */
 
-test("streams thinking from reasoning_content and text from content, then done naming deepseek", async () => {
+test("streams thinking from reasoning_content and text from content, then done naming qwen", async () => {
   const deps = makeDeps(BOTH, [ok()]);
   const { events, error } = await run(deps);
   assert.equal(error, null);
   assert.deepEqual(events, [
     { kind: "thinking", text: "Looking at " }, { kind: "thinking", text: "your week. " },
     { kind: "text", text: "You have " }, { kind: "text", text: "game night." },
-    { kind: "done", provider: "deepseek", model: DEEPSEEK, finish: "stop" }
+    { kind: "done", provider: "qwen", model: QWEN, finish: "stop" }
   ]);
   assert.equal(deps.calls.length, 1);
 });
@@ -215,19 +217,19 @@ test("the first-token timer is set for 20 s and cleared once the first delta arr
 
 const GOOD_OR = sse(chunk({ content: "From the backup." }, { finish_reason: "stop" }), DONE);
 
-test("a thrown primary fetch retries once on the backup model, with the OpenRouter key and model, and done names openrouter and why", async () => {
+test("a thrown primary fetch retries once on the backup model, with the OpenRouter key and model, and done names deepseek and why", async () => {
   const deps = makeDeps(BOTH, [() => { throw new Error("connect ECONNREFUSED " + OK); }, ok(GOOD_OR)]);
   const { events, error } = await run(deps);
   assert.equal(error, null);
-  assert.deepEqual(models(deps), [DEEPSEEK, model.OPENROUTER_MODEL]);
+  assert.deepEqual(models(deps), [QWEN, DEEPSEEK]);
   assert.equal(deps.calls[1].init.headers.Authorization, "Bearer " + OK);
-  assert.deepEqual(deps.calls[1].body, model.requestBody("openrouter", MESSAGES));
+  assert.deepEqual(deps.calls[1].body, model.requestBody("deepseek", MESSAGES));
     assert.deepEqual(events, [{ kind: "text", text: "From the backup." },
-    { kind: "done", provider: "openrouter", model: model.OPENROUTER_MODEL, finish: "stop", primary_failed: "connection error" }]);
+    { kind: "done", provider: "deepseek", model: DEEPSEEK, finish: "stop", primary_failed: "connection error" }]);
   assertNoKeys(events);
 });
 
-test("any non-2xx or 5xx from the primary before a delta (400, 401, 403, 429, 5xx) goes to OpenRouter, and done says which status", async () => {
+test("any non-2xx or 5xx from the primary before a delta (400, 401, 403, 429, 5xx) goes to DeepSeek, and done says which status", async () => {
   for (const status of [400, 401, 403, 429, 500, 502, 503, 504]) {
     const deps = makeDeps(BOTH, [() => respond(status, "server text " + OK), ok(GOOD_OR)]);
     const { events, error } = await run(deps);
@@ -236,13 +238,13 @@ test("any non-2xx or 5xx from the primary before a delta (400, 401, 403, 429, 5x
     assert.equal(joined(events, "text"), "From the backup.", String(status));
     assert.equal(events.filter((e) => e.kind === "done").length, 1, String(status));
     const done = events[events.length - 1];
-    assert.equal(done.provider, "openrouter");
+    assert.equal(done.provider, "deepseek");
     assert.equal(done.primary_failed, "status " + status);
     assertNoKeys(events, String(status));
   }
 });
 
-test("no first delta within the first-token wait retries on OpenRouter, for a stalled stream and for a fetch that never answers", async () => {
+test("no first delta within the first-token wait retries on DeepSeek, for a stalled stream and for a fetch that never answers", async () => {
   for (const first of [() => stalled(chunk({ role: "assistant", content: "" })), () => new Promise(() => {})]) {
     const deps = makeDeps(BOTH, [first, ok(GOOD_OR)]);
     const pending = run(deps);
@@ -251,12 +253,12 @@ test("no first delta within the first-token wait retries on OpenRouter, for a st
     assert.equal(error, null);
     assert.equal(deps.calls.length, 2);
     const done = events[events.length - 1];
-    assert.equal(done.provider, "openrouter");
+    assert.equal(done.provider, "deepseek");
     assert.equal(done.primary_failed, "no first token within 20 s");
   }
 });
 
-test("no retry after the first delta: a stream that breaks later is an error, OpenRouter is not called", async () => {
+test("no retry after the first delta: a stream that breaks later is an error, DeepSeek is not called", async () => {
   const deps = makeDeps(BOTH, [() => breaking(chunk({ reasoning_content: "thinking..." })), ok(GOOD_OR)]);
   const { events, error } = await run(deps);
   assert.deepEqual(events, [{ kind: "thinking", text: "thinking..." }]);
@@ -264,7 +266,7 @@ test("no retry after the first delta: a stream that breaks later is an error, Op
   assert.equal(deps.calls.length, 1);
 });
 
-test("no retry after the first delta: a stream that ends unfinished is bad_stream, OpenRouter is not called", async () => {
+test("no retry after the first delta: a stream that ends unfinished is bad_stream, DeepSeek is not called", async () => {
   const deps = makeDeps(BOTH, [ok(chunk({ content: "Half an ans" })), ok(GOOD_OR)]);
   const { events, error } = await run(deps);
   assert.equal(joined(events, "text"), "Half an ans");
@@ -302,7 +304,7 @@ test("both providers failing is upstream_failed with both statuses, once each, a
   assert.match(error.message, /503/);
   assert.match(error.message, /500/);
   assert.match(error.message, /deepseek/i);
-  assert.match(error.message, /openrouter/i);
+  assert.match(error.message, /qwen/i);
   assert.ok(!/gaetway|qwen cloud/i.test(error.message));
   assert.equal(deps.calls.length, 2);
 });
@@ -376,7 +378,7 @@ test("no key appears in any error, any yielded event, or any thrown message, on 
 
 /* ---------- the recorded fixture ---------- */
 
-test("the real deepseek-v4-flash stream: text equals the fixture's content, no thinking, one done from deepseek without primary_failed, any chunk with no choices is harmless", async () => {
+test("the recorded deepseek-v4-flash stream replayed as Qwen: text equals the fixture's content, no thinking, one done from qwen without primary_failed, any chunk with no choices is harmless", async () => {
   const raw = fs.readFileSync(FIXTURE, "utf8");
   const lines = raw.split("\n").filter((l) => l.startsWith("data: {")).map((l) => JSON.parse(l.slice(6)));
   const expected = lines.map((o) => (o.choices[0] && o.choices[0].delta && o.choices[0].delta.content) || "").join("");
@@ -387,7 +389,7 @@ test("the real deepseek-v4-flash stream: text equals the fixture's content, no t
   assert.equal(joined(events, "text"), expected);
   assert.ok(!events.some((e) => e.kind === "thinking"), "reasoning disabled: no thinking in the real stream");
   assert.equal(events.filter((e) => e.kind === "done").length, 1);
-  assert.deepEqual(events[events.length - 1], { kind: "done", provider: "deepseek", model: DEEPSEEK, finish: "stop" });
+  assert.deepEqual(events[events.length - 1], { kind: "done", provider: "qwen", model: QWEN, finish: "stop" });
   assert.equal(deps.calls.length, 1, "a reply with text is not retried");
 });
 
@@ -402,12 +404,12 @@ function thinkingDeltas(raw) {
 }
 const THINKING_ONLY_OR = sse(chunk({ reasoning: "Let me see. " }), chunk({ reasoning: "Hmm." }, { finish_reason: "length" }), DONE);
 
-test("the real length-empty reply as the primary's falls back to the backup model: its thinking, one backup line, OpenRouter's text, one done from openrouter", async () => {
+test("the real length-empty reply as the primary's falls back to the backup model: its thinking, one backup line, DeepSeek's text, one done from deepseek", async () => {
   const deps = makeDeps(BOTH, [ok(LENGTH_EMPTY), ok(GOOD_OR)]);
   const { events, error } = await run(deps);
   assert.equal(error, null);
-  assert.deepEqual(models(deps), [DEEPSEEK, model.OPENROUTER_MODEL]);
-  assert.deepEqual(deps.calls[1].body, model.requestBody("openrouter", MESSAGES));
+  assert.deepEqual(models(deps), [QWEN, DEEPSEEK]);
+  assert.deepEqual(deps.calls[1].body, model.requestBody("deepseek", MESSAGES));
 
   const n = thinkingDeltas(LENGTH_EMPTY);
   assert.ok(n > 300, "the fixture is the long thinking-only reply: " + n);
@@ -416,19 +418,19 @@ test("the real length-empty reply as the primary's falls back to the backup mode
   assert.equal(events.filter((e) => /backup model/i.test(e.text || "")).length, 1);
   assert.equal(joined(events, "text"), "From the backup.");
   const done = events[events.length - 1];
-  assert.deepEqual({ ...done, primary_failed: undefined }, { kind: "done", provider: "openrouter", model: model.OPENROUTER_MODEL, finish: "stop", primary_failed: undefined });
+  assert.deepEqual({ ...done, primary_failed: undefined }, { kind: "done", provider: "deepseek", model: DEEPSEEK, finish: "stop", primary_failed: undefined });
   assert.match(done.primary_failed, /thought/);
   assert.match(done.primary_failed, /length/);
-  assert.ok(!events.some((e) => e.kind === "done" && e.provider === "deepseek"), "the primary's done never appears");
+  assert.ok(!events.some((e) => e.kind === "done" && e.provider === "qwen"), "the primary's done never appears");
   assertNoKeys(events);
 });
 
-test("OpenRouter also thinking-only: no_reply, naming both, after one call each and no done", async () => {
+test("DeepSeek also thinking-only: no_reply, naming both, after one call each and no done", async () => {
   const deps = makeDeps(BOTH, [ok(LENGTH_EMPTY), ok(THINKING_ONLY_OR)]);
   const { events, error } = await run(deps);
   assertModelError(error, "no_reply");
   assert.match(error.message, /deepseek/i);
-  assert.match(error.message, /openrouter/i);
+  assert.match(error.message, /qwen/i);
   assert.match(error.message, /length/);
   assert.equal(deps.calls.length, 2);
   assert.ok(!events.some((e) => e.kind === "text" || e.kind === "done"));
@@ -441,12 +443,12 @@ test("a thinking-only primary reply whatever the finish reason (stop, or none at
     assert.equal(error, null);
     assert.equal(deps.calls.length, 2);
     assert.equal(joined(events, "text"), "From the backup.");
-    assert.equal(events[events.length - 1].provider, "openrouter");
+    assert.equal(events[events.length - 1].provider, "deepseek");
     assert.match(events[events.length - 1].primary_failed, /thought/);
   }
 });
 
-test("a thinking-only primary reply, then the backup fails: upstream_failed naming what the primary did and OpenRouter's status", async () => {
+test("a thinking-only primary reply, then the backup fails: upstream_failed naming what the primary did and DeepSeek's status", async () => {
   const deps = makeDeps(BOTH, [ok(LENGTH_EMPTY), () => respond(503, "down " + OK)]);
   const { events, error } = await run(deps);
   assertModelError(error, "upstream_failed");
@@ -459,7 +461,7 @@ test("a thinking-only primary reply, then the backup fails: upstream_failed nami
 
 test("done carries the finish reason: null when the stream gave none, and an unexpected value never as given", async () => {
   let { events } = await run(makeDeps(BOTH, [ok(chunk({ content: "Hi" }) + DONE)]));
-  assert.deepEqual(events[events.length - 1], { kind: "done", provider: "deepseek", model: DEEPSEEK, finish: null });
+  assert.deepEqual(events[events.length - 1], { kind: "done", provider: "qwen", model: QWEN, finish: null });
   ({ events } = await run(makeDeps(BOTH, [ok(chunk({ content: "Hi" }, { finish_reason: "length" }) + DONE)])));
   assert.equal(events[events.length - 1].finish, "length");
   ({ events } = await run(makeDeps(BOTH, [ok(chunk({ content: "Hi" }, { finish_reason: "Stop: " + OK }) + DONE)])));
@@ -488,9 +490,9 @@ test("model_request.js deepseek prints only the request body: model, messages, s
   assert.equal(body.messages[2].content, "What's coming up for me this week?");
 });
 
-test("model_request.js openrouter uses the OpenRouter model, and a question can be passed", () => {
-  const body = requestFor(["openrouter", "Who should I say hi to?"]);
-  assert.equal(body.model, model.OPENROUTER_MODEL);
+test("model_request.js qwen uses the Qwen model, and a question can be passed", () => {
+  const body = requestFor(["qwen", "Who should I say hi to?"]);
+  assert.equal(body.model, QWEN);
   assert.deepEqual(body.reasoning, { enabled: false });
   assert.equal(body.stream, true);
   assert.equal(body.messages[body.messages.length - 1].content, "Who should I say hi to?");
@@ -504,8 +506,8 @@ test("model_request.js gives the same sheet in any machine time zone: it pins Ne
 });
 
 test("model_request.js with no or an unknown provider fails loudly, and reads no key and makes no network call", () => {
-  assert.throws(() => execFileSync(process.execPath, [SCRIPT], { cwd: ROOT, stdio: "pipe" }), /deepseek|openrouter/);
-  assert.throws(() => execFileSync(process.execPath, [SCRIPT, "nobody"], { cwd: ROOT, stdio: "pipe" }), /deepseek|openrouter/);
+  assert.throws(() => execFileSync(process.execPath, [SCRIPT], { cwd: ROOT, stdio: "pipe" }), /qwen|deepseek/);
+  assert.throws(() => execFileSync(process.execPath, [SCRIPT, "nobody"], { cwd: ROOT, stdio: "pipe" }), /qwen|deepseek/);
   const src = fs.readFileSync(SCRIPT, "utf8");
   assert.ok(!/fetch\s*\(|require\(["'](node:)?(https?|net)["']\)/.test(src), "the script must not touch the network");
   assert.ok(!/process\.env\.(?!TZ\b)/.test(src), "the script must not read any env value but TZ");
