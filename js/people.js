@@ -286,6 +286,25 @@ Empower.people = (function () {
     return out;
   }
 
+  /*
+   * friendsGoing(population, sessions, connections)
+   * For each session, the people the user has added who are going, as
+   * people: { sessionId: [person, ...] }, in population order. Sessions
+   * nobody they know is going to are left out. "Friends" here means
+   * everyone they added, whether or not it is mutual yet.
+   */
+  function friendsGoing(population, sessions, connections) {
+    var met = {};
+    (connections || []).forEach(function (k) { met[k.personId] = true; });
+    var out = {};
+    if (!Object.keys(met).length) return out;
+    (sessions || []).forEach(function (s) {
+      var going = attendeesOf(population, s).filter(function (p) { return met[p.id]; });
+      if (going.length) out[s.id] = going;
+    });
+    return out;
+  }
+
   var THREAD_LINES = [
     "That was fun, thanks everyone!", "Same time next week?", "Great to meet the new faces tonight.",
     "Who's in for next week?", "Thanks for having me on your team!", "Already looking forward to the next one.",
@@ -576,6 +595,7 @@ Empower.people = (function () {
     needsNudge: needsNudge,
     warmGoing: warmGoing,
     familiarGoing: familiarGoing,
+    friendsGoing: friendsGoing,
     timeTogether: timeTogether,
     warmthStage: warmthStage,
     stageRank: stageRank,
