@@ -35,6 +35,9 @@ Deno.serve((request) => {
     fetch: (url, init) => fetch(url, init),
     now: new Date(),
     log,
+    setTimeout,
+    clearTimeout,
+    background: (p) => (globalThis.EdgeRuntime ? globalThis.EdgeRuntime.waitUntil(p) : p),
     model: window.Empower.novaModel
   });
 });

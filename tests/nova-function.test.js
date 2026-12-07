@@ -117,6 +117,7 @@ function stub(opts = {}) {
     if (u.origin === SB && u.pathname === "/auth/v1/user") return opts.auth ? opts.auth() : json(200, { id: USER_ID, aud: "authenticated" });
     if (u.origin === SB && u.pathname === "/rest/v1/records") return opts.records ? opts.records(u) : paged(u, byKind(u, ROWS));
     if (u.origin === SB && u.pathname === "/rest/v1/local_events") return opts.local ? opts.local(u) : paged(u, opts.localRows || []);
+    if (u.origin === SB && u.pathname === "/rest/v1/user_profile") return opts.profile ? opts.profile(u, init) : json(200, []);
     if (u.origin === SB && /\/rest\/v1\/nova_(sessions|messages)$/.test(u.pathname)) {
       if (opts.memory) return opts.memory(u, init);
       if (init.method === "POST") {
@@ -144,10 +145,10 @@ function post(body, headers) {
   });
 }
 
-async function call({ request, env = ENV, fetchOpts, model: m = model } = {}) {
+async function call({ request, env = ENV, fetchOpts, model: m = model, overrides = {} } = {}) {
   const s = stub(fetchOpts);
   const logs = [];
-  const deps = { env, fetch: s.fetch, now: NOW, log: (name, details) => logs.push({ name, details }), model: m };
+  const deps = { env, fetch: s.fetch, now: NOW, log: (name, details) => logs.push({ name, details }), model: m, ...overrides };
   const res = await handler.handle(request || post(), deps);
   const text = await res.text();
   return { res, text, calls: s.calls, logs };
@@ -287,7 +288,7 @@ test("reads: records asks for exactly the ten sheet kinds for this user, local_e
   const local = db.filter((c) => new URL(c.url).pathname === "/rest/v1/local_events");
   assert.equal(records.length, 1);
   assert.equal(local.length, 1);
-  assert.ok(db.every(c => /\/rest\/v1\/(records|local_events|nova_sessions|nova_messages)$/.test(new URL(c.url).pathname)));
+  assert.ok(db.every(c => /\/rest\/v1\/(records|local_events|nova_sessions|nova_messages|user_profile)$/.test(new URL(c.url).pathname)));
 
   const q = new URL(records[0].url).searchParams;
   assert.deepEqual(q.get("kind").replace(/^in\.\(|\)$/g, "").split(",").sort(), READ_KINDS.slice().sort());
@@ -512,7 +513,7 @@ test("a foreign records row stops Nova with 500 and a content-free breach log", 
 test("memory isolation breaches stop before streaming and replace done with one error during recording", async () => {
   for (const stage of ["session", "transcript", "record"]) {
     const r = await call({ fetchOpts: { memory: (u, init) => {
-      const target = stage === "session" ? u.pathname.endsWith("/nova_sessions") && init.method === "GET"
+      const target = stage === "session" ? u.pathname.endsWith("/nova_sessions") && init.method === "GET" && u.searchParams.get("closed_at") === "is.null"
         : u.pathname.endsWith("/nova_messages") && init.method === (stage === "record" ? "POST" : "GET");
       if (target) return json(200, [{ user_id: "foreign", text: "private" }]);
       if (init.method === "POST") return json(201, [{ id: "nova-session", user_id: USER_ID }]);
@@ -786,6 +787,7 @@ globalThis.fetch = async (url, init = {}) => {
   if (u.pathname === "/auth/v1/user") return Response.json({ id: input.userId });
   if (u.pathname === "/rest/v1/records") return Response.json(Number(u.searchParams.get("offset")) ? [] : input.rows);
   if (u.pathname === "/rest/v1/local_events") return Response.json([]);
+  if (u.pathname === "/rest/v1/user_profile") return Response.json([]);
   if (u.pathname.startsWith("/rest/v1/nova_")) {
     if (init.method === "POST") {
       const rows = JSON.parse(init.body);
@@ -837,4 +839,86 @@ test("index.js boots as Deno loads it (strict ES modules, under UTC, the shim fi
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("handler recalls a profile into WHAT YOU REMEMBER without logging private text", async () => {
+  const marker = "PRIVATE-RECALL-PROFILE-193";
+  const r = await call({ fetchOpts: { profile: () => json(200, [{ user_id: USER_ID, profile: "- " + marker, sessions_summarized: 2 }]) } });
+  const messages = JSON.parse(modelCalls(r)[0].body).messages;
+  assert.match(messages[2].content, /WHAT YOU REMEMBER/);
+  assert.ok(messages[2].content.includes(marker));
+  assert.equal(events(r.text).at(-1).event, "done");
+  assert.ok(!JSON.stringify(r.logs).includes(marker));
+});
+
+test("handler a never-resolving closeOut starts the reply after a fake six-second deadline and hands off the promise", async () => {
+  const background = [], timers = [];
+  const r = await call({ fetchOpts: { memory: (u, init) => {
+    if (init.method === "PATCH" && u.searchParams.get("closed_at") === "is.null") return new Promise(() => {});
+    if (init.method === "POST") return json(201, [{ user_id: USER_ID, id: "session" }]);
+    return json(200, []);
+  } }, overrides: {
+    setTimeout: (fn, ms) => { timers.push(ms); if (ms === 6000) queueMicrotask(fn); return 1; },
+    clearTimeout: () => {}, background: p => background.push(p)
+  } });
+  assert.ok(timers.includes(6000));
+  assert.equal(background.length, 1);
+  assert.ok(background[0] instanceof Promise);
+  assert.equal(events(r.text).at(-1).event, "done");
+});
+
+test("handler a model failure inside closeOut does not fail the reply or log transcript text", async () => {
+  const marker = "PRIVATE-SUMMARY-TRANSCRIPT-374";
+  const r = await call({ model: { stream: model.stream, complete: async () => { throw new Error(marker); } }, fetchOpts: {
+    memory: (u, init) => {
+      if (init.method === "GET" && u.pathname.endsWith("/nova_sessions") && u.searchParams.get("summary") === "is.null") return json(200, [{ user_id: USER_ID, id: "closed", summary_attempts: 0 }]);
+      if (init.method === "GET" && u.pathname.endsWith("/nova_messages") && u.searchParams.get("session_id") === "eq.closed") return json(200, [{ user_id: USER_ID, role: "user", text: marker }]);
+      if (init.method === "POST") return json(201, [{ user_id: USER_ID, id: "session" }]);
+      return json(200, []);
+    }
+  } });
+  assert.equal(events(r.text).at(-1).event, "done");
+  assert.ok(r.logs.some(l => l.name === "nova.memory_failed" && l.details.stage === "summary"));
+  assert.ok(!JSON.stringify(r.logs).includes(marker));
+});
+
+test("handler recall outage gives empty memory and logs the recall stage", async () => {
+  const r = await call({ fetchOpts: { profile: () => json(503, {}) } });
+  assert.equal(events(r.text).at(-1).event, "done");
+  assert.ok(r.logs.some(l => l.name === "nova.memory_failed" && l.details.stage === "recall"));
+  assert.ok(!JSON.parse(modelCalls(r)[0].body).messages.slice(1).some(m => m.content.includes("WHAT YOU REMEMBER")));
+});
+
+test("handler closeOut and recall isolation breaches return PROTECT instead of memory fallback", async () => {
+  for (const at of [1, 2]) {
+    let reads = 0;
+    const r = await call({ fetchOpts: { profile: () => json(200, ++reads === at ? [{ user_id: "foreign", profile: "private" }] : []) } });
+    assert.equal(r.res.status, 500);
+    assert.equal(JSON.parse(r.text).message, "Nova stopped to protect your data.");
+    assert.ok(r.logs.some(l => l.name === "nova.isolation_breach"));
+  }
+});
+
+test("handler background closeOut isolation breach emits one PROTECT error while streaming, without a background hook", async () => {
+  const s = stub();
+  let release, profileReads = 0;
+  const logs = [];
+  const res = await handler.handle(post(), {
+    env: ENV, now: NOW, model, log: (name, details) => logs.push({ name, details }),
+    setTimeout: (fn, ms) => { if (ms === 6000) queueMicrotask(fn); return 1; }, clearTimeout: () => {},
+    fetch: (url, init) => {
+      if (new URL(url).pathname.endsWith("/user_profile") && ++profileReads === 1) {
+        return new Promise(resolve => { release = () => resolve(json(200, [{ user_id: "foreign", profile: "private" }])); });
+      }
+      return s.fetch(url, init);
+    }
+  });
+  assert.equal(res.status, 200);
+  assert.equal(typeof release, "function");
+  release();
+  await new Promise(resolve => setImmediate(resolve));
+  const wire = events(await res.text());
+  assert.deepEqual(wire.filter(e => ["done", "error"].includes(e.event)), [{ event: "error", data: { message: "Nova stopped to protect your data.", next_step: "Try again; if it repeats, report it." } }]);
+  assert.ok(logs.some(l => l.name === "nova.isolation_breach"));
+  assert.ok(!logs.some(l => l.name === "nova.memory_failed"));
 });
