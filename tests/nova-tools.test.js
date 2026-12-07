@@ -179,3 +179,9 @@ test("current transcript never substitutes a closed conversation", async () => {
   w.db.nova_sessions = w.db.nova_sessions.filter(s => s.closed_at !== null);
   assert.deepEqual((await run(w, "get_transcript", { which: "current" })).messages, []);
 });
+
+test("WEB_SEARCH is OpenRouter's server tool, Exa with 3 results, and is not a run() tool", () => {
+  const W = moduleUnderTest().WEB_SEARCH;
+  assert.deepEqual(JSON.parse(JSON.stringify(W)), { type: "openrouter:web_search", parameters: { engine: "exa", max_results: 3 } });
+  assert.equal(names.includes("web_search"), false);
+});

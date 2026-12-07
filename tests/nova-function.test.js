@@ -1113,3 +1113,18 @@ test("tool profile and transcript retrieval never log private content", async ()
   assert.equal(events(r.text).at(-1).event, "done");
   assert.ok(!JSON.stringify(r.logs).includes(marker));
 });
+
+test("web search: every model request offers OpenRouter's web search beside Nova's tools, and a search is logged by count only", async () => {
+  const requests = [];
+  const m = { requests, stream: async function* (request) {
+    requests.push(structuredClone(request));
+    yield { kind: "text", text: "Their site says midnight." };
+    yield { kind: "done", provider: "qwen", model: "test-model", finish: "stop", searches: 1 };
+  } };
+  const r = await call({ model: m });
+  const offered = requests[0].tools;
+  assert.deepEqual(offered.at(-1), { type: "openrouter:web_search", parameters: { engine: "exa", max_results: 3 } });
+  assert.ok(offered.slice(0, -1).every(t => t.type === "function"));
+  const logged = r.logs.filter(x => x.name === "nova.web_search");
+  assert.deepEqual(logged, [{ name: "nova.web_search", details: { count: 1, round: 0 } }]);
+});

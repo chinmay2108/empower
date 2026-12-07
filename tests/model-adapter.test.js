@@ -611,3 +611,13 @@ test("adapter calls injected runtime functions unbound for both streaming and co
     else assert.equal((await collect(model.stream({ messages: MESSAGES, tools: TOOL_DEFS }, deps))).error, null);
   }
 });
+
+test("web search: OpenRouter's search count on the usage chunk rides on done; no count, no field", async () => {
+  const usage = "data: " + JSON.stringify({ choices: [], usage: { server_tool_use_details: { web_search_requests: 2, tool_calls_requested: 2, tool_calls_executed: 2 } } }) + "\n\n";
+  const searched = sse(chunk({ content: "Open till midnight." }), chunk({}, { finish_reason: "stop" }), usage, DONE);
+  const { events, error } = await run(makeDeps(BOTH, [ok(searched)]));
+  assert.equal(error, null);
+  assert.deepEqual(events[events.length - 1], { kind: "done", provider: "qwen", model: QWEN, finish: "stop", searches: 2 });
+  const plain = await run(makeDeps(BOTH, [ok()]));
+  assert.equal("searches" in plain.events[plain.events.length - 1], false);
+});
