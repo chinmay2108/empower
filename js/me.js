@@ -42,20 +42,22 @@
 
   var cloud = Empower.cloud;
 
-  /* Demo accounts that are seeded in the database (js/cloud.js demoSignIn).
-     Signing in as one is what lets the real Nova answer, so the login screen
-     offers these. Until that lands, the login screen falls back to the local
-     samples in js/demo.js, which are the three Demo tools has always loaded. */
-  var DEMO_ACCOUNTS = [
-    { key: "maya", name: "Maya" }, { key: "rick", name: "Rick" },
-    { key: "priya", name: "Priya" }, { key: "sam", name: "Sam" }
-  ];
-  function canDemoSignIn() { return !!(cloud && cloud.enabled() && cloud.demoSignIn); }
+  /* Demo accounts seeded in the database, named and ordered by js/cloud.js
+     (cloud.demoPersonas, pinned there to the server's allowlist). Signing in as
+     one is what lets the real Nova answer, so the login screen offers these.
+     Until that lands, the login screen falls back to the local samples in
+     js/demo.js, which are the ones Demo tools has always loaded. */
+  function canDemoSignIn() {
+    return !!(cloud && cloud.enabled() && cloud.demoSignIn && cloud.demoPersonas && cloud.demoPersonas.length);
+  }
   function localSamples() {
     return Empower.demo.list().map(function (d) { return { key: d.key, name: d.label.split(":")[0] }; });
   }
   function demoChoices(where) {
-    return where === "login" && canDemoSignIn() ? DEMO_ACCOUNTS : localSamples();
+    if (where !== "login" || !canDemoSignIn()) return localSamples();
+    return cloud.demoPersonas.map(function (key) {
+      return { key: key, name: key.charAt(0).toUpperCase() + key.slice(1) };
+    });
   }
 
   /* The demo-user buttons. Drawn in two places, from this one function so they
