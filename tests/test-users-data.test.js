@@ -288,6 +288,21 @@ for (const now of NOWS) {
       assert.match(hit[0], /going with Jada M\./);
     });
 
+    await t.test("Home's action inbox differs: A has only Jada's message to answer, B has only a check-in due", () => {
+      /* The same three rules js/home.js reads. Neither has picks to select: both are signed up for something ahead. */
+      const inbox = (user) => {
+        const commitments = kindList(user, "commitments");
+        const due = commitments.filter((c) => new Date(c.startsAt) <= now && logic.canCheckIn(c, GROUPS.find((g) => g.id === c.groupId), now));
+        return {
+          picks: logic.picksPending(commitments, kindList(user, "passes"), now),
+          messages: logic.awaitingReply(kindList(user, "messages"), now).map((w) => w.personId),
+          checkIns: new Set(due.concat(logic.awaitingReflection(commitments, kindList(user, "reflections"))).map((c) => c.id)).size
+        };
+      };
+      assert.deepEqual(inbox(a), { picks: false, messages: ["u001"], checkIns: 0 });
+      assert.deepEqual(inbox(b), { picks: false, messages: [], checkIns: 1 });
+    });
+
     await t.test("the same now gives the same data", () => {
       assert.deepEqual(buildUserData(now), data);
     });
