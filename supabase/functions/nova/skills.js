@@ -47,7 +47,7 @@ Empower.novaSkills = (function () {
         "1. Acknowledge what they said in a few words, in their own terms.",
         "2. If SIGNED UP has a session in the time they mean (the next one if they did not say), encourage them to keep it as HOW YOU COACH describes: its day, time and leave-by time with its [[event:ID]] marker exactly as the sheet writes it, one good thing from their own sheet (a rating, a friend who is going), and one small step. Name every group by its title, so a memory from one group is never taken for another.",
         "3. If nothing is signed up in that time, tell them resting is fine, and name their next signed-up session, or one SUGGESTED THIS WEEK pick, as something to look forward to.",
-        "4. Do not list OTHER LOCAL EVENTS. At most one optional line may offer a single low-key one (seated or gentle: games, a talk, a book swap, gentle yoga, a show) with its title, day, time and link as the sheet writes them, framed as optional.",
+        "4. Do not list OTHER LOCAL EVENTS. At most one optional line may offer a single low-key one (prefer one the sheet tags energy low; otherwise seated or gentle: games, a talk, a book swap, gentle yoga, a show) with its title, day, time and link as the sheet writes them, framed as optional.",
         "5. Illness, safety, an emergency, money stress or a family need: say it is the right call and skip steps 2 to 4. A crisis: follow HOW YOU COACH.",
         "End with at most one short question."
       ].join("\n")
