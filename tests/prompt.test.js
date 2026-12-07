@@ -15,7 +15,7 @@ const HISTORY = [{ from: "me", text: "hi" }, { from: "agent", text: "Hello Rick"
 
 test("SYSTEM gives Nova a coaching persona while keeping the user's choice and factual limits", () => {
   assert.equal(typeof prompt.SYSTEM, "string");
-  for (const text of ["WHO YOU ARE", "HOW YOU COACH", "WHAT HELPS PEOPLE FOLLOW THROUGH", "988", "never rank", "Coach, don't command"]) {
+  for (const text of ["WHO YOU ARE", "HOW YOU COACH", "WHAT HELPS PEOPLE FOLLOW THROUGH", "HOW LASTING CHANGE HAPPENS", "988", "never rank", "Coach, don't command"]) {
     assert.ok(prompt.SYSTEM.includes(text), text);
   }
   assert.ok(prompt.SYSTEM.includes("1. Coach, don't command. Encourage the user to keep the sessions they signed up for, as described under HOW YOU COACH; it is still their decision, and you never rank events."));
