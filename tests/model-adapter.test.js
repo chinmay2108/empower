@@ -30,7 +30,7 @@ const OK = "sk" + "-or-v1-" + "o".repeat(40);
 const KEYS = [OK];
 const BOTH = { OPENROUTER_API_KEY: OK };
 const DEEPSEEK = "deepseek/deepseek-v4-flash";
-const QWEN = "qwen/qwen4-35b-a3b";
+const QWEN = "qwen/qwen4-max";
 /* Both providers share one url and one key, so a call is told apart by its model. */
 const models = (deps) => deps.calls.map((c) => c.body.model);
 const MESSAGES = [
@@ -149,7 +149,7 @@ test("requestBody: the model of the provider, the messages, stream true, max_tok
   assert.throws(() => model.requestBody("gaetway", MESSAGES), /provider/);
 });
 
-test("the primary call: POST to OpenRouter with the bearer key and model qwen/qwen4-35b-a3b, no Gaetway header", async () => {
+test("the primary call: POST to OpenRouter with the bearer key and model qwen/qwen4-max, no Gaetway header", async () => {
   const deps = makeDeps(BOTH, [ok()]);
   await run(deps);
   assert.equal(deps.calls.length, 1);
