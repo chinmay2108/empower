@@ -55,7 +55,7 @@ Empower.ui = (function () {
   var ICONS = {
     home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
     events: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
-    reflect: '<path d="M20 6L9 17l-5-5"/>',
+    agent: '<path d="M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z"/>',
     people: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.8-5.5 6.5-5.5s5.5 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.6c2.6.2 4.6 2 5.5 5.4"/>',
     me: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-6 8-6s6.5 2 8 6"/>'
   };
@@ -63,7 +63,7 @@ Empower.ui = (function () {
   var NAV_ITEMS = [
     { key: "home", label: "Home", href: "index.html" },
     { key: "events", label: "This week", href: "pages/events.html" },
-    { key: "reflect", label: "Check in", href: "pages/reflect.html" },
+    { key: "agent", label: "Talk to your agent", href: "pages/agent.html" },
     { key: "people", label: "People", href: "pages/people.html" },
     { key: "me", label: "Me", href: "pages/me.html" }
   ];
@@ -203,8 +203,9 @@ Empower.ui = (function () {
     host.className = "nav";
     host.innerHTML = '<div class="nav__inner">' + NAV_ITEMS.map(function (item) {
       var current = item.key === activeKey ? ' aria-current="page"' : "";
-      return '<a class="nav__link" href="' + root() + item.href + '"' + current + ">" +
-        icon(item.key) + "<span>" + item.label + "</span></a>";
+      var agentClass = item.key === "agent" ? " nav__agent" : "";
+      return '<a class="nav__link' + agentClass + '" href="' + root() + item.href + '" aria-label="' + item.label + '"' + current + ">" +
+        icon(item.key) + "</a>";
     }).join("") + "</div>";
   }
 

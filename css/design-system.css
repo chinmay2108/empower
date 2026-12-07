@@ -2957,7 +2957,7 @@ button:disabled, [aria-disabled="true"] {
   bottom: calc(var(--size-nav) + env(safe-area-inset-bottom, 0px));
 }
 
-/* nav (tier 6): The bottom navigation bar: frosted, icon over label, the current tab in white. */
+/* nav (tier 6): Five icon-only tabs with accessible names; the larger gold circle opens Nova, and the current tab is marked for assistive technology. */
 .nav {
   background: var(--color-surface-bar);
   backdrop-filter: blur(var(--blur-overlay));
@@ -2982,17 +2982,11 @@ button:disabled, [aria-disabled="true"] {
 .nav__link {
   cursor: pointer;
   transition: color var(--motion-duration-short) var(--motion-easing-standard), opacity var(--motion-duration-short) var(--motion-easing-standard);
-  font-size: var(--type-size-xs);
-  font-weight: var(--type-weight-medium);
-  line-height: var(--type-line_height-none);
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: var(--space-1);
   min-width: 0;
   text-decoration: none;
-  white-space: nowrap;
   color: var(--color-text-tertiary);
 }
 .nav__link[aria-current="page"] {
@@ -3000,6 +2994,24 @@ button:disabled, [aria-disabled="true"] {
 }
 .nav__link:focus-visible {
   outline-offset: calc(var(--space-1) * -1);
+}
+.nav__agent {
+  cursor: pointer;
+  transition: transform var(--motion-duration-instant) var(--motion-easing-standard), background-color var(--motion-duration-short) var(--motion-easing-standard), border-color var(--motion-duration-short) var(--motion-easing-standard), color var(--motion-duration-short) var(--motion-easing-standard), opacity var(--motion-duration-short) var(--motion-easing-standard);
+  width: calc(var(--size-touch_target) + var(--space-3));
+  height: calc(var(--size-touch_target) + var(--space-3));
+  align-self: center;
+  justify-self: center;
+  border-radius: var(--radius-round);
+  background: var(--color-action-primary);
+  color: var(--color-text-inverse);
+}
+.nav__agent[aria-current="page"] {
+  color: var(--color-text-inverse);
+}
+.nav__agent .nav__icon {
+  width: var(--size-icon-lg);
+  height: var(--size-icon-lg);
 }
 .nav__icon {
   width: var(--size-icon-md);
@@ -3019,6 +3031,28 @@ button:disabled, [aria-disabled="true"] {
 @media (prefers-reduced-motion: reduce) {
   .nav__link {
     transition: none;
+  }
+}
+@media (hover: hover) {
+  .nav__agent:hover:is(a, button, summary, [role="button"]):not(:disabled):not([aria-disabled="true"]) {
+    background-image: linear-gradient(var(--color-state-hover_on_light), var(--color-state-hover_on_light));
+  }
+}
+.nav__agent.is-hover {
+  background-image: linear-gradient(var(--color-state-hover_on_light), var(--color-state-hover_on_light));
+}
+.nav__agent:active:is(a, button, summary, [role="button"]):not(:disabled):not([aria-disabled="true"]), .nav__agent.is-pressed {
+  background-image: linear-gradient(var(--color-state-pressed_on_light), var(--color-state-pressed_on_light));
+  transform: scale(var(--motion-scale-pressed));
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav__agent {
+    transition: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav__agent:active:is(a, button, summary, [role="button"]):not(:disabled):not([aria-disabled="true"]) {
+    transform: none;
   }
 }
 
@@ -3256,7 +3290,7 @@ button:disabled, [aria-disabled="true"] {
   color: var(--color-text-secondary);
 }
 
-/* chat-page (tier 7): The chat screen layout: messages sit just above the message box. Round 2: outside the Disney+ reference, so it takes the shared tokens only. */
+/* chat-page (tier 7): The chat screen layout: messages sit above the message box. Nova alone keeps its composer and messages above the bottom nav. Outside the Disney+ reference, it takes shared tokens only. */
 .chat-page .page {
   padding: 0 var(--space-4) calc(var(--size-composer_clearance) + env(safe-area-inset-bottom, 0px));
   min-height: 100dvh;
@@ -3271,6 +3305,13 @@ button:disabled, [aria-disabled="true"] {
 }
 .chat-page .page > section:has(.empty) {
   justify-content: center;
+}
+.chat-page--agent .composer {
+  bottom: calc(var(--size-nav) + env(safe-area-inset-bottom, 0px));
+  padding: var(--space-2) var(--space-3);
+}
+.chat-page--agent .page {
+  padding-bottom: calc(var(--size-composer_clearance) + var(--size-nav) + env(safe-area-inset-bottom, 0px));
 }
 
 /* flow-event (tier 7): The event a commit or check-in screen is about: an event row held still, because here it is not a link. */
