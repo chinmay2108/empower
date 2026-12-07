@@ -17,13 +17,15 @@
    and the apikey it always sends (js/cloud.js).
    1. The token is checked with GET /auth/v1/user. A missing or refused token
       is 401 { message: "Sign in again", next_step }.
-   2. The user's saved data is read with that same Authorization and apikey,
-      so the database's row-level rule ("own records") decides what can be
-      read. The function holds no server key and sends none. records: the
-      ten kinds the sheet needs (never threadPosts or chat_messages); saved
-      messages become counts and waiting person/day metadata before any sheet
-      helper sees them. local_events: every kept row, and the newest
-      last_seen_at is the sheet's refresh time. Both are read page by page.
+   2. The user's saved records and Nova conversations pass through guard.js:
+      the caller's token, an account filter and a returned-row ownership check.
+      No server key is held. records: the ten kinds the sheet needs (never
+      threadPosts or chat_messages); saved messages become counts and waiting
+      person/day metadata before any sheet helper sees them. local_events is
+      public to signed-in users and read separately, page by page.
+      memory.js reuses an active session and supplies its stored transcript,
+      falling back to browser history when empty. Completed replies are saved
+      before done. Memory outages do not break replies; isolation breaches do.
    3. The question picks a skill (skills.js route, no model call): the sheet
       is built once to read its friends, and built again only when the skill
       adds match terms (plan-with-friend: the friend's shared interests).
@@ -59,6 +61,12 @@ Empower.novaHandler = (function () {
     "Access-Control-Allow-Methods": "POST, OPTIONS"
   };
   var SIGN_IN = { message: "Sign in again", next_step: "Your session has ended. Sign in again from Me > Account, then ask Nova again." };
+  var PROTECT = { message: "Nova stopped to protect your data.", next_step: "Try again; if it repeats, report it." };
+
+  function isolation(e) { return e && e.name === "IsolationError"; }
+  function memoryFailed(deps, stage, e) {
+    deps.log("nova.memory_failed", { stage: stage, status: e.status === undefined ? null : e.status });
+  }
 
   function present(v) { return typeof v === "string" && v.trim().length > 0; }
 
@@ -137,13 +145,17 @@ Empower.novaHandler = (function () {
   }
 
   /* The reply's contract events, ending in done, or in one error event. */
-  async function* replyEvents(deps, sheet, messages) {
+  async function* replyEvents(deps, sheet, messages, memory) {
     var parser = Empower.novaReply.createParser({ kinds: sheet.kinds, log: deps.log, leadingThinking: leadLines(sheet.counts) });
     yield* parser.start();
     var finished = null;
     var answered = false;   // a text or a card has gone out
+    var replyText = "";
     function* send(list) {
-      if (list.some(function (e) { return e.type === "text" || e.type === "card"; })) answered = true;
+      list.forEach(function (e) {
+        if (e.type === "text" || e.type === "card") answered = true;
+        if (e.type === "text") replyText += e.text;
+      });
       yield* list;
     }
     try {
@@ -155,6 +167,7 @@ Empower.novaHandler = (function () {
       }
       yield* send(parser.end());
     } catch (e) {
+      if (isolation(e)) { yield Object.assign({ type: "error" }, PROTECT); return; }
       var known = e && e.name === "NovaModelError";
       deps.log("nova.reply_failed", { code: known ? e.code : "unexpected" });
       yield known ? { type: "error", message: e.message, next_step: e.next_step }
@@ -167,6 +180,13 @@ Empower.novaHandler = (function () {
       deps.log("nova.empty_reply", said);
       yield { type: "error", message: "Nova's model finished without writing a reply.", next_step: "Ask again, or ask a shorter question." };
       return;
+    }
+    if (memory.session) {
+      try { await Empower.novaMemory.record(memory.guard, memory.session.id, memory.text, replyText, deps.now); }
+      catch (e) {
+        if (isolation(e)) { yield Object.assign({ type: "error" }, PROTECT); return; }
+        memoryFailed(deps, "record", e);
+      }
     }
     said.counts = sheet.counts;
     deps.log("nova.reply_done", said);
@@ -208,13 +228,32 @@ Empower.novaHandler = (function () {
     var bad = bodyProblem(body);
     if (bad) return problem(400, bad, "Send { \"text\": \"your question\", \"history\": [{ \"from\": \"me\" or \"agent\", \"text\": \"...\" }] }.");
 
+    var guard = Empower.novaGuard.scoped(cfg, deps, user.id);
+    var session = null;
+    var history = body.history;
+    try { session = await Empower.novaMemory.session(guard, deps.now); }
+    catch (e) {
+      if (isolation(e)) return json(500, PROTECT);
+      memoryFailed(deps, "session", e);
+    }
+    if (session) {
+      try {
+        var transcript = await Empower.novaMemory.transcript(guard, session.id);
+        if (transcript.length) history = transcript;
+      } catch (e) {
+        if (isolation(e)) return json(500, PROTECT);
+        memoryFailed(deps, "transcript", e);
+      }
+    }
+
     var rows, local;
     try {
       [rows, local] = await Promise.all([
-        readAll(cfg, deps, "records", "select=kind,id,body&user_id=eq." + encodeURIComponent(user.id) + "&kind=in.(" + KINDS.join(",") + ")&order=seq.asc"),
+        guard.read("records", "select=kind,id,body&kind=in.(" + KINDS.join(",") + ")&order=seq.asc"),
         readAll(cfg, deps, "local_events", "select=" + LOCAL_COLUMNS + "&order=source.asc,source_id.asc")
       ]);
     } catch (e) {
+      if (isolation(e)) return json(500, PROTECT);
       deps.log("nova.read_failed", { what: e.what, status: e.status });
       return problem(502, "Nova could not read your saved data.", "Try again in a minute. If it keeps failing, check the database.");
     }
@@ -239,12 +278,13 @@ Empower.novaHandler = (function () {
       var skill = Empower.novaSkills.route(body.text, sheet.friends, deps.now);
       if (skill && skill.terms.length) sheet = Empower.factSheet.build(Object.assign({ extraTerms: skill.terms }, facts));
       deps.log("nova.skill", { id: skill ? skill.id : "none" });
-      messages = Empower.novaPrompt.buildMessages({ sheet: sheet.text, history: body.history, text: body.text, skill: skill });
+      messages = Empower.novaPrompt.buildMessages({ sheet: sheet.text, history: history, text: body.text, skill: skill });
     } catch (e) {
+      if (isolation(e)) return json(500, PROTECT);
       deps.log("nova.sheet_failed", {});
       return problem(500, "Nova could not build your fact sheet.", "Check the nova function's logs; this is a bug, not your data.");
     }
-    return sse(replyEvents(deps, sheet, messages));
+    return sse(replyEvents(deps, sheet, messages, { guard: guard, session: session, text: body.text }));
   }
 
   return { KINDS: KINDS, handle: handle };
