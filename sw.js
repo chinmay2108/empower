@@ -16,7 +16,7 @@
    fails if a file is missing from the list.
    ========================================================================== */
 
-var CACHE = "empower-v9";
+var CACHE = "empower-v10";
 var NETWORK_WAIT_MS = 3000;
 
 var FILES = [
@@ -85,6 +85,7 @@ var FILES = [
   "./js/thread.js",
   "./js/ui.js",
   "./data/groups.js",
+  "./data/group-images.js",
   "./data/nyc-neighborhoods.js",
   "./data/photos.js",
   "./data/population.js",
@@ -95,6 +96,13 @@ var FILES = [
   "./icons/icon-maskable-512.png",
   "./manifest.webmanifest"
 ];
+
+// Read the generated manifest so new group photos are cached without hand edits.
+var GROUP_IMAGE_MANIFEST = "data/group-images.js";
+importScripts(GROUP_IMAGE_MANIFEST);
+FILES = FILES.concat(Object.keys(Empower.GROUP_IMAGES).map(function (id) {
+  return './img/' + Empower.GROUP_IMAGES[id].file;
+}));
 
 self.addEventListener("install", function (event) {
   // cache: "reload" skips the browser's own short-term cache (GitHub Pages
